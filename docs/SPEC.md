@@ -1,0 +1,296 @@
+# Cashara App Build Spec
+
+Dec 9, 2026 · @Philip
+
+## Summary
+
+Cashara is a credit-health app for Nigerians. It shows people their credit report in plain language, gives them personalised tips to build or improve their credit, and, when they're ready, matches them with offers from licensed partners. **Cashara never lends money and never sells user data.**
+
+**Build every feature now.** The whole app is built in one programme of work:
+
+- Sign-up with phone number, identity check (BVN) and recorded consent
+- Credit health home: score, next step, what's helping or hurting
+- Credit report explained, with disputes for records that look wrong
+- Personalised tips to improve your score, generated automatically and tracked
+- Goals: loans and rent, phones, solar, cars, homes, business
+- Credit builder with a partner
+- Offers by category, with fit labels, full costs and consented referrals
+- Pre-approval: lenders' own eligibility checks, where they offer them
+- Alerts when a report changes, plus reminders
+- Money guides and simple calculators (loan cost, budget)
+- Optional premium tier with in-app payment
+- Admin dashboard for disputes, support, partners, products and tip templates
+
+**Feature switches.** Every feature that depends on a partner (bureau, credit builder, offers, pre-approval, payments) runs on a **mock** now and sits behind a switch in admin. It's fully built and testable today, and is switched on for real users only when that partner's contract is signed. In the screens table below, version 1 means live at launch and version 2 means built now and switched on when the partner is ready.
+
+**Out of scope:** lending of any kind, holding customer money (beyond premium subscription payments through a licensed payment provider), and a native iPhone or Android app for now. Credit cards can be added later as an offer category from admin.
+
+## Product principles
+
+Every feature must follow these. If a request conflicts with one, stop and flag it.
+
+1. **Cashara never lends and never holds money.** Partners hold licences, funds and credit risk.
+2. **Consent before every credit report pull.** Record who consented, to what, when, and the exact wording shown.
+3. **Collect the minimum.** No data the current feature doesn't need. Never sell or share data without explicit consent.
+4. **Plain language everywhere.** No jargon. A secondary-school reader should understand every screen.
+5. **Show the total cost.** Every offer shows deposit, monthly payment, term and total you'll pay, and says that Cashara may be paid.
+6. **Lenders decide, Cashara advises.** No screen may say or imply that someone is approved.
+7. **Sample data stays labelled.** Anything that isn't real (example offers, placeholder partners) is marked as an example.
+8. **Built for Nigerian phones and networks.** Low-end Android, slow or patchy data, naira formatting, West Africa Time.
+
+## Tech stack
+
+Recommended for a small team building with Claude Code. Claude Code may propose changes, but should explain the trade-off first.
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| App | Next.js with TypeScript, built as a mobile-first web app that can be installed on the home screen (a progressive web app) | One codebase, no app-store approval needed for launch, works on any Android phone |
+| Styling | Tailwind CSS, using the colours and fonts in the design canvas | Fast to match the designs |
+| Database, sign-in, file storage | Supabase (Postgres) | Sign-in, database and access rules in one place; already connected to Claude in this workspace |
+| Hosting | Vercel | Simple deploys from GitHub |
+| AI (later, optional) | Claude API | Not needed at launch; could later reword tips or answer questions |
+| Background jobs | Supabase scheduled functions | Monthly report refreshes, tip updates and reminders |
+| Error tracking | Sentry (free tier) | See crashes from real phones |
+
+**Later:** a native Android app (with Expo or React Native) once the web app is proven. Most Nigerian smartphone users are on Android, so iPhone can wait.
+
+**Data location:** Supabase has no Nigerian data centre, so data will be stored abroad. Choose the closest region Supabase offers, and confirm with the lawyer what safeguards Nigerian data protection law requires. This is already on the lawyer's list.
+
+## Screens and user flows
+
+The visual reference is the [Cashara App Screens design canvas](https://claude.ai/artifact/9kdzTk3Y9svRmWVBhjA769). Match its layout, colours (navy #14213D, gold #F2A900, background #F5F7F4, blue #506C9B) and fonts (DM Serif Display for headings, Figtree for text). The sample user "Amaka" and all figures there are examples.
+
+**User screens**
+
+| Screen | Purpose | Version |
+| --- | --- | --- |
+| Welcome and phone sign-in | Phone number and one-time code by SMS | 1 |
+| Identity and consent | BVN entry, why it's safe, consent to pull the CRC report | 1 |
+| Home | Score on CRC's 300–850 scale, change since last month, next step, what's helping or hurting | 1 |
+| Report explained | Summary counts, each account in plain words, lender searches, "This isn't mine" | 1 |
+| Dispute | Say what's wrong, add a note, track the dispute's status | 1 |
+| Tips | Goal, progress, personalised tips with states: done, in progress, to do | 1 |
+| Goal picker | Choose a goal: loan or rent, phone, solar, car, home, business | 1 |
+| Settings and privacy | Profile, consents given, withdraw consent, download or delete my data | 1 |
+| Build credit | Partner credit-builder product, "Tell me when it's ready" until live | 2 |
+| Ready for credit | Category grid, locked until the key tips are done | 2 |
+| Offers by category | Matched offers with full costs, fit label, "Not yet" reasons | 2 |
+| Notifications | Report changes, reminders, new tips | 2 |
+| Money guides | Short guides and two calculators: total cost of a loan, and a monthly budget | 1 |
+| Premium | Optional paid tier: more frequent report refreshes and detailed alerts, paid in app | 2 |
+
+**Main flow:** sign in → identity and consent → report pulled → tips generated automatically → home shows score and next tip → user works through the tips → offers unlock.
+
+**Admin screens (Cashara team only)**
+
+- **Tip templates:** write, edit and switch off tip templates, and read the weekly "This isn't right" report. No per-user review.
+- **Disputes:** list, status, notes, and the letter prepared for the bureau.
+- **Users:** search by phone, see consents and activity. BVNs are never shown in full.
+- **Partners and products:** add or edit partners, products, eligibility rules and terms.
+- **Referrals:** which offers users chose, and status reported back by partners.
+
+## Data model
+
+Starting tables. Every table has `id`, `created_at` and `updated_at`. Every user-owned table has `user_id` and a Supabase row-level security rule so users only ever see their own rows.
+
+| Table | Key fields | Notes |
+| --- | --- | --- |
+| profiles | full\_name, phone, email, state, employment\_type, pay\_frequency | From sign-up; employment and pay are optional |
+| identity\_checks | provider, status, bvn\_hash, bvn\_last4, name\_match, checked\_at | Store a hash and last 4 digits only, never the full BVN |
+| consents | type, wording\_version, wording\_text, granted\_at, withdrawn\_at, ip, device | One row per consent; never edited, only withdrawn |
+| credit\_reports | bureau, pulled\_at, score, score\_band, raw\_report (encrypted), consent\_id | Raw report encrypted at rest; linked to the consent that allowed it |
+| report\_accounts | report\_id, account\_type, lender\_name, status, balance, original\_amount, payments\_on\_time, payments\_late, last\_late\_date | Parsed from each report |
+| report\_enquiries | report\_id, lender\_name, enquiry\_date, purpose | Lender searches |
+| score\_history | score, recorded\_at | One row per pull, for the trend |
+| goals | category, description, target\_date, active | Loans, phones, solar, cars, homes, business |
+| tip\_sets | report\_id, goal\_id, rules\_version, generated\_at | One active set per user, regenerated after each report refresh |
+| tips | tip\_set\_id, template\_id, order, title, detail, state (to\_do, in\_progress, done), progress\_current, progress\_target, due\_date | Matches the Tips screen; add a tip\_templates table for the template library |
+| disputes | report\_account\_id, reason, user\_note, status, bureau\_reference, resolved\_at | Prepared by the team, sent to the bureau |
+| partners | name, type, licence\_number, regulator, status | Lenders, stores, solar providers, MFBs |
+| products | partner\_id, category, name, deposit, monthly, term\_months, total\_cost, rules (JSON), active | Shown as offers |
+| referrals | user\_id, product\_id, consent\_id, status, partner\_reference, fee\_amount | Every hand-off to a partner needs its own consent |
+| notifications | type, title, body, read\_at | Shown in the app; later SMS or WhatsApp |
+| audit\_log | actor, action, target\_table, target\_id, at | Every admin view or change of personal data |
+
+## Integrations
+
+Each outside service sits behind its own adapter with a common interface, plus a **mock** that returns realistic sample data. The app uses the mock until the real contract is signed, then swaps it with one setting. No screen may call a provider directly.
+
+| Adapter | Does | Likely providers (not yet chosen) | Status |
+| --- | --- | --- | --- |
+| SMS sign-in codes | Sends one-time codes | A provider with reliable Nigerian delivery, such as Termii or Twilio | Choose before launch |
+| Identity check | Verifies BVN and matches name and phone | Dojah, Prembly or Smile ID | Choose before launch |
+| Credit bureau | Pulls the report and score with consent, returns structured data | CRC first; FirstCentral and CreditRegistry later | Waiting on the CRC meeting |
+| AI wording | Optional, after launch: rewords tips or answers questions | Claude API | Later |
+| Partner offers | Sends a consented referral, receives status updates | One adapter per partner, or a shared format | Version 2 |
+| Messaging | In-app first; SMS or WhatsApp reminders later | WhatsApp Business API provider | Version 2 |
+| Payments | Takes premium subscription payments | A licensed Nigerian payment provider, such as Paystack or Flutterwave | Mock now |
+| Lender pre-approval | Asks a partner whether a user is likely to be approved | Each lender's own check, where offered | Mock now |
+
+**Bureau mock:** build three sample users. One with a thin file (one account), one with a mixed record (like Amaka in the designs: one late payment, one account that isn't hers), and one with no file at all. The no-file case matters most, because it's Cashara's main user.
+
+**Pilot import:** until the CRC agreement is live, the team needs a way to upload a report a user shared themselves (a PDF from CRC's self-enquiry) and enter its details by hand into the same tables.
+
+## Tips engine
+
+Cashara gives each user **personalised tips to improve their score**, generated automatically from their report. Nobody on the team checks tips one by one, so the engine must be reliable on its own. **Rules find the facts; pre-written templates turn them into tips.**
+
+**1. Rules (plain code).** From the structured report and the user's goal, calculate:
+
+- late payments in the last 12 months, and when the last one was
+- months of on-time history
+- open balances and how much of each is left
+- accounts in default or written off
+- records that don't match the user's details (name, address, phone)
+- lender searches in the last 6 months
+- no credit history at all
+- what the chosen goal needs (for example, a car loan in the mock rules: 12 months of on-time payments)
+
+**2. Tip templates.** Each finding type has a pre-written tip, with blanks filled from the numbers. The team writes and approves the templates once (and the lawyer sees them), not each user's tips.
+
+| Finding | Example tip |
+| --- | --- |
+| Late payment in the last 12 months | Pay \[lender\] on time for the next \[3\] months. Recent late payments affect your score the most. |
+| Record that doesn't match you | Check the \[account type\] with \[lender\]. If it isn't yours, raise a dispute. |
+| No credit history | Start a record with a small credit builder or a phone payment plan. |
+| Many lender searches | Avoid applying to several lenders at once. You've had \[5\] searches in 6 months. |
+| Account in default | Contact \[lender\] to agree a way to repay. Settled accounts look better than unpaid ones. |
+| Goal needs a longer record | You need \[12\] months of on-time payments for \[car finance\]. You have \[8\]. |
+
+Tips are ordered by impact. Each has a state (to do, in progress, done) and, where it can, updates itself after each report refresh, for example counting on-time months.
+
+**3. Quality without individual review**
+
+- Automated tests for every finding type and template, including the no-file user.
+- A tip is never shown if a blank can't be filled from the report.
+- Users can tap "This isn't right" on any tip. These go into a weekly report so the team can fix rules and templates, not individual users' tips.
+- Template wording never promises a score, an approval or a loan.
+
+**4. AI (later, optional).** After launch, the Claude API could reword tips more personally or answer users' questions. If added, it gets only the findings (never names, phone numbers or BVNs), and its output passes the same automatic checks before showing.
+
+**Refresh:** pull the report monthly for users with an active goal or credit builder, and quarterly for everyone else, to control bureau costs.
+
+## Offers engine
+
+**Categories:** loans and rent, phones and laptops, solar and power, cars, homes and mortgages, business finance. Each partner product belongs to one category.
+
+**Eligibility rules** are stored per product as data (JSON), editable in the admin screen without new code. Examples of rule fields: minimum months of on-time history, maximum late payments in 12 months, no accounts in default, minimum verified income, employment type, state.
+
+**Fit labels.** Compare the user's findings with each product's rules:
+
+| Label | Meaning |
+| --- | --- |
+| Likely approval | Meets every rule with room to spare |
+| Good chance | Meets every rule, but close on one or more |
+| Not yet | Fails a rule. Show which one, in plain words, and how far away they are ("You have 8 of 12 months") |
+
+The label is Cashara's estimate, never a decision. Show "The lender makes the final decision" on every offer's detail screen. In phase 4, replace the estimate with the lender's own check where partners offer one.
+
+**Every offer must show:** deposit, monthly payment, term, total you'll pay, the partner's name and licence, and the line "Cashara may be paid if you take this offer." Calculate the total from the product's numbers and check it adds up.
+
+**Referrals.** Nothing goes to a partner until the user taps to continue and gives a specific consent naming that partner and what will be shared. Record the referral, then track its status (sent, approved, declined, funded) from the partner's updates. Fees per referral are recorded for reporting.
+
+**Unlocking.** The "Ready for credit" grid stays locked until the key tips are done. A "Not yet" offer lets the user set it as their goal, which changes their tips, instead of applying.
+
+## Security, privacy and compliance
+
+The lawyer's advice overrides anything here. Build so these can be changed easily.
+
+**Data protection (Nigeria Data Protection Act 2023)**
+
+- Record every consent with its exact wording and version. Withdrawing consent stops future report pulls and referrals.
+- Users can see, download and delete their data from Settings. Deletion removes personal data and keeps only what the law requires, such as consent records and the audit log.
+- Set retention periods as settings, filled in once the lawyer confirms them.
+- Show the privacy notice before sign-up and link it from every consent.
+
+**Sensitive data**
+
+- Never store a full BVN after the identity check. Keep a hash and the last 4 digits.
+- Encrypt raw credit reports at rest, separately from other data.
+- Never send names, phone numbers or BVNs to the AI service.
+- Never write personal data to logs or error reports.
+
+**Access**
+
+- Row-level security on every user-owned table.
+- Admin accounts need two-step sign-in and named roles: reviewer, support and administrator.
+- Log every admin view or change of a user's personal data in the audit log.
+- Keep all secrets in environment variables, never in code or the repository.
+
+**Credit reporting**
+
+- Pull a report only with a current consent, and only through a licensed bureau.
+- Don't build a separate credit database or score of Cashara's own, so the app can't be mistaken for a bureau.
+
+**Consumer protection**
+
+- No screen says or implies approval. Offers always show total cost and that Cashara may be paid.
+- No messages that pressure people to borrow, and no contact with a user's phone contacts, ever.
+
+## Performance and quality
+
+- **Low-end Android first.** Test on a cheap Android phone and on Chrome's slow 3G setting. The home screen should load in under 3 seconds on slow data.
+- **Small and light.** Keep each page's download small: no large images, a limited number of fonts and font weights.
+- **Patchy connections.** Show the last saved report and tips when offline, with a note saying when it was last updated. Retry failed requests rather than losing what the user typed.
+- **Local formats.** Naira with ₦ and commas (₦1,200,000), dates like 12 December 2026, West Africa Time, Nigerian phone numbers (+234).
+- **Accessible.** Text contrast at least 4.5:1, buttons at least 44px tall, every control labelled for screen readers, works when the phone's text size is increased.
+- **Plain English** in every message, including errors, which say what went wrong and what to do next.
+- **Tests.** Automated tests for the tip rules and templates, eligibility rules, total-cost calculations and consent checks. These are where a mistake would hurt users most.
+
+## Build order
+
+Each milestone ends with something the founders can click through and check on a phone.
+
+| # | Milestone | Done when |
+| --- | --- | --- |
+| 1 | **Foundations** | Project set up, deployed to a test address, design colours and fonts in place, the three sample users load from the mocks |
+| 2 | **Sign-in and consent** | A user signs in with a phone code (mock), enters a BVN (mock check), sees and accepts consent; the consent is recorded with its wording |
+| 3 | **Report and home** | The bureau mock returns a report; Home and Report screens match the designs for all three sample users, including the no-file user |
+| 4 | **Tips engine** | Rules produce findings; templates turn them into tips; tests pass for every finding type; the Tips screen matches the designs for all three sample users |
+| 5 | **Disputes** | A user flags a record; the team sees it in admin, updates its status, and the user sees the change |
+| 6 | **Settings and privacy** | Users can view consents, withdraw one, download their data and delete their account |
+| 7 | **Pilot import** | The team can upload a self-enquiry report and enter it so pilot users appear in the app |
+| 8 | **Launch readiness** | Real SMS, identity and bureau adapters switched on; security checklist passed; lawyer's points applied |
+| 9 | **Offers (version 2)** | Partners and products editable in admin; category screens show fit labels and full costs; referrals need consent and are tracked |
+| 10 | **Credit builder (version 2)** | The partner product is shown, and sign-up hands off to the partner with consent |
+| 11 | Pre-approval and alerts | The pre-approval mock returns a result that replaces the fit label; report changes and reminders appear as notifications |
+| 12 | Money guides and calculators | Guides can be edited in admin; the loan cost and budget calculators give correct totals in tests |
+| 13 | Premium and payments | A user can subscribe through the payment mock, premium features switch on, and they can cancel |
+| 14 | Feature switches | Every partner-dependent feature can be turned on or off in admin without new code |
+
+Every milestone can be built now using mocks. Only switching a partner feature on for real users waits on that partner's signed contract and the lawyer's sign-off.
+
+## Open decisions
+
+**For the founders**
+
+- Which company sits behind Cashara: Tamora Industries Nigeria Ltd or the new company? This goes on the consent screens and privacy notice.
+- Whether cashara.ng and the social handles are secured.
+- Which identity-check and SMS providers to use, after comparing prices.
+- Who handles disputes and support messages, and who approves the tip templates.
+
+**For the lawyer**
+
+- Approved wording for each consent: report pull, referral to a partner, marketing messages.
+- Whether storing data outside Nigeria is allowed, and what safeguards it needs.
+- How long each type of data may be kept.
+- Whether automated tips need any wording or disclaimer so they don't count as regulated financial advice.
+- Whether the offers and referral features need any registration or licence.
+
+**Waiting on partners**
+
+- CRC: access route, data format, refresh limits and price.
+- Credit-builder partner and first offer partners, with their eligibility rules and fees.
+
+## How to hand this to Claude Code
+
+1. **Create a new empty GitHub repository** called `cashara`, and connect it to Claude Code.
+2. **Export this doc as Markdown** and save it in the repository as `docs/SPEC.md`.
+3. **Give Claude Code this first message:**
+
+> Read docs/SPEC.md. It is the build spec for Cashara. Then create a CLAUDE.md that summarises the product principles, tech stack and build rules from the spec, so every future session follows them. Then propose a plan for Milestone 1 only, and wait for my OK before building. The visual reference is the design canvas linked in the spec. Use mocks for every outside service. Never commit secrets.
+
+4. **Work one milestone at a time.** After each one, open the test address on your phone and check the "Done when" column before moving on.
+5. **Keep the spec current.** When a decision is made (a provider chosen, the lawyer's answers, a partner signed), update this doc and ask Claude Code to re-read it.
+
+You don't need to code, but someone should review each milestone on a real phone, and the lawyer should see the consent wording before real users sign up.
