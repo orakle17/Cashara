@@ -35,11 +35,17 @@ Not in scope now: native iOS/Android apps, lending, holding customer money. Prop
 
 ## Design
 
-Visual reference: the **Cashara App Screens** design canvas linked in `docs/SPEC.md`. Match its layout, spacing and components. "Amaka" and every figure there are examples.
+Visual reference: the **"Redesign" page** of the Cashara App Screens design canvas linked in `docs/SPEC.md`. Match its layout, spacing, components and illustrations. The "Original: navy + gold" page is superseded: don't build from it. Full design system: `docs/SPEC.md` → "Design system". "Amaka" and every figure there are examples.
 
-- Colours: navy `#14213D` (text, dark cards), gold `#F2A900` (primary buttons, score arc), background `#F5F7F4`, blue `#506C9B` (links, labels). Supporting tones from the canvas: surface `#FCFCFA`, border `#D5DCD3`, muted text `#4A5568`, blue tint `#E3E9F3`; status pills — helping `#2F6B4B` on `#E1F0E7`, hurting `#8A4B00` on `#FBEBC8`, building `#3B5277` on `#E3E9F3`.
-- Fonts: **DM Serif Display** (headings, score, logo; one weight) and **Figtree** (text; 400/500/600/700 only). Self-host via `next/font` — no other fonts or weights.
-- Layout: 390px-wide phone first, rounded cards (16–22px radius), pill buttons, bottom tab bar (Home, Report, Tips, Build, Offers).
+- Feel: bright, friendly and light: off-white page, white rounded cards, green for actions, a soft colour per screen. **No large dark blocks.**
+- Colours: page `#F3F2EE`, cards `#FFFFFF`, ink text `#0E0F13`, secondary text `#5D606B`, dividers `#EEEDE8`, empty progress `#E4E3DE`. Primary buttons, progress and current tab are green `#16D17A` with ink text; green text and links are `#0A7A45`. Highlight labels and Build's numbered steps are violet `#5B3DF5`; violet text is `#4630D0`. Screen headers: Tips mint `#C9F5DE`, Build lilac `#E2DBFF`, Offers peach `#FFDCC7`, Sign-up violet `#5B3DF5`. Tints: sky `#CFE6FF`, lemon `#FFF0B3`, light mint `#DDF8EA`, light violet `#ECE9FF`. Status dots: needs action `#D9480F`, nearly there `#E8A100`, looking good `#16A862`, always with a text label.
+- Font: **Plus Jakarta Sans** only, weights 400/600/800, self-hosted with `next/font`. No other fonts or weights.
+- Layout: 390px-wide phone first.
+  - Screen header: a coloured band with the title and subtitle on the left and an illustration on the right, with a white card overlapping it by about 44px.
+  - Cards have 22–28px corners. Buttons are pills at least 48px tall.
+  - The floating white tab bar has an icon **and a name** for each tab (Home, Report, Tips, Build, Offers); the current tab has a green pill.
+- Interaction: factors, accounts, searches, questions and score stages can all be tapped. Each opens in place with a plain explanation, using real buttons with `aria-expanded`.
+- Illustrations: flat vector with thick navy outlines, young Nigerian people, no text, and a background matching the header exactly. They're kept in `public/illustrations/` as about 15 KB WebP files with alt text; prompts are in `docs/design/illustrations.md`. Don't draw stand-in illustrations in code when a real one is planned: use the existing set or leave a placeholder.
 - Accessibility: contrast ≥ 4.5:1, touch targets ≥ 44px, every control labelled, works with enlarged text. Real `<button>`/`<a>`/`<label>` elements.
 
 ## Build rules

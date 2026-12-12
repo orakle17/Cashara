@@ -58,7 +58,47 @@ Recommended for a small team building with Claude Code. Claude Code may propose 
 
 ## Screens and user flows
 
-The visual reference is the [Cashara App Screens design canvas](https://claude.ai/artifact/9kdzTk3Y9svRmWVBhjA769). Match its layout, colours (navy #14213D, gold #F2A900, background #F5F7F4, blue #506C9B) and fonts (DM Serif Display for headings, Figtree for text). The sample user "Amaka" and all figures there are examples.
+The visual reference is the **"Redesign" page** of the [Cashara App Screens design canvas](https://claude.ai/artifact/9kdzTk3Y9svRmWVBhjA769). Match its layout, colours, font, components and illustrations, as summarised in **Design system** below. The "Original: navy + gold" page is kept only for comparison and is no longer the reference. The sample user "Amaka" and all figures there are examples.
+
+### Design system
+
+The look is bright, friendly and light: a warm off-white page, white rounded cards, one bold sans-serif font, a green accent for actions, and a soft colour for each main screen. No large dark blocks.
+
+**Colours**
+
+| Use | Colour |
+| --- | --- |
+| Page background | #F3F2EE |
+| Cards and tab bar | #FFFFFF |
+| Main text and secondary buttons | Ink #0E0F13 |
+| Secondary text | #5D606B (or #4A4D57 on tinted backgrounds) |
+| Dividers / empty progress | #EEEDE8 / #E4E3DE |
+| Primary buttons, progress, current tab | Green #16D17A with ink text |
+| Green text and links | #0A7A45 (on white), #08572F (on mint) |
+| Highlight labels ("Biggest impact", "Example"), numbered steps on Build | Violet #5B3DF5 with white text; violet text #4630D0 |
+| Screen header colours | Tips: mint #C9F5DE · Build credit: lilac #E2DBFF · Offers: peach #FFDCC7 · Sign-up: violet #5B3DF5 with white text |
+| Other tints for tiles and avatars | Sky #CFE6FF · Lemon #FFF0B3 · Light mint #DDF8EA · Light violet #ECE9FF |
+| Status dots (always with a text label) | Needs action #D9480F · Nearly there #E8A100 · Looking good #16A862 |
+| Late payment / warning cards | Orange #E8590C; warning cards on peach #FFDCC7 with text #5A2A10 |
+
+Colour is never the only signal: every status also has words. All text meets 4.5:1 contrast.
+
+**Type:** Plus Jakarta Sans only, in weights 400, 600 and 800, self-hosted. Big screen titles 32–36px extra-bold with tight letter-spacing; card titles 15–20px extra-bold; body 14–16px.
+
+**Components**
+
+- **Screen header:** a full-width band in the screen's colour with the title and a one-line subtitle on the left and an illustration on the right. A white card overlaps the bottom of the band by about 44px.
+- **Cards:** white, 22–28px rounded corners, no borders or heavy shadows.
+- **Tab bar:** a white pill floating above the bottom edge with five tabs, each an icon with its name underneath: Home, Report, Tips, Build, Offers. The current tab has a green pill behind its icon and a bold name.
+- **Tappable rows:** factors, accounts, lender searches and questions open in place to show a plain-language explanation and, where useful, a link. A chevron turns when open. Use real buttons with `aria-expanded`.
+- **Progress:** segmented bars (tips done, months of history), a score ring on Home, and a score-stage road on Tips (Low → Fair → Good → Great, each stage tappable).
+- **Numbered steps:** numbered circles joined by a vertical line, for "Your next steps" and "How it works".
+- **Labels:** small rounded labels for categories, "Example", "Biggest impact" and "Coming soon".
+- **Buttons:** pill-shaped, at least 48px tall. Main action: green with ink text. Secondary action: ink with white text, or a text link.
+
+**Illustrations:** flat 2D vector, thick dark navy outlines, rounded shapes, no gradients, in the brand colours (lilac, gold, deep green, mint). They show young Nigerian people in everyday clothes. Each has a plain background that exactly matches the header it sits on, and no text. Store them in `public/illustrations/` as 360×480 WebP files of about 15 KB, each with alt text. See `docs/design/illustrations.md` for the current set and the prompt pattern for new ones.
+
+**Content rules shown in the designs:** lead every offer with the total you'll pay; mark sample offers and partners "Example"; never show a Cashara credit score of our own (count tips done instead); say "The lender makes the final decision" on offers.
 
 **User screens**
 
@@ -67,13 +107,13 @@ The visual reference is the [Cashara App Screens design canvas](https://claude.a
 | Welcome and phone sign-in | Phone number and one-time code by SMS | 1 |
 | Identity and consent | BVN entry, why it's safe, consent to pull the CRC report | 1 |
 | Home | Score on CRC's 300–850 scale, change since last month, next step, what's helping or hurting | 1 |
-| Report explained | Summary counts, each account in plain words, lender searches, "This isn't mine" | 1 |
+| Report explained | Tabs for Accounts, Searches and Disputes; each account and search opens to explain it in plain words; month-by-month payment strip; "This isn't mine" | 1 |
 | Dispute | Say what's wrong, add a note, track the dispute's status | 1 |
-| Tips | Goal, progress, personalised tips with states: done, in progress, to do | 1 |
+| Tips | Score-stage road (tappable stages), your next steps ranked by impact, the factors shaping your score (each opens to explain it), personalised tips with states: done, in progress, to do | 1 |
 | Goal picker | Choose a goal: loan or rent, phone, solar, car, home, business | 1 |
 | Settings and privacy | Profile, consents given, withdraw consent, download or delete my data | 1 |
 | Build credit | Partner credit-builder product, "Tell me when it's ready" until live | 2 |
-| Ready for credit | Category grid, locked until the key tips are done | 2 |
+| Your offers (Ready for credit) | Readiness bar (key tips done, with an explanation), your goal's example offers with lowest total cost, category tiles, ways to get more offers, latest partner offers marked "Example"; offers locked until the key tips are done | 2 |
 | Offers by category | Matched offers with full costs, fit label, "Not yet" reasons | 2 |
 | Notifications | Report changes, reminders, new tips | 2 |
 | Money guides | Short guides and two calculators: total cost of a loan, and a monthly budget | 1 |
