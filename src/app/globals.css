@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* Design tokens from docs/SPEC.md → Design system. */
+@theme {
+  --color-page: #f3f2ee;
+  --color-card: #ffffff;
+  --color-ink: #0e0f13;
+  --color-muted: #5d606b;
+  --color-muted-strong: #4a4d57;
+  --color-divider: #eeede8;
+  --color-track: #e4e3de;
+
+  --color-brand: #16d17a;
+  --color-brand-text: #0a7a45;
+  --color-brand-deep: #08572f;
+  --color-violet: #5b3df5;
+  --color-violet-text: #4630d0;
+
+  --color-mint: #c9f5de;
+  --color-lilac: #e2dbff;
+  --color-peach: #ffdcc7;
+  --color-sky: #cfe6ff;
+  --color-lemon: #fff0b3;
+  --color-mint-light: #ddf8ea;
+  --color-violet-light: #ece9ff;
+
+  --color-status-action: #d9480f;
+  --color-status-near: #e8a100;
+  --color-status-good: #16a862;
+  --color-late: #e8590c;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-violet);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
