@@ -26,3 +26,6 @@ pnpm-debug.log*
 # supabase local
 supabase/.branches
 supabase/.temp
+
+# typescript
+*.tsbuildinfo
