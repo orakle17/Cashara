@@ -82,6 +82,10 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 
 **Tests.** Automated tests are required for: tip rules and templates (every finding type, including the no-file user), eligibility rules and fit labels, total-cost calculations, consent checks, and formatting helpers. Run lint, type-check and tests before every commit.
 
+**Commands.** `pnpm dev` runs the app. Before every commit, run `pnpm check` (lint, type-check and unit tests), and run `pnpm test:db` whenever `supabase/` changes: it applies the migrations to a throwaway local Postgres and checks row-level security and the consent rules. Keep TypeScript on 6.x until the lint tooling supports 7.
+
+**Where things live.** Outside services are in `src/server/adapters/<service>/` (`types.ts` and `mock.ts`) and are reached only through `getAdapters()`. Which provider and which feature switches are active is set in `src/server/config.ts` from env vars. Formatting helpers are in `src/lib/format.ts`; the error-report scrubber is in `src/lib/scrub.ts`; design tokens are in `src/app/globals.css`.
+
 **Git.** Small, focused commits with clear messages. Don't open pull requests unless asked.
 
 ## Open decisions (don't guess — use placeholders and flag)
