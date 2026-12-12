@@ -17,6 +17,16 @@ pnpm dev
 
 Open http://localhost:3000 and pick a sample person. Everything runs on mocks; no keys are needed. To change settings, copy `.env.example` to `.env.local`. Never commit `.env.local`.
 
+## Test address
+
+The project is on Vercel. Each milestone is built on a branch first:
+
+1. Every push to a branch gets its own **preview link**. Find it in the Vercel project under **Deployments** (pick the newest one for the branch and open **Visit**), or on the branch's latest commit on GitHub.
+2. Open the preview on a phone and check the milestone's "Done when" column in `docs/SPEC.md`.
+3. When it's right, merge the branch into `main`. The production address then updates by itself.
+
+No settings or keys are needed on Vercel while everything runs on mocks.
+
 ## Checks
 
 | Command | What it does |
