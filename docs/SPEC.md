@@ -322,6 +322,7 @@ These sit with the lawyer (legal questions) and the CRC meeting (what CRC accept
 
 - Which company sits behind Cashara: Tamora Industries Nigeria Ltd or the new company? This goes on the consent screens and privacy notice.
 - Whether cashara.ng and the social handles are secured.
+- Team admin accounts on work emails: once the domain exists, create each team member's account on their work email and switch off the test accounts made with personal emails (`staff_members.active = false`). Turn on leaked-password protection in Supabase Auth.
 - Which identity-check and SMS providers to use, after comparing prices (depends on the identity-number answers above).
 - Who handles disputes and support messages, and who approves the tip templates.
 
