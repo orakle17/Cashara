@@ -228,6 +228,173 @@ end $$;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false) \g /dev/null
 insert into public.tip_feedback (user_id, tip_id, note) values ('00000000-0000-0000-0000-00000000000a', '60000000-0000-0000-0000-00000000000a', 'This lender is wrong');
 
+-- ---------------------------------------------------------------- disputes
+reset role;
+insert into auth.users (id) values
+  ('00000000-0000-0000-0000-00000000000c'),
+  ('00000000-0000-0000-0000-00000000000d');
+insert into public.staff_members (user_id, display_name, role) values
+  ('00000000-0000-0000-0000-00000000000c', 'Support (example)', 'support'),
+  ('00000000-0000-0000-0000-00000000000d', 'Reviewer (example)', 'reviewer');
+insert into public.report_accounts (id, user_id, report_id, account_type, lender_name, status, balance, original_amount, monthly_history) values
+  ('70000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-00000000000a', 'personal_loan', 'Lender C (example)', 'open', 90000, 150000, array['on_time']),
+  ('70000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-00000000000a', 'rent_loan', 'Lender D (example)', 'open', 10000, 50000, array['on_time']),
+  ('70000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '40000000-0000-0000-0000-00000000000a', 'personal_loan', 'Lender C (example)', 'open', 1, 1, array['on_time']);
+insert into public.report_enquiries (id, user_id, report_id, lender_name, enquiry_date, purpose) values
+  ('71000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-00000000000a', 'Lender E (example)', '2026-11-01', 'loan_application');
+
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false) \g /dev/null
+do $$
+declare
+  d uuid;
+begin
+  begin
+    insert into public.disputes (user_id, report_account_id, reason) values ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-00000000000a', 'not_mine');
+    raise exception 'A wrote a dispute directly, skipping the consent' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.raise_dispute('70000000-0000-0000-0000-00000000000b', null, 'not_mine', null, 'v0', 'Draft', null, null);
+    raise exception 'A disputed B''s record' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.raise_dispute(null, '71000000-0000-0000-0000-00000000000a', 'wrong_balance', null, 'v0', 'Draft', null, null);
+    raise exception 'a lender search was disputed for its balance' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.raise_dispute('70000000-0000-0000-0000-00000000000a', '71000000-0000-0000-0000-00000000000a', 'not_mine', null, 'v0', 'Draft', null, null);
+    raise exception 'one dispute named two records' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+
+  d := public.raise_dispute('70000000-0000-0000-0000-00000000000a', null, 'not_mine', '  I never borrowed from them  ', 'dispute-v0-draft', 'Send this dispute to CRC', '127.0.0.1', 'test');
+  if (select count(*) from public.disputes where id = d and status = 'submitted' and user_note = 'I never borrowed from them') <> 1
+     or (select count(*) from public.dispute_events where dispute_id = d) <> 1
+     or (select type from public.consents c join public.disputes x on x.consent_id = c.id where x.id = d) <> 'dispute_to_crc' then
+    raise exception 'raising a dispute should save it, its first step and its consent' using errcode = 'TFAIL';
+  end if;
+  begin
+    perform public.raise_dispute('70000000-0000-0000-0000-00000000000a', null, 'wrong_balance', null, 'v0', 'Draft', null, null);
+    raise exception 'two open disputes about one record' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    update public.disputes set status = 'resolved_corrected' where id = d;
+    if found then raise exception 'A changed their dispute''s step' using errcode = 'TFAIL'; end if;
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_update_dispute('00000000-0000-0000-0000-00000000000c', d, 'resolved_corrected', null, null);
+    raise exception 'a person ran a team-only function' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform 1 from public.dispute_notes;
+    raise exception 'a person could read team notes' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform 1 from public.staff_members;
+    raise exception 'a person could read the team list' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+
+  -- A search A says they didn't apply for; then withdrawn.
+  d := public.raise_dispute(null, '71000000-0000-0000-0000-00000000000a', 'not_mine', null, 'v0', 'Draft', null, null);
+  perform public.withdraw_dispute(d);
+  if (select status from public.disputes where id = d) <> 'withdrawn'
+     or (select c.withdrawn_at from public.consents c join public.disputes x on x.consent_id = c.id where x.id = d) is null then
+    raise exception 'withdrawing should stop the dispute and its consent' using errcode = 'TFAIL';
+  end if;
+
+  perform public.raise_dispute('70000000-0000-0000-0000-0000000000a2', null, 'wrong_balance', null, 'v0', 'Draft', null, null);
+end $$;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$ begin
+  if (select count(*) from public.disputes) <> 0 or (select count(*) from public.dispute_events) <> 0 then
+    raise exception 'B could see A''s disputes' using errcode = 'TFAIL';
+  end if;
+  begin
+    perform public.withdraw_dispute((select id from public.disputes limit 1));
+    perform public.withdraw_dispute('00000000-0000-0000-0000-000000000000');
+    raise exception 'B withdrew a dispute that isn''t theirs' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+
+-- The team, through the server (service role).
+reset role;
+set role service_role;
+do $$
+declare
+  d uuid := (select id from public.disputes where report_account_id = '70000000-0000-0000-0000-00000000000a');
+  w uuid := (select id from public.disputes where report_enquiry_id = '71000000-0000-0000-0000-00000000000a');
+  d2 uuid := (select id from public.disputes where report_account_id = '70000000-0000-0000-0000-0000000000a2');
+  c uuid := '00000000-0000-0000-0000-00000000000c';
+begin
+  begin
+    perform public.staff_update_dispute('00000000-0000-0000-0000-00000000000d', d, 'preparing_letter', null, null);
+    raise exception 'a reviewer changed a dispute' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_update_dispute('00000000-0000-0000-0000-00000000000a', d, 'preparing_letter', null, null);
+    raise exception 'someone outside the team changed a dispute' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_update_dispute(c, d, 'sent_to_bureau', null, null);
+    raise exception 'a dispute skipped a step' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_update_dispute(c, d, 'withdrawn', null, null);
+    raise exception 'the team withdrew a person''s dispute' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_update_dispute(c, w, 'preparing_letter', null, null);
+    raise exception 'a withdrawn dispute was picked up again' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+
+  perform public.staff_update_dispute(c, d, 'preparing_letter', 'We''re writing to CRC for you.', null);
+  perform public.staff_update_dispute(c, d, 'sent_to_bureau', null, 'EXAMPLE-CRC-1');
+  perform public.staff_update_dispute(c, d, 'resolved_corrected', null, null);
+  if (select count(*) from public.dispute_events where dispute_id = d) <> 4
+     or (select count(*) from public.notifications where type = 'dispute_update') <> 3
+     or (select resolved_at from public.disputes where id = d) is null
+     or (select bureau_reference from public.disputes where id = d) <> 'EXAMPLE-CRC-1'
+     or (select count(*) from public.audit_log where target_id = d and action = 'update_dispute') <> 3 then
+    raise exception 'each step should add a step for the person, a notification and an audit row' using errcode = 'TFAIL';
+  end if;
+
+  -- No sending to CRC once the person withdrew their consent.
+  perform public.staff_update_dispute(c, d2, 'preparing_letter', null, null);
+  update public.consents set withdrawn_at = now() where id = (select consent_id from public.disputes where id = d2);
+  begin
+    perform public.staff_update_dispute(c, d2, 'sent_to_bureau', null, null);
+    raise exception 'a dispute went to CRC without a current consent' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+
+  perform public.staff_add_dispute_note(c, d, 'Called CRC.');
+  begin
+    perform public.staff_add_dispute_note('00000000-0000-0000-0000-00000000000d', d, 'Reviewer note');
+    raise exception 'a reviewer added a note' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    update public.dispute_notes set note = 'Edited';
+    raise exception 'a team note was edited' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_log_view('00000000-0000-0000-0000-00000000000a', 'disputes', d);
+    raise exception 'someone outside the team was logged as viewing' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.staff_log_view('00000000-0000-0000-0000-00000000000d', 'disputes', d);
+end $$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false) \g /dev/null
+do $$ begin
+  if (select count(*) from public.dispute_events where message = 'We''re writing to CRC for you.') <> 1 then
+    raise exception 'A should see the team''s message' using errcode = 'TFAIL';
+  end if;
+  begin
+    perform public.withdraw_dispute((select id from public.disputes where status = 'resolved_corrected'));
+    raise exception 'A withdrew a finished dispute' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;
@@ -250,10 +417,12 @@ delete from public.referrals where user_id = '00000000-0000-0000-0000-0000000000
 delete from public.credit_reports where user_id = '00000000-0000-0000-0000-00000000000a';
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
 do $$ begin
-  if (select count(*) from public.consents where user_id is null) <> 3 then
+  -- 3 consents from earlier checks, plus one for each of A's 3 disputes.
+  if (select count(*) from public.consents where user_id is null) <> 6 then
     raise exception 'consents should stay after an account is deleted' using errcode = 'TFAIL';
   end if;
-  if (select count(*) from public.profiles) <> 0 or (select count(*) from public.goals) <> 0 then
+  if (select count(*) from public.profiles) <> 0 or (select count(*) from public.goals) <> 0
+     or (select count(*) from public.disputes) <> 0 or (select count(*) from public.dispute_events) <> 0 then
     raise exception 'personal data should go when an account is deleted' using errcode = 'TFAIL';
   end if;
 end $$;
