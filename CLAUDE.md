@@ -29,7 +29,7 @@ Also never: pressure people to borrow; touch a user's phone contacts; build Cash
 | Hosting | Vercel (test deploys from GitHub) |
 | Background jobs | Supabase scheduled functions |
 | Error tracking | Sentry (free tier), with personal data scrubbed |
-| AI (later, optional) | Claude API — only findings, never names, phones or BVNs |
+| AI (later, optional) | Claude API — only findings, never names, phones, BVNs or NINs |
 
 Not in scope now: native iOS/Android apps, lending, holding customer money. Propose stack changes only with the trade-off explained first.
 
@@ -53,7 +53,7 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 **Work one milestone at a time.** Follow the build order in `docs/SPEC.md`. Propose a plan for each milestone and wait for the user's OK before building. Each milestone ends with something the founders can click through on a phone; check its "Done when" column before calling it done.
 
 **Integrations — adapters and mocks only.**
-- Every outside service (SMS, identity/BVN, credit bureau, partner offers, pre-approval, payments, messaging, AI) sits behind its own adapter with a typed common interface, plus a **mock** returning realistic sample data.
+- Every outside service (SMS, identity check, credit bureau, partner offers, pre-approval, payments, messaging, AI) sits behind its own adapter with a typed common interface, plus a **mock** returning realistic sample data.
 - **Use the mock for every outside service.** Swapping to a real provider is one setting (environment variable / admin switch), never a code change in screens.
 - **No screen or component may call a provider directly** — only through the adapter.
 - Partner-dependent features (bureau, credit builder, offers, pre-approval, payments) sit behind **feature switches** controlled from admin.
@@ -61,7 +61,8 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 
 **Data.**
 - Every table has `id`, `created_at`, `updated_at`. Every user-owned table has `user_id` and an RLS policy so users only see their own rows. Schema changes go in versioned migrations under `supabase/migrations/`.
-- Never store a full BVN: keep a hash (with a secret pepper) and the last 4 digits only. Admin screens never show BVNs in full.
+- **Identity number is a setting:** `CASHARA_IDENTITY_NUMBER` = `bvn` or `nin`. Never hard-code BVN in screens, wording or logic; use the helpers in `src/lib/identity-number.ts`. Which one is used must be confirmed before launch (`docs/SPEC.md` → Must be confirmed before launch).
+- Never store a full identity number: keep a keyed hash (with a secret pepper) and the last 4 digits only. Admin screens never show them in full.
 - Consent rows are never edited, only marked withdrawn. Every report pull and every referral links to its consent.
 - Raw credit reports are encrypted at rest, separately from other data.
 - Every admin view or change of personal data writes to `audit_log`. Admin needs two-step sign-in and named roles (reviewer, support, administrator).
@@ -69,7 +70,7 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 
 **Secrets and logging.**
 - **Never commit secrets.** All keys live in environment variables. Commit only `.env.example` with placeholder values; `.env*` (except the example) is git-ignored. Check `git diff --staged` for keys before every commit.
-- Never write personal data (names, phones, BVNs, report contents) to logs, error reports or analytics.
+- Never write personal data (names, phones, BVNs, NINs, report contents) to logs, error reports or analytics.
 
 **Tips and offers engines.**
 - Tips: plain-code rules produce findings; pre-written templates turn findings into tips. A tip is never shown if any blank can't be filled. Template wording never promises a score, approval or loan. Users can tap "This isn't right".
@@ -89,5 +90,7 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 **Git.** Small, focused commits with clear messages. Don't open pull requests unless asked.
 
 ## Open decisions (don't guess — use placeholders and flag)
+
+**Must be confirmed before launch** (see `docs/SPEC.md`): whether Cashara may use the BVN at all under the CBN's March 2026 circular, NIBSS iGree consent, whether CRC accepts a NIN or other identifiers, and whether the hash and last 4 digits must be stored in Nigeria. No real user signs up until these are answered.
 
 Legal entity on consent screens (Tamora Industries Nigeria Ltd vs a new company); final consent wording (lawyer); data-location safeguards; retention periods; SMS, identity and bureau providers; partner terms. Put placeholder consent wording behind a version number so the approved text can be swapped in.

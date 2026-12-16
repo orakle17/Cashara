@@ -7,7 +7,7 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]"],
   // Nigerian phone numbers in any common format.
   [/(?:\+?234|\b0)[\s-]?[789][01]\d(?:[\s-]?\d){7}\b/g, "[phone]"],
-  // BVNs and other long digit runs (10+ digits).
+  // BVNs, NINs and other long digit runs (10+ digits).
   [/\b\d{10,}\b/g, "[number]"],
 ];
 

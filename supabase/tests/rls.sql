@@ -36,14 +36,27 @@ end $$;
 
 do $$ begin
   begin
-    insert into public.identity_checks (user_id, provider, status, bvn_hash, bvn_last4)
-      values ('00000000-0000-0000-0000-00000000000a', 'mock', 'verified', '22123456789', '6789');
+    insert into public.identity_checks (user_id, provider, status, id_type, id_hash, id_last4)
+      values ('00000000-0000-0000-0000-00000000000a', 'mock', 'verified', 'bvn', '22123456789', '6789');
     raise exception 'a raw BVN was accepted as a hash' using errcode = 'TFAIL';
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
   begin
-    insert into public.identity_checks (user_id, provider, status, bvn_hash, bvn_last4)
-      values ('00000000-0000-0000-0000-00000000000a', 'mock', 'verified', repeat('a', 64), '123456');
+    insert into public.identity_checks (user_id, provider, status, id_type, id_hash, id_last4)
+      values ('00000000-0000-0000-0000-00000000000a', 'mock', 'verified', 'nin', repeat('a', 64), '123456');
     raise exception 'more than 4 BVN digits were accepted' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    insert into public.identity_checks (user_id, provider, status, id_type, id_hash, id_last4)
+      values ('00000000-0000-0000-0000-00000000000a', 'mock', 'verified', 'passport', repeat('a', 64), '6789');
+    raise exception 'an identity type other than BVN or NIN was accepted' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  -- The same verified number can't be used for a second account.
+  insert into public.identity_checks (user_id, provider, status, id_type, id_hash, id_last4)
+    values ('00000000-0000-0000-0000-00000000000a', 'mock', 'verified', 'nin', repeat('b', 64), '6789');
+  begin
+    insert into public.identity_checks (user_id, provider, status, id_type, id_hash, id_last4)
+      values ('00000000-0000-0000-0000-00000000000b', 'mock', 'verified', 'nin', repeat('b', 64), '6789');
+    raise exception 'one identity number was verified for two accounts' using errcode = 'TFAIL';
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
 end $$;
 

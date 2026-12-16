@@ -46,21 +46,28 @@ describe("identity mock", () => {
   const identity = new MockIdentityAdapter();
   const person = { fullName: "Example Person", phoneE164: "+2348031234567" };
 
-  it("never returns the full BVN, only the last 4 digits", async () => {
-    const result = await identity.verifyBvn({ ...person, bvn: "22123456789" });
-    expect(result.status).toBe("verified");
-    expect(result.bvnLast4).toBe("6789");
-    expect(JSON.stringify(result)).not.toContain("22123456789");
-  });
+  it.each(["bvn", "nin"] as const)(
+    "checks a %s and never returns the full number",
+    async (idType) => {
+      const result = await identity.verify({ ...person, idType, idNumber: "22123456789" });
+      expect(result).toMatchObject({ idType, status: "verified", idLast4: "6789" });
+      expect(JSON.stringify(result)).not.toContain("22123456789");
+    },
+  );
   it("covers not found and mismatched names", async () => {
-    expect((await identity.verifyBvn({ ...person, bvn: "01234567890" })).status).toBe("not_found");
-    expect((await identity.verifyBvn({ ...person, bvn: "91234567890" })).status).toBe(
-      "details_mismatch",
-    );
+    expect(
+      (await identity.verify({ ...person, idType: "bvn", idNumber: "01234567890" })).status,
+    ).toBe("not_found");
+    expect(
+      (await identity.verify({ ...person, idType: "nin", idNumber: "91234567890" })).status,
+    ).toBe("details_mismatch");
   });
-  it("refuses something that isn't 11 digits", async () => {
-    await expect(identity.verifyBvn({ ...person, bvn: "1234" })).rejects.toThrow(
-      "A BVN is 11 digits.",
+  it("refuses something that isn't 11 digits, naming the right number", async () => {
+    await expect(identity.verify({ ...person, idType: "bvn", idNumber: "1234" })).rejects.toThrow(
+      "Your BVN has 11 digits. You typed 4.",
+    );
+    await expect(identity.verify({ ...person, idType: "nin", idNumber: "1234" })).rejects.toThrow(
+      "Your NIN has 11 digits. You typed 4.",
     );
   });
 });

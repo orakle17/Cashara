@@ -1,3 +1,5 @@
+import { IDENTITY_NUMBER_TYPES, type IdentityNumberType } from "@/lib/identity-number";
+
 /**
  * Which provider each outside service uses, and which partner features are switched on.
  * Read from environment variables (see .env.example). Every service runs on "mock" until
@@ -33,6 +35,8 @@ export type Feature = (typeof FEATURES)[number];
 export interface AppConfig {
   providers: Record<Service, string>;
   features: Record<Feature, boolean>;
+  /** BVN or NIN. Must be confirmed before launch (docs/SPEC.md → Must be confirmed before launch). */
+  identityNumber: IdentityNumberType;
 }
 
 type Env = Record<string, string | undefined>;
@@ -64,5 +68,12 @@ export function readConfig(env: Env): AppConfig {
     features[feature] = value === "on";
   }
 
-  return { providers, features };
+  const identityNumber = (env.CASHARA_IDENTITY_NUMBER ?? "bvn").trim().toLowerCase();
+  if (!(IDENTITY_NUMBER_TYPES as readonly string[]).includes(identityNumber)) {
+    throw new ConfigError(
+      `CASHARA_IDENTITY_NUMBER must be ${IDENTITY_NUMBER_TYPES.join(" or ")}, not "${identityNumber}".`,
+    );
+  }
+
+  return { providers, features, identityNumber: identityNumber as IdentityNumberType };
 }

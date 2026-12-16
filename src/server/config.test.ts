@@ -15,6 +15,11 @@ describe("readConfig", () => {
     expect(config.features.offers).toBe(false);
     expect(config.features.payments).toBe(true);
   });
+  it("asks for a BVN unless set to NIN", () => {
+    expect(readConfig({}).identityNumber).toBe("bvn");
+    expect(readConfig({ CASHARA_IDENTITY_NUMBER: "NIN" }).identityNumber).toBe("nin");
+    expect(() => readConfig({ CASHARA_IDENTITY_NUMBER: "passport" })).toThrow(/bvn or nin/);
+  });
   it("refuses an unclear switch value", () => {
     expect(() => readConfig({ CASHARA_FEATURE_OFFERS: "yes" })).toThrow(/must be "on" or "off"/);
   });

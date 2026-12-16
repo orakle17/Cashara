@@ -8,7 +8,7 @@ Cashara is a credit-health app for Nigerians. It shows people their credit repor
 
 **Build every feature now.** The whole app is built in one programme of work:
 
-- Sign-up with phone number, identity check (BVN) and recorded consent
+- Sign-up with phone number, identity check (BVN or NIN, a setting; see **Identity number**) and recorded consent
 - Credit health home: score, next step, what's helping or hurting
 - Credit report explained, with disputes for records that look wrong
 - Personalised tips to improve your score, generated automatically and tracked
@@ -105,7 +105,7 @@ Colour is never the only signal: every status also has words. All text meets 4.5
 | Screen | Purpose | Version |
 | --- | --- | --- |
 | Welcome and phone sign-in | Phone number and one-time code by SMS | 1 |
-| Identity and consent | BVN entry, why it's safe, consent to pull the CRC report | 1 |
+| Identity and consent | Identity number entry (BVN or NIN, whichever is set), why it's safe, consent to pull the CRC report | 1 |
 | Home | Score on CRC's 300–850 scale, change since last month, next step, what's helping or hurting | 1 |
 | Report explained | Tabs for Accounts, Searches and Disputes; each account and search opens to explain it in plain words; month-by-month payment strip; "This isn't mine" | 1 |
 | Dispute | Say what's wrong, add a note, track the dispute's status | 1 |
@@ -125,7 +125,7 @@ Colour is never the only signal: every status also has words. All text meets 4.5
 
 - **Tip templates:** write, edit and switch off tip templates, and read the weekly "This isn't right" report. No per-user review.
 - **Disputes:** list, status, notes, and the letter prepared for the bureau.
-- **Users:** search by phone, see consents and activity. BVNs are never shown in full.
+- **Users:** search by phone, see consents and activity. Identity numbers (BVN or NIN) are never shown in full.
 - **Partners and products:** add or edit partners, products, eligibility rules and terms.
 - **Referrals:** which offers users chose, and status reported back by partners.
 
@@ -136,7 +136,7 @@ Starting tables. Every table has `id`, `created_at` and `updated_at`. Every user
 | Table | Key fields | Notes |
 | --- | --- | --- |
 | profiles | full\_name, phone, email, state, employment\_type, pay\_frequency | From sign-up; employment and pay are optional |
-| identity\_checks | provider, status, bvn\_hash, bvn\_last4, name\_match, checked\_at | Store a hash and last 4 digits only, never the full BVN |
+| identity\_checks | provider, status, id\_type (bvn or nin), id\_hash, id\_last4, name\_match, checked\_at | Store a keyed hash and last 4 digits only, never the full number |
 | consents | type, wording\_version, wording\_text, granted\_at, withdrawn\_at, ip, device | One row per consent; never edited, only withdrawn |
 | credit\_reports | bureau, pulled\_at, score, score\_band, raw\_report (encrypted), consent\_id | Raw report encrypted at rest; linked to the consent that allowed it |
 | report\_accounts | report\_id, account\_type, lender\_name, status, balance, original\_amount, payments\_on\_time, payments\_late, last\_late\_date | Parsed from each report |
@@ -159,7 +159,7 @@ Each outside service sits behind its own adapter with a common interface, plus a
 | Adapter | Does | Likely providers (not yet chosen) | Status |
 | --- | --- | --- | --- |
 | SMS sign-in codes | Sends one-time codes | A provider with reliable Nigerian delivery, such as Termii or Twilio | Choose before launch |
-| Identity check | Verifies BVN and matches name and phone | Dojah, Prembly or Smile ID | Choose before launch |
+| Identity check | Verifies the identity number (BVN or NIN, a setting) and matches name and phone | Dojah, Prembly or Smile ID; for NIN, a NIMC-licensed verification provider | Choose before launch; see **Identity number** |
 | Credit bureau | Pulls the report and score with consent, returns structured data | CRC first; FirstCentral and CreditRegistry later | Waiting on the CRC meeting |
 | AI wording | Optional, after launch: rewords tips or answers questions | Claude API | Later |
 | Partner offers | Sends a consented referral, receives status updates | One adapter per partner, or a shared format | Version 2 |
@@ -206,7 +206,7 @@ Tips are ordered by impact. Each has a state (to do, in progress, done) and, whe
 - Users can tap "This isn't right" on any tip. These go into a weekly report so the team can fix rules and templates, not individual users' tips.
 - Template wording never promises a score, an approval or a loan.
 
-**4. AI (later, optional).** After launch, the Claude API could reword tips more personally or answer users' questions. If added, it gets only the findings (never names, phone numbers or BVNs), and its output passes the same automatic checks before showing.
+**4. AI (later, optional).** After launch, the Claude API could reword tips more personally or answer users' questions. If added, it gets only the findings (never names, phone numbers, BVNs or NINs), and its output passes the same automatic checks before showing.
 
 **Refresh:** pull the report monthly for users with an active goal or credit builder, and quarterly for everyone else, to control bureau costs.
 
@@ -245,9 +245,9 @@ The lawyer's advice overrides anything here. Build so these can be changed easil
 
 **Sensitive data**
 
-- Never store a full BVN after the identity check. Keep a hash and the last 4 digits.
+- Never store a full identity number (BVN or NIN) after the identity check. Keep a keyed hash and the last 4 digits.
 - Encrypt raw credit reports at rest, separately from other data.
-- Never send names, phone numbers or BVNs to the AI service.
+- Never send names, phone numbers, BVNs or NINs to the AI service.
 - Never write personal data to logs or error reports.
 
 **Access**
@@ -284,13 +284,13 @@ Each milestone ends with something the founders can click through and check on a
 | # | Milestone | Done when |
 | --- | --- | --- |
 | 1 | **Foundations** | Project set up, deployed to a test address, design colours and fonts in place, the three sample users load from the mocks |
-| 2 | **Sign-in and consent** | A user signs in with a phone code (mock), enters a BVN (mock check), sees and accepts consent; the consent is recorded with its wording |
+| 2 | **Sign-in and consent** | A user signs in with a phone code (mock), enters their identity number, BVN or NIN as set (mock check), sees and accepts consent; the consent is recorded with its wording |
 | 3 | **Report and home** | The bureau mock returns a report; Home and Report screens match the designs for all three sample users, including the no-file user |
 | 4 | **Tips engine** | Rules produce findings; templates turn them into tips; tests pass for every finding type; the Tips screen matches the designs for all three sample users |
 | 5 | **Disputes** | A user flags a record; the team sees it in admin, updates its status, and the user sees the change |
 | 6 | **Settings and privacy** | Users can view consents, withdraw one, download their data and delete their account |
 | 7 | **Pilot import** | The team can upload a self-enquiry report and enter it so pilot users appear in the app |
-| 8 | **Launch readiness** | Real SMS, identity and bureau adapters switched on; security checklist passed; lawyer's points applied |
+| 8 | **Launch readiness** | Every item under **Must be confirmed before launch** is answered and applied (including which identity number to use); real SMS, identity and bureau adapters switched on; security checklist passed; lawyer's points applied |
 | 9 | **Offers (version 2)** | Partners and products editable in admin; category screens show fit labels and full costs; referrals need consent and are tracked |
 | 10 | **Credit builder (version 2)** | The partner product is shown, and sign-up hands off to the partner with consent |
 | 11 | Pre-approval and alerts | The pre-approval mock returns a result that replaces the fit label; report changes and reminders appear as notifications |
@@ -302,11 +302,27 @@ Every milestone can be built now using mocks. Only switching a partner feature o
 
 ## Open decisions
 
+### Must be confirmed before launch
+
+Cashara is built so these can be answered late: each is a setting or placeholder, not something baked into the code. **No real user signs up until every item here is confirmed in writing and this list is updated.**
+
+**Identity number (BVN or NIN).** The app collects one identity number to find the person's credit report at the bureau, to confirm the person is who they say before their report is pulled, and to stop one person opening several accounts (through a keyed hash). Which number it asks for is a setting (`CASHARA_IDENTITY_NUMBER`: `bvn` or `nin`), and the screens, consent wording and identity check follow it. Before launch, confirm:
+
+- **BVN access under the CBN's March 2026 circular.** Reports say a CBN circular of 12 March 2026, in force from 1 May 2026, limits access to the BVN database to CBN-licensed institutions, with exceptions only by CBN approval. Cashara is not a lender and may not hold a CBN licence. The lawyer must confirm from the circular itself whether Cashara can verify BVNs at all, directly or through an identity-check provider, and on what terms.
+- **NIBSS iGree consent.** Since 2023, BVN checks need the holder's consent through NIBSS's iGree system (a one-time code to the BVN phone). Confirm whether this applies to Cashara's flow and how it fits the sign-up screens.
+- **Passing an identity number to CRC.** Whether Cashara may pass a BVN (or NIN) to CRC with the person's written consent, under the Credit Reporting Act 2017, without itself accessing the BVN database.
+- **What CRC needs.** Whether CRC can find a person's report by NIN, or by name, date of birth and phone, without a BVN. If it can, the "collect the minimum" principle means Cashara should not ask for the BVN.
+- **Storing the hash and last 4 digits.** Whether a keyed hash and the last 4 digits still count as BVN (or NIN) data, and whether they must then be stored in Nigeria (the CBN's BVN framework requires BVN data to be stored in Nigeria).
+- **NIN rules.** If NIN is used: NIMC's rules for verification, which licensed provider to use, and the consent needed.
+- **Fallback.** If neither identifier can be used, the pilot import (person shares their own CRC self-enquiry report) becomes the main route.
+
+These sit with the lawyer (legal questions) and the CRC meeting (what CRC accepts). Sources found so far are news and law-firm summaries; the lawyer should work from the CBN, NIBSS and NIMC texts.
+
 **For the founders**
 
 - Which company sits behind Cashara: Tamora Industries Nigeria Ltd or the new company? This goes on the consent screens and privacy notice.
 - Whether cashara.ng and the social handles are secured.
-- Which identity-check and SMS providers to use, after comparing prices.
+- Which identity-check and SMS providers to use, after comparing prices (depends on the identity-number answers above).
 - Who handles disputes and support messages, and who approves the tip templates.
 
 **For the lawyer**
@@ -319,7 +335,7 @@ Every milestone can be built now using mocks. Only switching a partner feature o
 
 **Waiting on partners**
 
-- CRC: access route, data format, refresh limits and price.
+- CRC: access route, data format, refresh limits and price, and which identifiers it accepts to find a report (BVN, NIN, or name, date of birth and phone).
 - Credit-builder partner and first offer partners, with their eligibility rules and fees.
 
 ## How to hand this to Claude Code
