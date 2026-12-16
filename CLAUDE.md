@@ -21,15 +21,15 @@ Also never: pressure people to borrow; touch a user's phone contacts; build Cash
 
 ## Tech stack
 
-| Part | Choice |
-| --- | --- |
-| App | Next.js (App Router) + TypeScript, mobile-first installable PWA |
-| Styling | Tailwind CSS with the design tokens below |
-| Database, auth, storage | Supabase (Postgres) with row-level security |
-| Hosting | Vercel (test deploys from GitHub) |
-| Background jobs | Supabase scheduled functions |
-| Error tracking | Sentry (free tier), with personal data scrubbed |
-| AI (later, optional) | Claude API — only findings, never names, phones, BVNs or NINs |
+| Part                    | Choice                                                          |
+| ----------------------- | --------------------------------------------------------------- |
+| App                     | Next.js (App Router) + TypeScript, mobile-first installable PWA |
+| Styling                 | Tailwind CSS with the design tokens below                       |
+| Database, auth, storage | Supabase (Postgres) with row-level security                     |
+| Hosting                 | Vercel (test deploys from GitHub)                               |
+| Background jobs         | Supabase scheduled functions                                    |
+| Error tracking          | Sentry (free tier), with personal data scrubbed                 |
+| AI (later, optional)    | Claude API — only findings, never names, phones, BVNs or NINs   |
 
 Not in scope now: native iOS/Android apps, lending, holding customer money. Propose stack changes only with the trade-off explained first.
 
@@ -53,6 +53,7 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 **Work one milestone at a time.** Follow the build order in `docs/SPEC.md`. Propose a plan for each milestone and wait for the user's OK before building. Each milestone ends with something the founders can click through on a phone; check its "Done when" column before calling it done.
 
 **Integrations — adapters and mocks only.**
+
 - Every outside service (SMS, identity check, credit bureau, partner offers, pre-approval, payments, messaging, AI) sits behind its own adapter with a typed common interface, plus a **mock** returning realistic sample data.
 - **Use the mock for every outside service.** Swapping to a real provider is one setting (environment variable / admin switch), never a code change in screens.
 - **No screen or component may call a provider directly** — only through the adapter.
@@ -60,6 +61,7 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 - Bureau mock has three sample users: **thin file** (one account), **mixed record** (like Amaka: one late payment, one account that isn't hers), and **no file** (the most important case).
 
 **Data.**
+
 - Every table has `id`, `created_at`, `updated_at`. Every user-owned table has `user_id` and an RLS policy so users only see their own rows. Schema changes go in versioned migrations under `supabase/migrations/`.
 - **Identity number is a setting:** `CASHARA_IDENTITY_NUMBER` = `bvn` or `nin`. Never hard-code BVN in screens, wording or logic; use the helpers in `src/lib/identity-number.ts`. Which one is used must be confirmed before launch (`docs/SPEC.md` → Must be confirmed before launch).
 - Never store a full identity number: keep a keyed hash (with a secret pepper) and the last 4 digits only. Admin screens never show them in full.
@@ -69,10 +71,12 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 - Retention periods are settings, not hard-coded.
 
 **Secrets and logging.**
+
 - **Never commit secrets.** All keys live in environment variables. Commit only `.env.example` with placeholder values; `.env*` (except the example) is git-ignored. Check `git diff --staged` for keys before every commit.
 - Never write personal data (names, phones, BVNs, NINs, report contents) to logs, error reports or analytics.
 
 **Tips and offers engines.**
+
 - Tips: plain-code rules produce findings; pre-written templates turn findings into tips. A tip is never shown if any blank can't be filled. Template wording never promises a score, approval or loan. Users can tap "This isn't right".
 - Offers: eligibility rules are JSON data per product, editable in admin. Fit labels: Likely approval / Good chance / Not yet (with the reason and distance, e.g. "You have 8 of 12 months"). Totals are calculated from product numbers and checked.
 - Referrals: nothing goes to a partner until the user gives a specific consent naming that partner and what is shared.
@@ -87,7 +91,7 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 
 **Sign-in.** Supabase Auth makes and checks the phone codes; it calls our Send SMS hook (`/api/hooks/send-sms`, signed with `SEND_SMS_HOOK_SECRET`) and the text goes out through the SMS adapter. With the SMS mock, texts land in the `example_sms_inbox` table and the code screen shows them, labelled as a test build. Use `createUserClient()` (row-level security applies) to read a person's data, and `createAdminClient()` only on the server for writes people can't make themselves. Pages that depend on the signed-in person use `export const dynamic = "force-dynamic"`.
 
-**Where things live.** Outside services are in `src/server/adapters/<service>/` (`types.ts` and `mock.ts`) and are reached only through `getAdapters()`. Which provider and which feature switches are active is set in `src/server/config.ts` from env vars. Formatting helpers are in `src/lib/format.ts`; the error-report scrubber is in `src/lib/scrub.ts`; design tokens are in `src/app/globals.css`.
+**Where things live.** Outside services are in `src/server/adapters/<service>/` (`types.ts` and `mock.ts`) and are reached only through `getAdapters()`. Which provider and which feature switches are active is set in `src/server/config.ts` from env vars. Formatting helpers are in `src/lib/format.ts`; the error-report scrubber is in `src/lib/scrub.ts`; design tokens are in `src/app/globals.css`. Tip rules and templates are in `src/domain/tips/`; dispute steps, reasons and the CRC letter in `src/domain/disputes/`. Team screens are under `src/app/admin/` and every page calls `requireStaff()` (two-step sign-in, active `staff_members` row) and logs views with `logView()`; team changes go through the `staff_*` database functions, which check the role and write `audit_log`.
 
 **Git.** Small, focused commits with clear messages. Don't open pull requests unless asked.
 

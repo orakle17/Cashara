@@ -36,15 +36,31 @@ No settings or keys are needed on Vercel while everything runs on mocks.
 
 While the SMS provider is the mock, no real text is sent: the code screen shows it in an "Example inbox", marked as a test build.
 
+## Team admin set-up (once per team member)
+
+The team screens are at `/admin`. They need a work email, a password and an authenticator app. Nobody can make themselves a team member from the app.
+
+1. In Supabase: **Authentication → Users → Add user → Create new user**. Type the work email and a strong password, and tick **Auto Confirm User**.
+2. In Supabase: **SQL Editor → New query**, then run (with your own name, email and role: `administrator`, `support` or `reviewer`):
+
+   ```sql
+   insert into public.staff_members (user_id, display_name, role)
+   select id, 'Your name', 'administrator' from auth.users where email = 'you@example.com';
+   ```
+
+3. Open `/admin` on the test address, sign in, and follow the steps to link an authenticator app.
+
+To remove someone, set `active = false` on their `staff_members` row.
+
 ## Checks
 
-| Command | What it does |
-| --- | --- |
-| `pnpm lint` | Code style and mistakes |
-| `pnpm typecheck` | TypeScript |
-| `pnpm test` | Unit tests (formats, consent, adapters and mock data, total cost, scrubbing) |
-| `pnpm test:db` | Applies the database migration to a throwaway local Postgres and checks the access rules |
-| `pnpm build` | Production build |
+| Command          | What it does                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm lint`      | Code style and mistakes                                                                  |
+| `pnpm typecheck` | TypeScript                                                                               |
+| `pnpm test`      | Unit tests (formats, consent, adapters and mock data, total cost, scrubbing)             |
+| `pnpm test:db`   | Applies the database migration to a throwaway local Postgres and checks the access rules |
+| `pnpm build`     | Production build                                                                         |
 
 GitHub Actions runs all of them on every push.
 
