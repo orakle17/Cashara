@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CURRENT_REPORT_PULL_CONSENT, reportPullConsentText } from "@/content/legal";
 import {
@@ -13,6 +12,7 @@ import { normalisePhone } from "@/lib/format";
 import { getAdapters, getConfig } from "@/server/adapters";
 import type { ConsentRecord } from "@/server/consent";
 import { saveBureauResult } from "@/server/reports";
+import { consentContext } from "@/server/request-info";
 import { rebuildTips } from "@/server/tips";
 import { hashIdentityNumber } from "@/server/security/identity-hash";
 import { requireUser } from "@/server/session";
@@ -27,11 +27,6 @@ export interface IdentityState {
 
 const TRY_AGAIN =
   "We couldn't finish just now. Your details are safe: please try again in a minute.";
-
-function clientIp(value: string | null): string | null {
-  const ip = value?.split(",")[0]?.trim() ?? "";
-  return /^[0-9a-f.:]{3,45}$/i.test(ip) ? ip : null;
-}
 
 /**
  * Checks identity, records consent with its exact wording, pulls the report through the
@@ -129,7 +124,7 @@ export async function completeIdentity(
   if (profileError) return { fullName: fullNameTyped, error: TRY_AGAIN };
 
   // 3. Record consent with the exact wording shown, then pull the report with it.
-  const head = await headers();
+  const { ip, device } = await consentContext();
   const grantedAt = new Date().toISOString();
   const wordingText = reportPullConsentText(idType, CURRENT_REPORT_PULL_CONSENT);
   const { data: consentRow, error: consentError } = await admin
@@ -140,8 +135,8 @@ export async function completeIdentity(
       wording_version: CURRENT_REPORT_PULL_CONSENT,
       wording_text: wordingText,
       granted_at: grantedAt,
-      ip: clientIp(head.get("x-forwarded-for")),
-      device: (head.get("user-agent") ?? "").slice(0, 200) || null,
+      ip,
+      device,
     })
     .select("id")
     .single();

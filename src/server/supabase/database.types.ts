@@ -6,6 +6,14 @@
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+/** A table whose Insert needs only the listed columns (the rest have defaults or are optional). */
+type Table<Row, Required extends keyof Row> = {
+  Row: Row;
+  Insert: Pick<Row, Required> & Partial<Omit<Row, Required>>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.2" };
   public: {
@@ -520,9 +528,108 @@ export type Database = {
         };
         Relationships: [];
       };
+      disputes: Table<
+        {
+          id: string;
+          user_id: string;
+          report_account_id: string | null;
+          report_enquiry_id: string | null;
+          reason: string;
+          user_note: string | null;
+          status: string;
+          bureau_reference: string | null;
+          resolved_at: string | null;
+          consent_id: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "user_id" | "reason"
+      >;
+      dispute_events: Table<
+        {
+          id: string;
+          dispute_id: string;
+          user_id: string;
+          status: string;
+          message: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "dispute_id" | "user_id" | "status"
+      >;
+      dispute_notes: Table<
+        {
+          id: string;
+          dispute_id: string;
+          staff_id: string;
+          note: string;
+          created_at: string;
+          updated_at: string;
+        },
+        "dispute_id" | "staff_id" | "note"
+      >;
+      staff_members: Table<
+        {
+          id: string;
+          user_id: string;
+          display_name: string;
+          role: string;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        },
+        "user_id" | "display_name" | "role"
+      >;
+      notifications: Table<
+        {
+          id: string;
+          user_id: string;
+          type: string;
+          title: string;
+          body: string;
+          read_at: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "user_id" | "type" | "title" | "body"
+      >;
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      raise_dispute: {
+        Args: {
+          p_report_account_id: string | null;
+          p_report_enquiry_id: string | null;
+          p_reason: string;
+          p_note: string | null;
+          p_wording_version: string;
+          p_wording_text: string;
+          p_ip: string | null;
+          p_device: string | null;
+        };
+        Returns: string;
+      };
+      withdraw_dispute: { Args: { p_dispute_id: string }; Returns: undefined };
+      staff_role: { Args: { p_staff_user_id: string }; Returns: string | null };
+      staff_update_dispute: {
+        Args: {
+          p_staff_user_id: string;
+          p_dispute_id: string;
+          p_status: string | null;
+          p_message: string | null;
+          p_bureau_reference: string | null;
+        };
+        Returns: undefined;
+      };
+      staff_add_dispute_note: {
+        Args: { p_staff_user_id: string; p_dispute_id: string; p_note: string };
+        Returns: undefined;
+      };
+      staff_log_view: {
+        Args: { p_staff_user_id: string; p_target_table: string; p_target_id: string | null };
+        Returns: undefined;
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

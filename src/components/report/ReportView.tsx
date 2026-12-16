@@ -4,6 +4,9 @@ import type { CreditReport } from "@/domain/credit";
 import { accountView, recentSearches, searchView } from "@/domain/report-view";
 import { formatDate, plural } from "@/lib/format";
 import { Disclosure } from "./Disclosure";
+import { DisputeCard } from "./DisputeCard";
+import type { DisputeView } from "@/server/disputes";
+import type { RecordKind } from "@/domain/disputes/reasons";
 import { avatarTint, TONE_TEXT } from "./tones";
 
 export type ReportTab = "accounts" | "searches" | "disputes";
@@ -21,7 +24,10 @@ export function ReportView({
   tab,
   open,
   base,
-  disputesHref,
+  disputeHref,
+  disputes,
+  withdrawAction,
+  problem,
   note,
 }: {
   stored: Stored;
@@ -29,19 +35,27 @@ export function ReportView({
   open?: string;
   /** Path of this screen, for the tab links. */
   base: string;
-  disputesHref: string;
+  /** Where "This isn't mine" and similar links go for a record. */
+  disputeHref: (kind: RecordKind, id: string) => string;
+  disputes: DisputeView[];
+  /** Withdraws a dispute; left out on the example pages. */
+  withdrawAction?: (disputeId: string) => () => Promise<void>;
+  problem?: string;
   note?: React.ReactNode;
 }) {
   const report = stored.status === "found" ? stored.report : null;
   const accounts = report ? report.accounts.map((a) => accountView(a, report.pulledAt)) : [];
   const searches = report ? report.enquiries.map(searchView) : [];
-  const toCheck = accounts.filter((a) => a.needsCheck);
+  const openDispute = new Map(
+    disputes.filter((d) => d.open && d.recordId).map((d) => [d.recordId as string, d]),
+  );
+  const toCheck = accounts.filter((a) => a.needsCheck && !openDispute.has(a.id));
   const dated = report ? report.pulledAt : stored.status === "no_file" ? stored.checkedAt : "";
 
   const counts: Record<ReportTab, number> = {
     accounts: accounts.length,
     searches: searches.length,
-    disputes: 0,
+    disputes: disputes.length,
   };
   const names: Record<ReportTab, string> = {
     accounts: "Accounts",
@@ -89,6 +103,28 @@ export function ReportView({
 
       {tab === "accounts" && (
         <>
+          {accounts
+            .filter((a) => a.needsCheck && openDispute.has(a.id))
+            .map((a) => (
+              <section
+                key={a.id}
+                className="flex flex-col gap-2.5 rounded-[26px] bg-lilac p-[18px]"
+              >
+                <p className="text-[17px] leading-snug font-extrabold">
+                  You&apos;ve disputed the {a.title.toLowerCase()} with {a.lender}
+                </p>
+                <p className="text-sm leading-relaxed text-[#3a2a8c]">
+                  {openDispute.get(a.id)?.steps.findLast((st) => st.state === "current")?.label}
+                </p>
+                <Link
+                  href={`${base}?tab=disputes&open=${openDispute.get(a.id)?.id}`}
+                  prefetch={false}
+                  className="flex min-h-11 items-center self-start rounded-full bg-card px-5 text-[15px] font-extrabold text-ink"
+                >
+                  See your dispute
+                </Link>
+              </section>
+            ))}
           {toCheck.map((a) => (
             <section key={a.id} className="flex flex-col gap-2.5 rounded-[26px] bg-peach p-[18px]">
               <p className="text-[17px] leading-snug font-extrabold">
@@ -99,9 +135,9 @@ export function ReportView({
                 {a.facts.find((f) => f.label === "Doesn't match")?.value} doesn&apos;t match yours.
               </p>
               <Link
-                href={disputesHref}
+                href={disputeHref("account", a.id)}
                 prefetch={false}
-                className="flex min-h-11 items-center self-start rounded-full bg-ink px-5 text-[15px] font-extrabold text-white"
+                className="flex min-h-11 items-center self-start rounded-full bg-brand px-5 text-[15px] font-extrabold text-ink"
               >
                 This isn&apos;t mine
               </Link>
@@ -164,15 +200,12 @@ export function ReportView({
                     ))}
                   </dl>
                   <p className="text-sm leading-relaxed text-[#3a3d47]">{a.detail}</p>
-                  {a.needsCheck && (
-                    <Link
-                      href={disputesHref}
-                      prefetch={false}
-                      className="flex min-h-11 items-center self-start text-sm font-extrabold text-brand-text"
-                    >
-                      This isn&apos;t mine
-                    </Link>
-                  )}
+                  <DisputeLink
+                    dispute={openDispute.get(a.id)}
+                    href={disputeHref("account", a.id)}
+                    base={base}
+                    label={a.needsCheck ? "This isn't mine" : "Something's wrong with this"}
+                  />
                 </Disclosure>
               ))}
             </div>
@@ -219,13 +252,12 @@ export function ReportView({
                   }
                 >
                   <p className="text-sm leading-relaxed text-[#3a3d47]">{s.detail}</p>
-                  <Link
-                    href={disputesHref}
-                    prefetch={false}
-                    className="flex min-h-11 items-center self-start text-sm font-extrabold text-brand-text"
-                  >
-                    I didn&apos;t apply for this
-                  </Link>
+                  <DisputeLink
+                    dispute={openDispute.get(s.id)}
+                    href={disputeHref("search", s.id)}
+                    base={base}
+                    label="I didn't apply for this"
+                  />
                 </Disclosure>
               ))}
             </div>
@@ -235,18 +267,43 @@ export function ReportView({
 
       {tab === "disputes" && (
         <>
-          <section className="flex flex-col items-center gap-2 rounded-[26px] bg-card px-5 pt-3 pb-5 text-center">
-            <Illustration
-              name="disputes-check"
-              alt="A woman checking a document with a magnifying glass"
-              width={240}
-              height={180}
-            />
-            <h2 className="text-lg font-extrabold">No disputes yet</h2>
-            <p className="text-sm leading-relaxed text-muted">
-              If something on your report looks wrong, you can ask CRC to check it. It&apos;s free.
+          {problem && (
+            <p
+              role="alert"
+              className="rounded-[18px] bg-peach px-4 py-3 text-[15px] leading-snug font-semibold text-[#5a2a10]"
+            >
+              {problem}
             </p>
-          </section>
+          )}
+          {disputes.length === 0 ? (
+            <section className="flex flex-col items-center gap-2 rounded-[26px] bg-card px-5 pt-3 pb-5 text-center">
+              <Illustration
+                name="disputes-check"
+                alt="A woman checking a document with a magnifying glass"
+                width={240}
+                height={180}
+              />
+              <h2 className="text-lg font-extrabold">No disputes yet</h2>
+              <p className="text-sm leading-relaxed text-muted">
+                If something on your report looks wrong, you can ask CRC to check it. It&apos;s
+                free.
+              </p>
+            </section>
+          ) : (
+            <>
+              <h2 className="mt-0.5 px-0.5 text-xl font-extrabold tracking-[-0.3px]">
+                Your disputes
+              </h2>
+              {disputes.map((d) => (
+                <DisputeCard
+                  key={d.id}
+                  dispute={d}
+                  open={open === d.id}
+                  withdraw={withdrawAction && d.canWithdraw ? withdrawAction(d.id) : undefined}
+                />
+              ))}
+            </>
+          )}
           {toCheck.map((a) => (
             <section key={a.id} className="flex flex-col gap-2.5 rounded-[26px] bg-peach p-[18px]">
               <div className="flex flex-col gap-0.5">
@@ -256,9 +313,9 @@ export function ReportView({
                 </span>
               </div>
               <Link
-                href={disputesHref}
+                href={disputeHref("account", a.id)}
                 prefetch={false}
-                className="flex min-h-11 items-center self-start rounded-full bg-ink px-5 text-[15px] font-extrabold text-white"
+                className="flex min-h-11 items-center self-start rounded-full bg-brand px-5 text-[15px] font-extrabold text-ink"
               >
                 Start a dispute
               </Link>
@@ -269,8 +326,11 @@ export function ReportView({
           </h2>
           <ol className="rounded-3xl bg-card px-4 py-1">
             {[
-              ["Tell us what's wrong", "Pick the record and say why it isn't right."],
-              ["We prepare a letter for CRC", "You check it before we send it."],
+              [
+                "Tell us what's wrong",
+                "Open the record under Accounts or Searches and tap the link under it.",
+              ],
+              ["We prepare a letter for CRC", "You don't need to do anything."],
               [
                 "CRC checks with the lender",
                 "We'll tell you how long this usually takes once CRC confirms it.",
@@ -296,6 +356,29 @@ export function ReportView({
 
       {note}
     </main>
+  );
+}
+
+/** Under a record: start a dispute, or follow the one already open. */
+function DisputeLink({
+  dispute,
+  href,
+  base,
+  label,
+}: {
+  dispute?: DisputeView;
+  href: string;
+  base: string;
+  label: string;
+}) {
+  return (
+    <Link
+      href={dispute ? `${base}?tab=disputes&open=${dispute.id}` : href}
+      prefetch={false}
+      className="flex min-h-11 items-center self-start text-sm font-extrabold text-brand-text"
+    >
+      {dispute ? "Dispute in progress: see where it is" : label}
+    </Link>
   );
 }
 

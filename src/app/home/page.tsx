@@ -8,6 +8,7 @@ import { OfflineNotice } from "@/components/OfflineNotice";
 import { SignOutButton } from "@/components/SignOutButton";
 import { TabBar, type TabId } from "@/components/TabBar";
 import { getConfig } from "@/server/adapters";
+import { unreadDisputeUpdates } from "@/server/disputes";
 import { loadLatestReport } from "@/server/reports";
 import { requireUser } from "@/server/session";
 import { createAdminClient } from "@/server/supabase/admin";
@@ -23,9 +24,10 @@ export const metadata: Metadata = { title: "Home" };
 export default async function HomePage() {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const [stored, profile] = await Promise.all([
+  const [stored, profile, disputeUpdates] = await Promise.all([
     loadLatestReport(supabase, user.id),
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
+    unreadDisputeUpdates(supabase),
   ]);
   if (!stored) redirect("/welcome/identity");
   if (!(await tipsAreCurrent(supabase, user.id))) {
@@ -66,6 +68,21 @@ export default async function HomePage() {
             <Icon name="bell" size={20} />
           </Link>
         </header>
+
+        {disputeUpdates > 0 && (
+          <Link
+            href="/report?tab=disputes"
+            prefetch={false}
+            className="flex min-h-16 items-center gap-3 rounded-[22px] bg-lilac px-4 py-3"
+          >
+            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-violet" />
+            <span className="flex grow flex-col">
+              <span className="text-[15px] font-extrabold">Your dispute has an update</span>
+              <span className="text-[13px] text-[#3a2a8c]">Tap to see the latest step</span>
+            </span>
+            <Icon name="chevron" size={18} strokeWidth={2.4} />
+          </Link>
+        )}
 
         {stored.status === "found" ? (
           <ScoreSection report={stored.report} reportHref="/report">
