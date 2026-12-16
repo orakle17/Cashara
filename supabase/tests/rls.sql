@@ -204,6 +204,30 @@ do $$ begin
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
 end $$;
 
+-- Tips: templates are seeded; feedback must be about your own tip.
+reset role;
+do $$ begin
+  if (select count(*) from public.tip_templates where active) <> 6 then
+    raise exception 'expected 6 active draft tip templates' using errcode = 'TFAIL';
+  end if;
+end $$;
+insert into public.tip_sets (id, user_id, rules_version) values ('50000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'rules-v1');
+insert into public.tips (id, user_id, tip_set_id, sort_order, title, detail, finding_key, finding_type)
+  values ('60000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-00000000000a', 0, 'T', 'D', 'k', 'no_credit_history');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$ begin
+  if (select count(*) from public.tips) <> 0 then
+    raise exception 'B could see A''s tips' using errcode = 'TFAIL';
+  end if;
+  begin
+    insert into public.tip_feedback (user_id, tip_id, note) values ('00000000-0000-0000-0000-00000000000b', '60000000-0000-0000-0000-00000000000a', 'x');
+    raise exception 'B sent feedback about A''s tip' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false) \g /dev/null
+insert into public.tip_feedback (user_id, tip_id, note) values ('00000000-0000-0000-0000-00000000000a', '60000000-0000-0000-0000-00000000000a', 'This lender is wrong');
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;

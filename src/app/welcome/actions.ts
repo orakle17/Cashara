@@ -13,6 +13,7 @@ import { normalisePhone } from "@/lib/format";
 import { getAdapters, getConfig } from "@/server/adapters";
 import type { ConsentRecord } from "@/server/consent";
 import { saveBureauResult } from "@/server/reports";
+import { rebuildTips } from "@/server/tips";
 import { hashIdentityNumber } from "@/server/security/identity-hash";
 import { requireUser } from "@/server/session";
 import { createAdminClient } from "@/server/supabase/admin";
@@ -161,6 +162,8 @@ export async function completeIdentity(
       consent,
     });
     await saveBureauResult(admin, user.id, pulled, env.reportEncryptionKey);
+    // Tips are rebuilt on the Tips page too, so a hiccup here shouldn't block sign-up.
+    await rebuildTips(admin, user.id).catch(() => undefined);
   } catch {
     return { fullName: fullNameTyped, error: TRY_AGAIN };
   }

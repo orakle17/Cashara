@@ -328,6 +328,198 @@ export type Database = {
         };
         Relationships: [];
       };
+      goals: {
+        Row: {
+          id: string;
+          user_id: string;
+          category: string;
+          description: string | null;
+          target_date: string | null;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          category: string;
+          description?: string | null;
+          target_date?: string | null;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          category?: string;
+          description?: string | null;
+          target_date?: string | null;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tip_templates: {
+        Row: {
+          id: string;
+          finding_type: string;
+          version: number;
+          title_template: string;
+          detail_template: string;
+          active: boolean;
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          finding_type: string;
+          version?: number;
+          title_template: string;
+          detail_template: string;
+          active?: boolean;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          finding_type?: string;
+          version?: number;
+          title_template?: string;
+          detail_template?: string;
+          active?: boolean;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tip_sets: {
+        Row: {
+          id: string;
+          user_id: string;
+          report_id: string | null;
+          goal_id: string | null;
+          rules_version: string;
+          generated_at: string;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          report_id?: string | null;
+          goal_id?: string | null;
+          rules_version: string;
+          generated_at?: string;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          report_id?: string | null;
+          goal_id?: string | null;
+          rules_version?: string;
+          generated_at?: string;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tips: {
+        Row: {
+          id: string;
+          user_id: string;
+          tip_set_id: string;
+          template_id: string | null;
+          sort_order: number;
+          title: string;
+          detail: string;
+          state: string;
+          progress_current: number | null;
+          progress_target: number | null;
+          due_date: string | null;
+          finding_key: string;
+          finding_type: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          tip_set_id: string;
+          template_id?: string | null;
+          sort_order: number;
+          title: string;
+          detail: string;
+          state?: string;
+          progress_current?: number | null;
+          progress_target?: number | null;
+          due_date?: string | null;
+          finding_key: string;
+          finding_type?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          tip_set_id?: string;
+          template_id?: string | null;
+          sort_order?: number;
+          title?: string;
+          detail?: string;
+          state?: string;
+          progress_current?: number | null;
+          progress_target?: number | null;
+          due_date?: string | null;
+          finding_key?: string;
+          finding_type?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tip_feedback: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          tip_id: string | null;
+          template_id: string | null;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          tip_id?: string | null;
+          template_id?: string | null;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          tip_id?: string | null;
+          template_id?: string | null;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: { [_ in never]: never };
