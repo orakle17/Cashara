@@ -3,8 +3,9 @@
  * only with a current consent of the right type (docs/SPEC.md, principle 2).
  */
 
-export type ConsentType =
-  "credit_report_pull" | "partner_referral" | "marketing" | "dispute_to_crc";
+import type { ConsentType } from "@/domain/privacy/consents";
+
+export type { ConsentType };
 
 export interface ConsentRecord {
   id: string;
