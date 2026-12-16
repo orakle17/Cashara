@@ -71,3 +71,11 @@ describe("assertConsent", () => {
     }
   });
 });
+
+describe("assertConsent: disputes", () => {
+  const dispute: ConsentRecord = { ...pull, id: "d1", type: "dispute_to_crc" };
+  it("accepts a current dispute consent and refuses a report consent in its place", () => {
+    expect(() => assertConsent(dispute, "dispute_to_crc", { now })).not.toThrow();
+    expect(reasonOf(() => assertConsent(pull, "dispute_to_crc", { now }))).toBe("wrong_type");
+  });
+});

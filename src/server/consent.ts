@@ -1,9 +1,10 @@
 /**
- * Consent checks. Cashara pulls a credit report or sends a referral only with a
- * current consent of the right type (docs/SPEC.md, principle 2).
+ * Consent checks. Cashara pulls a credit report, sends a dispute to CRC or sends a referral
+ * only with a current consent of the right type (docs/SPEC.md, principle 2).
  */
 
-export type ConsentType = "credit_report_pull" | "partner_referral" | "marketing";
+export type ConsentType =
+  "credit_report_pull" | "partner_referral" | "marketing" | "dispute_to_crc";
 
 export interface ConsentRecord {
   id: string;

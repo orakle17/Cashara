@@ -98,6 +98,14 @@ export function formatPhone(e164: string): string {
   return `+234 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
 }
 
+/** +234 803 *** 4567 — for team screens, which never show a whole phone number. */
+export function maskPhone(e164: string | null | undefined): string {
+  const normalised = normalisePhone(e164 ?? "");
+  if (!normalised) return "No phone";
+  const n = normalised.slice(4);
+  return `+234 ${n.slice(0, 3)} *** ${n.slice(6)}`;
+}
+
 /** "1 month", "8 months". */
 export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;

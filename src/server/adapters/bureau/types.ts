@@ -22,7 +22,22 @@ export type BureauResult =
   /** The bureau has no credit file for this person: Cashara's most common user. */
   | { status: "no_file"; checkedAt: string; consentId: string };
 
+/** A dispute about one record, sent with the person's consent (type dispute_to_crc). */
+export interface DisputeRequest {
+  consent: ConsentRecord;
+  /** The letter the team prepared, with the person's name and last 4 identity digits. */
+  letter: string;
+}
+
+export interface DisputeReceipt {
+  /** The bureau's reference for this dispute. */
+  reference: string;
+  /** True when the reference is made up by the mock. */
+  isExample: boolean;
+}
+
 export interface BureauAdapter {
   readonly provider: string;
   pullReport(request: BureauRequest): Promise<BureauResult>;
+  submitDispute(request: DisputeRequest): Promise<DisputeReceipt>;
 }

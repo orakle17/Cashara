@@ -80,3 +80,13 @@ describe("plural", () => {
     expect(plural(2, "search", "searches")).toBe("2 searches");
   });
 });
+
+describe("maskPhone", () => {
+  it("hides the middle of a phone number", async () => {
+    const { maskPhone } = await import("./format");
+    expect(maskPhone("+2348031234567")).toBe("+234 803 *** 4567");
+    expect(maskPhone("08031234567")).toBe("+234 803 *** 4567");
+    expect(maskPhone(null)).toBe("No phone");
+    expect(maskPhone("12")).toBe("No phone");
+  });
+});

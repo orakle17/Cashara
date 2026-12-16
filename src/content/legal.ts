@@ -31,6 +31,25 @@ export function reportPullConsentText(
   return wording({ idType });
 }
 
+type DisputeWording = (ctx: { idType: IdentityNumberType }) => string;
+
+/** Shown above the "Send" button on the dispute form; tapping it records this consent. */
+export const DISPUTE_CONSENTS: Record<string, DisputeWording> = {
+  "dispute-v0-draft": ({ idType }) =>
+    `I ask ${COMPANY_NAME}, which runs Cashara, to send this dispute to CRC Credit Bureau for me. Cashara will share the record, the reason I picked, my note, my name and the last 4 digits of my ${identityNumberInfo(idType).short} with CRC, so CRC can check the record with the lender. I can withdraw the dispute until it is sent.`,
+};
+
+export const CURRENT_DISPUTE_CONSENT = "dispute-v0-draft";
+
+export function disputeConsentText(
+  idType: IdentityNumberType,
+  version = CURRENT_DISPUTE_CONSENT,
+): string {
+  const wording = DISPUTE_CONSENTS[version];
+  if (!wording) throw new Error(`Unknown consent version ${version}`);
+  return wording({ idType });
+}
+
 export const PRIVACY_NOTICE_VERSION = "privacy-v0-draft";
 
 export interface NoticeSection {
@@ -60,6 +79,7 @@ export function privacyNotice(idType: IdentityNumberType): NoticeSection[] {
       heading: "Who we share it with",
       body: [
         `CRC Credit Bureau, to get your report. We send your name and ${id} only after you agree.`,
+        `CRC Credit Bureau again if you raise a dispute: the record, your reason and note, your name and the last 4 digits of your ${id}, only after you tap Send.`,
         "Partners, only if you choose an offer and agree to share with that named partner. Nothing goes to a partner without your say.",
         "Service providers who help us run Cashara (for example, hosting), under contract and only for that job.",
       ],

@@ -1,6 +1,12 @@
 import { assertConsent } from "@/server/consent";
 import { isSampleSubject, sampleReport, type SampleSubjectRef } from "./sample-data";
-import type { BureauAdapter, BureauRequest, BureauResult } from "./types";
+import type {
+  BureauAdapter,
+  BureauRequest,
+  BureauResult,
+  DisputeReceipt,
+  DisputeRequest,
+} from "./types";
 
 /**
  * Which EXAMPLE file a signed-up person gets from the mock, by the last digit of the
@@ -38,5 +44,13 @@ export class MockBureauAdapter implements BureauAdapter {
       if (last) last.recordedAt = pulledAt;
     }
     return { status: "found", report };
+  }
+
+  /** Checks the consent and returns a made-up reference, marked as an example. */
+  async submitDispute({ consent, letter }: DisputeRequest): Promise<DisputeReceipt> {
+    assertConsent(consent, "dispute_to_crc", { now: this.now() });
+    if (!letter.trim()) throw new Error("A dispute needs its letter");
+    const digits = String(this.now().getTime()).slice(-6);
+    return { reference: `EXAMPLE-CRC-${digits}`, isExample: true };
   }
 }

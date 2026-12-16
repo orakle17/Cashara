@@ -151,3 +151,26 @@ describe("bureau mock: sample data is realistic and consistent", () => {
     for (const name of names) expect(name).toMatch(/\(example\)$/);
   });
 });
+
+describe("bureau mock: disputes", () => {
+  const disputeConsent: ConsentRecord = { ...consent, id: "d1", type: "dispute_to_crc" };
+  it("returns an example reference for a dispute with its consent", async () => {
+    const receipt = await bureau.submitDispute({ consent: disputeConsent, letter: "Letter" });
+    expect(receipt.isExample).toBe(true);
+    expect(receipt.reference).toMatch(/^EXAMPLE-CRC-\d{6}$/);
+  });
+  it("refuses a dispute without the dispute consent", async () => {
+    await expect(bureau.submitDispute({ consent, letter: "Letter" })).rejects.toBeInstanceOf(
+      ConsentError,
+    );
+    await expect(
+      bureau.submitDispute({
+        consent: { ...disputeConsent, withdrawnAt: "2026-12-10T00:00:00Z" },
+        letter: "Letter",
+      }),
+    ).rejects.toBeInstanceOf(ConsentError);
+  });
+  it("refuses a dispute without a letter", async () => {
+    await expect(bureau.submitDispute({ consent: disputeConsent, letter: " " })).rejects.toThrow();
+  });
+});
