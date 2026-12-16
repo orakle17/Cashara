@@ -3,14 +3,15 @@ import { BandScale } from "@/components/BandScale";
 import { Icon } from "@/components/Icon";
 import { Illustration } from "@/components/Illustration";
 import { ScoreRing } from "@/components/ScoreRing";
-import { reportSummary, scoreChange, type CreditReport } from "@/domain/credit";
+import { scoreChange, type CreditReport } from "@/domain/credit";
+import { homeFeed } from "@/domain/report-view";
+import { avatarTint, TONE_TEXT } from "@/components/report/tones";
 import { formatDayMonth, formatMonth } from "@/lib/format";
 
 /** Home's score card, record warning and summary: shared by real users and the examples. */
-export function ScoreSection({ report }: { report: CreditReport }) {
+export function ScoreSection({ report, reportHref }: { report: CreditReport; reportHref: string }) {
   const change = scoreChange(report);
   const previous = report.scoreHistory.at(-2);
-  const summary = reportSummary(report);
 
   return (
     <>
@@ -52,46 +53,8 @@ export function ScoreSection({ report }: { report: CreditReport }) {
         </div>
       </section>
 
-      {summary.recordsToCheck > 0 && (
-        <section className="flex flex-col gap-2 rounded-[26px] bg-peach p-[18px]">
-          <p className="text-[17px] font-extrabold">
-            {summary.recordsToCheck === 1
-              ? "1 record doesn't look like yours"
-              : `${summary.recordsToCheck} records don't look like yours`}
-          </p>
-          <p className="text-sm leading-relaxed text-[#5a2a10]">
-            You can ask CRC to check it. Your full report and disputes arrive in the next
-            milestones.
-          </p>
-        </section>
-      )}
-
-      <section className="flex flex-col gap-3" aria-labelledby="glance-heading">
-        <h2 id="glance-heading" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
-          Your report at a glance
-        </h2>
-        <dl className="grid grid-cols-3 gap-2">
-          <Stat label={summary.accounts === 1 ? "Account" : "Accounts"} value={summary.accounts} />
-          <Stat
-            label={summary.latePayments === 1 ? "Late payment" : "Late payments"}
-            value={summary.latePayments}
-            tint={summary.latePayments > 0 ? "bg-peach" : "bg-card"}
-          />
-          <Stat label="Searches in 6 months" value={summary.searchesLastSixMonths} />
-        </dl>
-      </section>
+      <LatestFeed report={report} reportHref={reportHref} />
     </>
-  );
-}
-
-function Stat({ label, value, tint = "bg-card" }: { label: string; value: number; tint?: string }) {
-  return (
-    <div className={`flex flex-col gap-0.5 rounded-[18px] p-3 ${tint}`}>
-      <dd className="text-[28px] leading-tight font-extrabold">{value}</dd>
-      <dt className="order-last text-[13px] leading-snug font-semibold text-muted-strong">
-        {label}
-      </dt>
-    </div>
   );
 }
 
@@ -116,6 +79,48 @@ export function NoFileSection({ startHref, checkedAt }: { startHref: string; che
       >
         See how to start
       </Link>
+    </section>
+  );
+}
+
+/** "Latest on your report": records to check first, then the newest events. Each opens on Report. */
+function LatestFeed({ report, reportHref }: { report: CreditReport; reportHref: string }) {
+  const items = homeFeed(report);
+  if (items.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2.5" aria-labelledby="latest-heading">
+      <div className="flex items-baseline justify-between px-1">
+        <h2 id="latest-heading" className="text-xl font-extrabold tracking-[-0.3px]">
+          Latest on your report
+        </h2>
+        <Link href={reportHref} className="text-sm font-extrabold text-brand-text">
+          See report
+        </Link>
+      </div>
+      <ul className="rounded-3xl bg-card px-4 py-1">
+        {items.map((item, i) => (
+          <li key={item.key} className={i < items.length - 1 ? "border-b border-divider" : ""}>
+            <Link
+              href={`${reportHref}?tab=${item.target.tab}&open=${item.target.id}#${item.target.id}`}
+              className="flex min-h-16 items-center gap-3 py-3 text-ink"
+            >
+              <span
+                aria-hidden="true"
+                className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${avatarTint(item.initials)}`}
+              >
+                {item.initials}
+              </span>
+              <span className="flex grow flex-col">
+                <span className="text-[15px] font-extrabold">{item.title}</span>
+                <span className="text-[13px] text-muted">{item.sub}</span>
+              </span>
+              <span className={`text-[13px] font-extrabold ${TONE_TEXT[item.tone]}`}>
+                {item.status}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

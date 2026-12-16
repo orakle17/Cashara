@@ -26,7 +26,11 @@ export default async function HomePage({ params }: Props) {
   const result = await loadSampleReport(user);
 
   const hrefFor = (tab: TabId) =>
-    tab === "home" ? `/examples/${user.slug}` : `/soon?screen=${tab}&from=${user.slug}`;
+    tab === "home"
+      ? `/examples/${user.slug}`
+      : tab === "report"
+        ? `/examples/${user.slug}/report`
+        : `/soon?screen=${tab}&from=${user.slug}`;
 
   return (
     <>
@@ -53,7 +57,7 @@ export default async function HomePage({ params }: Props) {
         </header>
 
         {result.status === "found" ? (
-          <ScoreSection report={result.report} />
+          <ScoreSection report={result.report} reportHref={`/examples/${user.slug}/report`} />
         ) : (
           <NoFileSection
             startHref={`/soon?screen=build&from=${user.slug}`}

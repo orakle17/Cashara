@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { NoFileSection, ScoreSection } from "@/components/home/HomeContent";
 import { Icon } from "@/components/Icon";
+import { OfflineNotice } from "@/components/OfflineNotice";
+import { SignOutButton } from "@/components/SignOutButton";
 import { TabBar, type TabId } from "@/components/TabBar";
 import { getConfig } from "@/server/adapters";
 import { loadLatestReport } from "@/server/reports";
@@ -25,10 +27,14 @@ export default async function HomePage() {
   if (!stored) redirect("/welcome/identity");
 
   const firstName = profile.data?.full_name?.split(" ")[0] ?? "there";
-  const hrefFor = (tab: TabId) => (tab === "home" ? "/home" : `/soon?screen=${tab}&from=me`);
+  const hrefFor = (tab: TabId) =>
+    tab === "home" ? "/home" : tab === "report" ? "/report" : `/soon?screen=${tab}&from=me`;
+
+  const dated = stored.status === "found" ? stored.report.pulledAt : stored.checkedAt;
 
   return (
     <>
+      <OfflineNotice savedAt={dated} />
       <main className="flex flex-col gap-5 px-4 pb-32">
         <header className="flex h-[60px] items-center justify-between pl-1">
           <div className="flex items-center gap-2.5">
@@ -51,7 +57,7 @@ export default async function HomePage() {
         </header>
 
         {stored.status === "found" ? (
-          <ScoreSection report={stored.report} />
+          <ScoreSection report={stored.report} reportHref="/report" />
         ) : (
           <NoFileSection startHref="/soon?screen=build&from=me" checkedAt={stored.checkedAt} />
         )}
@@ -62,14 +68,7 @@ export default async function HomePage() {
             record.
           </p>
         )}
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="flex min-h-11 items-center px-1 text-[15px] font-extrabold text-brand-text"
-          >
-            Sign out
-          </button>
-        </form>
+        <SignOutButton action={signOut} />
       </main>
       <TabBar active="home" hrefFor={hrefFor} />
     </>

@@ -18,15 +18,11 @@ All illustrations share one style so the app looks like a set. They are made wit
 | `tips-climb.webp` | Tips header | mint `#C9F5DE` | A smiling woman climbing steps towards a green flag |
 | `build-jar.webp` | Build credit header | lilac `#E2DBFF` | A smiling man dropping a coin into a savings jar with a plant growing from it |
 | `offers-gift.webp` | Your offers header | peach `#FFDCC7` | A smiling woman unlocking a gift box with a key |
+| `disputes-check.webp` | Report → Disputes, "No disputes yet" (landscape 4:3, 360×270) | white `#FFFFFF` | A woman checking a document with a magnifying glass |
 
 ## Still to make
 
 Paste each prompt as it is. If the tool accepts a reference image, attach `tips-climb.webp` to keep the style consistent.
-
-**Report: "No disputes yet"** (white, landscape)
-```
-Flat 2D vector illustration, thick dark navy outlines, clean rounded shapes, no gradients. A smiling young Nigerian woman with long braids, wearing a lilac top with gold geometric embroidery. Colours: lilac purple, warm gold, deep green, mint, dark navy outlines. Scene: she holds up a large magnifying glass and looks closely at a big paper document with grey lines on it; a green circle with a white tick mark sits on the corner of the document. Plain solid white background, colour #FFFFFF, no other scenery. No text, no numbers, no logos. Landscape 4:3, centred with space around.
-```
 
 **Sign-up header** (violet, square)
 ```

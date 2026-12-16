@@ -11,6 +11,7 @@ const SCREENS: Record<string, { name: string; milestone: string }> = {
   build: { name: "Build credit", milestone: "Milestone 10" },
   offers: { name: "Your offers", milestone: "Milestone 9" },
   notifications: { name: "Notifications", milestone: "Milestone 11" },
+  disputes: { name: "Disputes", milestone: "Milestone 5" },
 };
 
 type Props = { searchParams: Promise<{ screen?: string; from?: string }> };
