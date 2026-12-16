@@ -85,6 +85,8 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 
 **Commands.** `pnpm dev` runs the app. Before every commit, run `pnpm check` (lint, type-check and unit tests), and run `pnpm test:db` whenever `supabase/` changes: it applies the migrations to a throwaway local Postgres and checks row-level security and the consent rules. Keep TypeScript on 6.x until the lint tooling supports 7.
 
+**Sign-in.** Supabase Auth makes and checks the phone codes; it calls our Send SMS hook (`/api/hooks/send-sms`, signed with `SEND_SMS_HOOK_SECRET`) and the text goes out through the SMS adapter. With the SMS mock, texts land in the `example_sms_inbox` table and the code screen shows them, labelled as a test build. Use `createUserClient()` (row-level security applies) to read a person's data, and `createAdminClient()` only on the server for writes people can't make themselves. Pages that depend on the signed-in person use `export const dynamic = "force-dynamic"`.
+
 **Where things live.** Outside services are in `src/server/adapters/<service>/` (`types.ts` and `mock.ts`) and are reached only through `getAdapters()`. Which provider and which feature switches are active is set in `src/server/config.ts` from env vars. Formatting helpers are in `src/lib/format.ts`; the error-report scrubber is in `src/lib/scrub.ts`; design tokens are in `src/app/globals.css`.
 
 **Git.** Small, focused commits with clear messages. Don't open pull requests unless asked.

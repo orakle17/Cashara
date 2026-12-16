@@ -15,7 +15,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000 and pick a sample person. Everything runs on mocks; no keys are needed. To change settings, copy `.env.example` to `.env.local`. Never commit `.env.local`.
+Open http://localhost:3000. Without keys, sign-in is switched off and you can look at the examples (`/examples`). Everything runs on mocks. To change settings, copy `.env.example` to `.env.local`. Never commit `.env.local`.
 
 ## Test address
 
@@ -26,6 +26,15 @@ The project is on Vercel. Each milestone is built on a branch first:
 3. When it's right, merge the branch into `main`. The production address then updates by itself.
 
 No settings or keys are needed on Vercel while everything runs on mocks.
+
+## Sign-in set-up (once per Supabase project)
+
+1. **Vercel → Settings → Environment Variables:** add every variable in `.env.example`. The public URL and publishable key come from Supabase → Project Settings → API Keys; the secret key from the same page; generate the two 64-character secrets with `openssl rand -hex 32`.
+2. **Supabase → Authentication → Sign In / Providers → Phone:** switch phone sign-in on.
+3. **Supabase → Authentication → Hooks → Send SMS:** choose HTTPS, set the URL to `https://<your production address>/api/hooks/send-sms`, generate a secret and put it in Vercel as `SEND_SMS_HOOK_SECRET`.
+4. Redeploy in Vercel so the new settings take effect.
+
+While the SMS provider is the mock, no real text is sent: the code screen shows it in an "Example inbox", marked as a test build.
 
 ## Checks
 
