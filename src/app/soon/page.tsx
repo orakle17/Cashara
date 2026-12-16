@@ -22,7 +22,7 @@ export default async function SoonPage({ searchParams }: Props) {
     milestone: "a later milestone",
   };
   const user = from ? findSampleUser(from) : undefined;
-  const back = user ? `/home/${user.slug}` : "/";
+  const back = user ? `/examples/${user.slug}` : from === "me" ? "/home" : "/";
 
   return (
     <main className="flex min-h-dvh flex-col gap-4 px-5 pt-3 pb-10">
@@ -44,7 +44,11 @@ export default async function SoonPage({ searchParams }: Props) {
         href={back}
         className="mt-2 flex min-h-12 items-center justify-center rounded-full bg-brand text-[15px] font-extrabold text-ink"
       >
-        {user ? `Back to ${user.firstName}'s home` : "Back to sample people"}
+        {user
+          ? `Back to ${user.firstName}'s home`
+          : from === "me"
+            ? "Back to Home"
+            : "Back to the start"}
       </Link>
     </main>
   );

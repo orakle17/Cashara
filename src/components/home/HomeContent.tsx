@@ -1,83 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { BandScale } from "@/components/BandScale";
-import { ExampleBadge } from "@/components/ExampleBadge";
-import { Illustration } from "@/components/Illustration";
 import { Icon } from "@/components/Icon";
+import { Illustration } from "@/components/Illustration";
 import { ScoreRing } from "@/components/ScoreRing";
-import { TabBar, type TabId } from "@/components/TabBar";
 import { reportSummary, scoreChange, type CreditReport } from "@/domain/credit";
 import { formatDayMonth, formatMonth } from "@/lib/format";
-import { findSampleUser, loadSampleReport, SAMPLE_USERS } from "@/server/sample-users";
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return SAMPLE_USERS.map((u) => ({ sample: u.slug }));
-}
-
-type Props = { params: Promise<{ sample: string }> };
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const user = findSampleUser((await params).sample);
-  return { title: user ? `Home · ${user.firstName} (example)` : "Home" };
-}
-
-export default async function HomePage({ params }: Props) {
-  const user = findSampleUser((await params).sample);
-  if (!user) notFound();
-  const result = await loadSampleReport(user);
-
-  const hrefFor = (tab: TabId) =>
-    tab === "home" ? `/home/${user.slug}` : `/soon?screen=${tab}&from=${user.slug}`;
-
-  return (
-    <>
-      <main className="flex flex-col gap-5 px-4 pb-32">
-        <header className="flex h-[60px] items-center justify-between pl-1">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="flex size-10 items-center justify-center rounded-full bg-lilac text-base font-extrabold"
-              aria-hidden="true"
-            >
-              {user.firstName[0]}
-            </span>
-            <span className="text-[17px] font-extrabold">Hi, {user.firstName}</span>
-            <ExampleBadge />
-          </div>
-          <Link
-            href={`/soon?screen=notifications&from=${user.slug}`}
-            prefetch={false}
-            aria-label="Notifications"
-            className="flex size-11 items-center justify-center rounded-full bg-card"
-          >
-            <Icon name="bell" size={20} />
-          </Link>
-        </header>
-
-        {result.status === "found" ? (
-          <ScoreSection report={result.report} />
-        ) : (
-          <NoFileSection slug={user.slug} checkedAt={result.checkedAt} />
-        )}
-
-        <p className="px-1 text-[13px] leading-relaxed text-muted">
-          Example data from the credit bureau mock. {user.firstName} isn&apos;t a real person.
-        </p>
-        <Link
-          href="/"
-          className="flex min-h-11 items-center px-1 text-[15px] font-extrabold text-brand-text"
-        >
-          Pick another sample person
-        </Link>
-      </main>
-      <TabBar active="home" hrefFor={hrefFor} />
-    </>
-  );
-}
-
-function ScoreSection({ report }: { report: CreditReport }) {
+/** Home's score card, record warning and summary: shared by real users and the examples. */
+export function ScoreSection({ report }: { report: CreditReport }) {
   const change = scoreChange(report);
   const previous = report.scoreHistory.at(-2);
   const summary = reportSummary(report);
@@ -165,7 +95,7 @@ function Stat({ label, value, tint = "bg-card" }: { label: string; value: number
   );
 }
 
-function NoFileSection({ slug, checkedAt }: { slug: string; checkedAt: string }) {
+export function NoFileSection({ startHref, checkedAt }: { startHref: string; checkedAt: string }) {
   return (
     <section className="flex flex-col items-center gap-3 rounded-[32px] bg-lilac px-5 pt-4 pb-6 text-center">
       <Illustration
@@ -180,7 +110,7 @@ function NoFileSection({ slug, checkedAt }: { slug: string; checkedAt: string })
       </p>
       <p className="text-xs font-semibold text-[#3a2a8c]">Checked {formatDayMonth(checkedAt)}</p>
       <Link
-        href={`/soon?screen=build&from=${slug}`}
+        href={startHref}
         prefetch={false}
         className="mt-1 flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-[15px] font-extrabold text-ink"
       >
