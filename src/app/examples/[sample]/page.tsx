@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExampleBadge } from "@/components/ExampleBadge";
 import { NoFileSection, ScoreSection } from "@/components/home/HomeContent";
+import { NextMoves } from "@/components/home/NextMoves";
 import { Icon } from "@/components/Icon";
 import { TabBar, type TabId } from "@/components/TabBar";
 import { findSampleUser, loadSampleReport, SAMPLE_USERS } from "@/server/sample-users";
+import { exampleTips } from "@/server/tips";
 
 export const dynamicParams = false;
 
@@ -24,12 +26,14 @@ export default async function HomePage({ params }: Props) {
   const user = findSampleUser((await params).sample);
   if (!user) notFound();
   const result = await loadSampleReport(user);
+  const tips = exampleTips(result.status === "found" ? result.report : null, user.goal);
+  const tipsHref = `/examples/${user.slug}/tips`;
 
   const hrefFor = (tab: TabId) =>
     tab === "home"
       ? `/examples/${user.slug}`
-      : tab === "report"
-        ? `/examples/${user.slug}/report`
+      : tab === "report" || tab === "tips"
+        ? `/examples/${user.slug}/${tab}`
         : `/soon?screen=${tab}&from=${user.slug}`;
 
   return (
@@ -57,12 +61,17 @@ export default async function HomePage({ params }: Props) {
         </header>
 
         {result.status === "found" ? (
-          <ScoreSection report={result.report} reportHref={`/examples/${user.slug}/report`} />
+          <ScoreSection report={result.report} reportHref={`/examples/${user.slug}/report`}>
+            <NextMoves tips={tips} tipsHref={tipsHref} />
+          </ScoreSection>
         ) : (
-          <NoFileSection
-            startHref={`/soon?screen=build&from=${user.slug}`}
-            checkedAt={result.checkedAt}
-          />
+          <>
+            <NoFileSection
+              startHref={`/soon?screen=build&from=${user.slug}`}
+              checkedAt={result.checkedAt}
+            />
+            <NextMoves tips={tips} tipsHref={tipsHref} />
+          </>
         )}
 
         <p className="px-1 text-[13px] leading-relaxed text-muted">

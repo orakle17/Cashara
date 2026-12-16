@@ -9,7 +9,16 @@ import { avatarTint, TONE_TEXT } from "@/components/report/tones";
 import { formatDayMonth, formatMonth } from "@/lib/format";
 
 /** Home's score card, record warning and summary: shared by real users and the examples. */
-export function ScoreSection({ report, reportHref }: { report: CreditReport; reportHref: string }) {
+export function ScoreSection({
+  report,
+  reportHref,
+  children,
+}: {
+  report: CreditReport;
+  reportHref: string;
+  /** Shown between the score card and the feed (Home's "Your next moves"). */
+  children?: React.ReactNode;
+}) {
   const change = scoreChange(report);
   const previous = report.scoreHistory.at(-2);
 
@@ -53,6 +62,7 @@ export function ScoreSection({ report, reportHref }: { report: CreditReport; rep
         </div>
       </section>
 
+      {children}
       <LatestFeed report={report} reportHref={reportHref} />
     </>
   );

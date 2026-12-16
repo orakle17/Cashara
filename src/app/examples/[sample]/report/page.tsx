@@ -20,7 +20,11 @@ export default async function ExampleReportPage({ params, searchParams }: Props)
   const [result, { tab, open }] = await Promise.all([loadSampleReport(user), searchParams]);
   const base = `/examples/${user.slug}`;
   const hrefFor = (t: TabId) =>
-    t === "home" ? base : t === "report" ? `${base}/report` : `/soon?screen=${t}&from=${user.slug}`;
+    t === "home"
+      ? base
+      : t === "report" || t === "tips"
+        ? `${base}/${t}`
+        : `/soon?screen=${t}&from=${user.slug}`;
 
   return (
     <>

@@ -3,6 +3,7 @@ import type { ConsentRecord } from "@/server/consent";
 import { getAdapters } from "@/server/adapters";
 import type { BureauResult } from "@/server/adapters/bureau/types";
 import type { SampleSubjectRef } from "@/server/adapters/bureau/sample-data";
+import type { GoalCategory } from "@/domain/tips/goals";
 
 /** EXAMPLE people for clicking through the app on the mocks. None of them are real. */
 export interface SampleUser {
@@ -11,6 +12,7 @@ export interface SampleUser {
   caseLabel: string;
   description: string;
   subjectRef: SampleSubjectRef;
+  goal: GoalCategory | null;
 }
 
 export const SAMPLE_USERS: readonly SampleUser[] = [
@@ -20,6 +22,7 @@ export const SAMPLE_USERS: readonly SampleUser[] = [
     caseLabel: "Mixed record",
     description: "One late payment and one loan that doesn't look like hers.",
     subjectRef: "sample-mixed",
+    goal: "loans_rent",
   },
   {
     slug: "tunde",
@@ -27,6 +30,7 @@ export const SAMPLE_USERS: readonly SampleUser[] = [
     caseLabel: "Thin file",
     description: "One phone plan, always paid on time.",
     subjectRef: "sample-thin",
+    goal: "cars",
   },
   {
     slug: "ngozi",
@@ -34,6 +38,7 @@ export const SAMPLE_USERS: readonly SampleUser[] = [
     caseLabel: "No credit file",
     description: "No credit history yet, like most people starting out.",
     subjectRef: "sample-no-file",
+    goal: null,
   },
 ];
 

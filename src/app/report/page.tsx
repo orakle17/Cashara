@@ -21,7 +21,7 @@ export default async function ReportPage({ searchParams }: Props) {
   if (!stored) redirect("/welcome/identity");
   const { tab, open } = await searchParams;
   const hrefFor = (t: TabId) =>
-    t === "home" ? "/home" : t === "report" ? "/report" : `/soon?screen=${t}&from=me`;
+    t === "home" ? "/home" : t === "report" || t === "tips" ? `/${t}` : `/soon?screen=${t}&from=me`;
   const dated = stored.status === "found" ? stored.report.pulledAt : stored.checkedAt;
 
   return (
