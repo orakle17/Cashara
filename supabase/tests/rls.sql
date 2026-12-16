@@ -154,8 +154,19 @@ do $$ begin
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
 end $$;
 
--- A can withdraw a consent, but never edit its wording, and can't withdraw twice.
-update public.consents set withdrawn_at = now() where type = 'marketing';
+-- A can withdraw a consent (only through withdraw_consent), never edit its wording, and
+-- can't withdraw twice.
+do $$ begin
+  begin
+    update public.consents set withdrawn_at = now() where type = 'marketing';
+    if found then raise exception 'A changed a consent directly' using errcode = 'TFAIL'; end if;
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.withdraw_consent('30000000-0000-0000-0000-00000000000b');
+    raise exception 'A withdrew B''s consent' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.withdraw_consent((select id from public.consents where type = 'marketing'));
+end $$;
 do $$ begin
   if (select count(*) from public.consents where type = 'marketing' and withdrawn_at is not null) <> 1 then
     raise exception 'withdrawing a consent didn''t work' using errcode = 'TFAIL';
@@ -165,8 +176,8 @@ do $$ begin
     raise exception 'A edited a consent''s wording' using errcode = 'TFAIL';
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
   begin
-    update public.consents set withdrawn_at = now() where type = 'marketing';
-    raise exception 'a withdrawn consent was changed again' using errcode = 'TFAIL';
+    perform public.withdraw_consent((select id from public.consents where type = 'marketing'));
+    raise exception 'a withdrawn consent was withdrawn again' using errcode = 'TFAIL';
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
 end $$;
 
@@ -395,6 +406,48 @@ do $$ begin
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
 end $$;
 
+-- ---------------------------------------------------------------- privacy
+-- Withdrawing a dispute's consent withdraws the dispute too, but not once it's with CRC.
+reset role;
+insert into public.report_accounts (id, user_id, report_id, account_type, lender_name, status, balance, original_amount, monthly_history) values
+  ('70000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-00000000000a', 'car_loan', 'Lender F (example)', 'open', 1, 1, array['on_time']);
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false) \g /dev/null
+do $$
+declare
+  d uuid;
+begin
+  d := public.raise_dispute('70000000-0000-0000-0000-0000000000a3', null, 'not_mine', null, 'v0', 'Draft', null, null);
+  perform public.withdraw_consent((select consent_id from public.disputes where id = d));
+  if (select status from public.disputes where id = d) <> 'withdrawn'
+     or (select count(*) from public.dispute_events where dispute_id = d and status = 'withdrawn') <> 1 then
+    raise exception 'withdrawing a dispute consent should withdraw the dispute' using errcode = 'TFAIL';
+  end if;
+  begin
+    perform public.withdraw_consent((select consent_id from public.disputes where status = 'resolved_corrected'));
+    raise exception 'a consent for a dispute already with CRC was withdrawn' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.log_data_download();
+  begin
+    perform public.prepare_account_deletion('00000000-0000-0000-0000-00000000000b');
+    raise exception 'a person ran the account deletion step' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
+do $$ begin
+  if (select count(*) from public.audit_log where action = 'download_own_data' and target_id = '00000000-0000-0000-0000-00000000000a') <> 1 then
+    raise exception 'a data download should be in the audit log' using errcode = 'TFAIL';
+  end if;
+end $$;
+set role anon;
+do $$ begin
+  begin
+    perform public.log_data_download();
+    raise exception 'someone signed out logged a download' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;
@@ -412,18 +465,40 @@ do $$ begin
   end if;
 end $$;
 
--- Deleting an account keeps its consents (with the person removed) and removes the rest.
-delete from public.referrals where user_id = '00000000-0000-0000-0000-00000000000a';
-delete from public.credit_reports where user_id = '00000000-0000-0000-0000-00000000000a';
+-- Deleting an account: the server runs prepare_account_deletion, then deletes the sign-in
+-- account. Consents stay (with the person removed); everything else of theirs goes.
+reset role;
+insert into public.example_sms_inbox (phone, body) values ('+2348031234567', 'Your Cashara code is 123456.');
+insert into public.referrals (user_id, product_id, consent_id) values
+  ('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-0000000000aa');
+set role service_role;
+select public.prepare_account_deletion('00000000-0000-0000-0000-00000000000a') \g /dev/null
+reset role;
+do $$ begin
+  if (select count(*) from public.consents where user_id = '00000000-0000-0000-0000-00000000000a' and withdrawn_at is null) <> 0 then
+    raise exception 'deleting should withdraw every consent' using errcode = 'TFAIL';
+  end if;
+  if (select count(*) from public.tip_feedback where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
+     or (select count(*) from public.example_sms_inbox where phone = '+2348031234567') <> 0 then
+    raise exception 'deleting should remove feedback notes and test texts' using errcode = 'TFAIL';
+  end if;
+end $$;
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
 do $$ begin
-  -- 3 consents from earlier checks, plus one for each of A's 3 disputes.
-  if (select count(*) from public.consents where user_id is null) <> 6 then
+  -- 3 consents from earlier checks, plus one for each of A's 4 disputes.
+  if (select count(*) from public.consents where user_id is null) <> 7 then
     raise exception 'consents should stay after an account is deleted' using errcode = 'TFAIL';
   end if;
   if (select count(*) from public.profiles) <> 0 or (select count(*) from public.goals) <> 0
-     or (select count(*) from public.disputes) <> 0 or (select count(*) from public.dispute_events) <> 0 then
+     or (select count(*) from public.disputes) <> 0 or (select count(*) from public.dispute_events) <> 0
+     or (select count(*) from public.credit_reports where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
+     or (select count(*) from public.report_accounts where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
+     or (select count(*) from public.referrals) <> 0 or (select count(*) from public.tips) <> 0
+     or (select count(*) from public.identity_checks where user_id = '00000000-0000-0000-0000-00000000000a') <> 0 then
     raise exception 'personal data should go when an account is deleted' using errcode = 'TFAIL';
+  end if;
+  if (select count(*) from public.audit_log where action = 'delete_account') <> 1 then
+    raise exception 'the deletion should be in the audit log' using errcode = 'TFAIL';
   end if;
 end $$;
 

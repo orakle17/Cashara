@@ -580,6 +580,20 @@ export type Database = {
         },
         "user_id" | "display_name" | "role"
       >;
+      referrals: Table<
+        {
+          id: string;
+          user_id: string;
+          product_id: string;
+          consent_id: string;
+          status: string;
+          partner_reference: string | null;
+          fee_amount: number | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "user_id" | "product_id" | "consent_id"
+      >;
       notifications: Table<
         {
           id: string;
@@ -625,6 +639,9 @@ export type Database = {
         Args: { p_staff_user_id: string; p_dispute_id: string; p_note: string };
         Returns: undefined;
       };
+      withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
+      prepare_account_deletion: { Args: { p_user_id: string }; Returns: undefined };
+      log_data_download: { Args: Record<string, never>; Returns: undefined };
       staff_log_view: {
         Args: { p_staff_user_id: string; p_target_table: string; p_target_id: string | null };
         Returns: undefined;
