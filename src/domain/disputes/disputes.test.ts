@@ -69,7 +69,7 @@ describe("dispute timeline", () => {
       { status: "resolved_corrected", message: "CRC removed it.", at: at(9) },
     ];
     const steps = timeline("resolved_corrected", events);
-    expect(steps.map((s) => s.state)).toEqual(["done", "done", "done", "current"]);
+    expect(steps.map((s) => s.state)).toEqual(["done", "done", "done", "done"]);
     expect(steps[1]?.message).toBe("We're writing to CRC.");
     expect(steps[3]).toMatchObject({ label: "CRC corrected your report", date: "9 December 2026" });
   });
@@ -79,6 +79,17 @@ describe("dispute timeline", () => {
       { status: "withdrawn", message: null, at: at(2) },
     ]);
     expect(steps.map((s) => s.label)).toEqual(["Received", "You withdrew this dispute"]);
+    expect(steps.map((s) => s.state)).toEqual(["done", "closed"]);
+  });
+  it("ends a dispute CRC kept as it was on a closed step, not a current one", () => {
+    const steps = timeline("resolved_unchanged", [
+      { status: "submitted", message: null, at: at(1) },
+      { status: "preparing_letter", message: null, at: at(2) },
+      { status: "sent_to_bureau", message: null, at: at(3) },
+      { status: "resolved_unchanged", message: null, at: at(9) },
+    ]);
+    expect(steps.map((s) => s.state)).toEqual(["done", "done", "done", "closed"]);
+    expect(steps.some((s) => s.state === "current")).toBe(false);
   });
 });
 

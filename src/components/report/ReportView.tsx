@@ -49,7 +49,13 @@ export function ReportView({
   const openDispute = new Map(
     disputes.filter((d) => d.open && d.recordId).map((d) => [d.recordId as string, d]),
   );
-  const toCheck = accounts.filter((a) => a.needsCheck && !openDispute.has(a.id));
+  // Don't ask again about a record that's being disputed or that CRC has already corrected.
+  const corrected = new Set(
+    disputes.filter((d) => d.status === "resolved_corrected").map((d) => d.recordId),
+  );
+  const toCheck = accounts.filter(
+    (a) => a.needsCheck && !openDispute.has(a.id) && !corrected.has(a.id),
+  );
   const dated = report ? report.pulledAt : stored.status === "no_file" ? stored.checkedAt : "";
 
   const counts: Record<ReportTab, number> = {

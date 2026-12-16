@@ -94,7 +94,8 @@ export interface DisputeEvent {
 
 export interface TimelineStep {
   label: string;
-  state: "done" | "current" | "upcoming";
+  /** "closed": the dispute ended without a correction (CRC kept it, or it was withdrawn). */
+  state: "done" | "current" | "upcoming" | "closed";
   date: string | null;
   message: string | null;
 }
@@ -129,7 +130,7 @@ export function timeline(status: DisputeStatus, events: DisputeEvent[]): Timelin
     const event = reached.get(status);
     steps.push({
       label: STATUS_TEXT[status].label,
-      state: "current",
+      state: status === "resolved_corrected" ? "done" : "closed",
       date: event ? formatDate(event.at) : null,
       message: messages.get(status)?.join(" ") ?? null,
     });

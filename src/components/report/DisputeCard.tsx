@@ -22,7 +22,8 @@ export function DisputeCard({
   withdraw?: () => Promise<void>;
 }) {
   const style = STATUS_STYLE[d.status];
-  const current = d.steps.findLast((s) => s.state === "current");
+  // The step the dispute is at now: the current one, or the ending once it's finished.
+  const current = d.open ? d.steps.findLast((s) => s.state === "current") : d.steps.at(-1);
   return (
     <div className="rounded-3xl bg-card px-4">
       <Disclosure
@@ -57,10 +58,12 @@ export function DisputeCard({
                     ? "border-2 border-track bg-card"
                     : s.state === "current"
                       ? "bg-violet text-white"
-                      : "bg-brand text-ink"
+                      : s.state === "closed"
+                        ? "bg-track text-ink"
+                        : "bg-brand text-ink"
                 }`}
               >
-                {s.state === "done" ? "✓" : ""}
+                {s.state === "done" || s.state === "closed" ? "✓" : ""}
               </span>
               <span className="flex flex-col">
                 <span
