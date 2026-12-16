@@ -4,7 +4,7 @@ import { createAdapters } from "./index";
 import { MockIdentityAdapter } from "./identity/mock";
 import { MockOffersAdapter } from "./offers/mock";
 import { totalCost } from "./offers/types";
-import { MOCK_SMS_CODE, MockSmsAdapter } from "./sms/mock";
+import { MockSmsAdapter } from "./sms/mock";
 
 describe("createAdapters", () => {
   it("gives a mock for every service by default", () => {
@@ -14,31 +14,18 @@ describe("createAdapters", () => {
 });
 
 describe("SMS mock", () => {
-  it("accepts the mock code once", async () => {
-    const sms = new MockSmsAdapter();
-    const { requestId } = await sms.sendCode("08031234567");
-    expect(await sms.verifyCode(requestId, "000000")).toEqual({
-      valid: false,
-      reason: "wrong_code",
+  it("doesn't send, but hands the message to its sink with a +234 number", async () => {
+    const received: unknown[] = [];
+    const sms = new MockSmsAdapter(async (m) => {
+      received.push(m);
     });
-    expect(await sms.verifyCode(requestId, MOCK_SMS_CODE)).toEqual({ valid: true });
-    expect(await sms.verifyCode(requestId, MOCK_SMS_CODE)).toEqual({
-      valid: false,
-      reason: "unknown_request",
-    });
-  });
-  it("expires codes after 10 minutes", async () => {
-    let time = new Date("2026-12-12T10:00:00Z");
-    const sms = new MockSmsAdapter(() => time);
-    const { requestId } = await sms.sendCode("+2348031234567");
-    time = new Date("2026-12-12T10:10:01Z");
-    expect(await sms.verifyCode(requestId, MOCK_SMS_CODE)).toEqual({
-      valid: false,
-      reason: "expired",
-    });
+    await sms.send({ to: "2348031234567", body: "Your Cashara code is 123456." });
+    expect(received).toEqual([{ to: "+2348031234567", body: "Your Cashara code is 123456." }]);
   });
   it("refuses a number that isn't Nigerian", async () => {
-    await expect(new MockSmsAdapter().sendCode("+447700900123")).rejects.toThrow(RangeError);
+    await expect(new MockSmsAdapter().send({ to: "+447700900123", body: "x" })).rejects.toThrow(
+      RangeError,
+    );
   });
 });
 

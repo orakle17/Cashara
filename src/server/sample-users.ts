@@ -54,7 +54,7 @@ function exampleConsent(user: SampleUser): ConsentRecord {
 
 export async function loadSampleReport(user: SampleUser): Promise<BureauResult> {
   return getAdapters().bureau.pullReport({
-    subjectRef: user.subjectRef,
+    subject: { sampleRef: user.subjectRef },
     consent: exampleConsent(user),
   });
 }

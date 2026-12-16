@@ -1,15 +1,11 @@
-export interface SendCodeResult {
-  /** Reference for checking the code later. The code itself never leaves the provider. */
-  requestId: string;
-  expiresAt: string;
+export interface SmsMessage {
+  /** +234 number. */
+  to: string;
+  body: string;
 }
 
 export interface SmsAdapter {
   readonly provider: string;
-  /** Sends a one-time sign-in code to a +234 number. */
-  sendCode(phoneE164: string): Promise<SendCodeResult>;
-  verifyCode(
-    requestId: string,
-    code: string,
-  ): Promise<{ valid: boolean; reason?: "wrong_code" | "expired" | "unknown_request" }>;
+  /** Sends a text. Sign-in codes are generated and checked by Supabase Auth, which calls us to send them. */
+  send(message: SmsMessage): Promise<{ messageId: string }>;
 }

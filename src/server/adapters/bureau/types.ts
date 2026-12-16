@@ -1,13 +1,19 @@
 import type { CreditReport } from "@/domain/credit";
+import type { IdentityNumberType } from "@/lib/identity-number";
 import type { ConsentRecord } from "@/server/consent";
 
+/** The person to look up, held in memory for this one call and never logged. */
+export interface BureauPerson {
+  idType: IdentityNumberType;
+  idNumber: string;
+  fullName: string;
+  phoneE164: string;
+}
+
 export interface BureauRequest {
-  /**
-   * Who to look up. For a real bureau this is a reference resolved on the server from the
-   * verified identity check (never a raw BVN passed around the app).
-   */
-  subjectRef: string;
-  /** The user's current consent to pull their report. Required for every pull. */
+  /** A real person (after sign-up), or a sample reference for the example pages. */
+  subject: { person: BureauPerson } | { sampleRef: string };
+  /** The person's current consent to pull their report. Required for every pull. */
   consent: ConsentRecord;
 }
 

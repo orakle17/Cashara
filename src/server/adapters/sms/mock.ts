@@ -1,33 +1,24 @@
 import { normalisePhone } from "@/lib/format";
-import type { SendCodeResult, SmsAdapter } from "./types";
+import type { SmsAdapter, SmsMessage } from "./types";
 
-/** The code the mock always "sends". Use it to sign in on test builds. EXAMPLE ONLY. */
-export const MOCK_SMS_CODE = "123456";
-const CODE_LIFETIME_MS = 10 * 60 * 1000;
+export type SmsSink = (message: SmsMessage) => Promise<void>;
 
-/** SMS mock: no message is sent. The code is always 123456 and lasts 10 minutes. */
+/**
+ * SMS mock: nothing is sent. Messages go to a sink instead: the Example inbox table on
+ * deployed test builds (so the sign-in code can be shown on screen), or memory in tests.
+ */
 export class MockSmsAdapter implements SmsAdapter {
   readonly provider = "mock";
-  private readonly requests = new Map<string, { expiresAt: number }>();
-  private counter = 0;
+  readonly sent: SmsMessage[] = [];
 
-  constructor(private readonly now: () => Date = () => new Date()) {}
+  constructor(private readonly sink?: SmsSink) {}
 
-  async sendCode(phoneE164: string): Promise<SendCodeResult> {
-    if (!normalisePhone(phoneE164)) throw new RangeError("That isn't a Nigerian mobile number.");
-    const requestId = `mock-sms-${++this.counter}`;
-    const expiresAt = this.now().getTime() + CODE_LIFETIME_MS;
-    this.requests.set(requestId, { expiresAt });
-    return { requestId, expiresAt: new Date(expiresAt).toISOString() };
-  }
-
-  async verifyCode(requestId: string, code: string) {
-    const request = this.requests.get(requestId);
-    if (!request) return { valid: false, reason: "unknown_request" as const };
-    if (this.now().getTime() > request.expiresAt)
-      return { valid: false, reason: "expired" as const };
-    if (code.trim() !== MOCK_SMS_CODE) return { valid: false, reason: "wrong_code" as const };
-    this.requests.delete(requestId);
-    return { valid: true };
+  async send(message: SmsMessage) {
+    const to = normalisePhone(message.to);
+    if (!to) throw new RangeError("That isn't a Nigerian mobile number.");
+    const clean = { to, body: message.body };
+    this.sent.push(clean);
+    if (this.sink) await this.sink(clean);
+    return { messageId: `mock-sms-${this.sent.length}` };
   }
 }

@@ -15,7 +15,7 @@ const consent: ConsentRecord = {
 const bureau = new MockBureauAdapter(() => now);
 
 async function found(ref: SampleSubjectRef) {
-  const result = await bureau.pullReport({ subjectRef: ref, consent });
+  const result = await bureau.pullReport({ subject: { sampleRef: ref }, consent });
   if (result.status !== "found") throw new Error(`${ref} should have a file`);
   return result.report;
 }
@@ -24,7 +24,7 @@ describe("bureau mock: consent", () => {
   it("refuses to pull without consent", async () => {
     await expect(
       bureau.pullReport({
-        subjectRef: "sample-mixed",
+        subject: { sampleRef: "sample-mixed" },
         consent: undefined as unknown as ConsentRecord,
       }),
     ).rejects.toBeInstanceOf(ConsentError);
@@ -32,7 +32,7 @@ describe("bureau mock: consent", () => {
   it("refuses to pull after consent is withdrawn", async () => {
     await expect(
       bureau.pullReport({
-        subjectRef: "sample-mixed",
+        subject: { sampleRef: "sample-mixed" },
         consent: { ...consent, withdrawnAt: "2026-12-05T00:00:00Z" },
       }),
     ).rejects.toMatchObject({ reason: "withdrawn" });
@@ -59,7 +59,7 @@ describe("bureau mock: the three sample users", () => {
     expect(reportSummary(report).latePayments).toBe(0);
   });
   it("returns no file for the no-file user", async () => {
-    const result = await bureau.pullReport({ subjectRef: "sample-no-file", consent });
+    const result = await bureau.pullReport({ subject: { sampleRef: "sample-no-file" }, consent });
     expect(result).toEqual({
       status: "no_file",
       checkedAt: now.toISOString(),
@@ -67,13 +67,36 @@ describe("bureau mock: the three sample users", () => {
     });
   });
   it("returns no file for anyone it doesn't know", async () => {
-    const result = await bureau.pullReport({ subjectRef: "someone-new", consent });
+    const result = await bureau.pullReport({ subject: { sampleRef: "someone-new" }, consent });
     expect(result.status).toBe("no_file");
   });
   it("returns a fresh copy each time, so callers can't change the sample data", async () => {
     const first = await found("sample-mixed");
     first.accounts[0]!.balance = 1;
     expect((await found("sample-mixed")).accounts[0]!.balance).toBe(42000);
+  });
+});
+
+describe("bureau mock: signed-up people", () => {
+  const person = (idNumber: string) => ({
+    idType: "bvn" as const,
+    idNumber,
+    fullName: "Example Person",
+    phoneE164: "+2348031234567",
+  });
+  it("picks the example file from the last digit of the number", async () => {
+    const mixed = await bureau.pullReport({ subject: { person: person("22123456781") }, consent });
+    const thin = await bureau.pullReport({ subject: { person: person("22123456782") }, consent });
+    const none = await bureau.pullReport({ subject: { person: person("22123456789") }, consent });
+    expect(mixed.status === "found" && mixed.report.score).toBe(612);
+    expect(thin.status === "found" && thin.report.accounts.length).toBe(1);
+    expect(none.status).toBe("no_file");
+  });
+  it("dates the pull today, keeping the history in order", async () => {
+    const result = await bureau.pullReport({ subject: { person: person("22123456781") }, consent });
+    if (result.status !== "found") throw new Error("expected a file");
+    expect(result.report.pulledAt).toBe(now.toISOString());
+    expect(result.report.scoreHistory.at(-1)?.recordedAt).toBe(now.toISOString());
   });
 });
 

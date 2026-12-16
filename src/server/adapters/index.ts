@@ -1,5 +1,6 @@
 import "server-only";
 import { readConfig, type AppConfig } from "@/server/config";
+import { readAuthEnv } from "@/server/supabase/env";
 import type { AiAdapter } from "./ai/types";
 import { MockAiAdapter } from "./ai/mock";
 import type { BureauAdapter } from "./bureau/types";
@@ -15,7 +16,7 @@ import { MockPaymentsAdapter } from "./payments/mock";
 import type { PreapprovalAdapter } from "./preapproval/types";
 import { MockPreapprovalAdapter } from "./preapproval/mock";
 import type { SmsAdapter } from "./sms/types";
-import { MockSmsAdapter } from "./sms/mock";
+import { MockSmsAdapter, type SmsSink } from "./sms/mock";
 
 export interface Adapters {
   sms: SmsAdapter;
@@ -33,7 +34,7 @@ export interface Adapters {
  * services only from here: nothing else may call a provider directly. When a real provider
  * is added, it is chosen here by its setting.
  */
-export function createAdapters(config: AppConfig): Adapters {
+export function createAdapters(config: AppConfig, deps: { smsSink?: SmsSink } = {}): Adapters {
   const pick = <T>(service: keyof Adapters, options: Record<string, () => T>): T => {
     const make = options[config.providers[service]];
     if (!make)
@@ -41,7 +42,7 @@ export function createAdapters(config: AppConfig): Adapters {
     return make();
   };
   return {
-    sms: pick("sms", { mock: () => new MockSmsAdapter() }),
+    sms: pick("sms", { mock: () => new MockSmsAdapter(deps.smsSink) }),
     identity: pick("identity", { mock: () => new MockIdentityAdapter() }),
     bureau: pick("bureau", { mock: () => new MockBureauAdapter() }),
     offers: pick("offers", { mock: () => new MockOffersAdapter() }),
@@ -64,5 +65,16 @@ export function getAdapters(): Adapters {
 
 function build() {
   const config = readConfig(process.env);
-  return { config, adapters: createAdapters(config) };
+  return { config, adapters: createAdapters(config, { smsSink: exampleInboxSink }) };
 }
+
+/**
+ * Where the SMS mock "sends" texts on a deployed build: the Example inbox table, so the
+ * sign-in code can be shown on screen. Does nothing when sign-in isn't set up.
+ */
+const exampleInboxSink: SmsSink = async ({ to, body }) => {
+  if (!readAuthEnv()) return;
+  const { createAdminClient } = await import("@/server/supabase/admin");
+  const { error } = await createAdminClient().from("example_sms_inbox").insert({ phone: to, body });
+  if (error) throw new Error("Couldn't store the example text");
+};

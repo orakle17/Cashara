@@ -1,0 +1,84 @@
+/**
+ * Consent wording and privacy notice. DRAFTS: the lawyer must approve the wording and the
+ * founders must name the company before real users sign up (docs/SPEC.md → Open decisions).
+ *
+ * Every version is kept forever: a consent row stores its version AND the exact text shown,
+ * so changing wording means adding a new version here, never editing an old one.
+ */
+import { identityNumberInfo, type IdentityNumberType } from "@/lib/identity-number";
+
+/** Placeholder until the founders decide which company sits behind Cashara. */
+export const COMPANY_NAME = "[Company name]";
+
+export const DRAFT_LABEL = "Draft wording: waiting for legal review";
+
+type ReportPullWording = (ctx: { idType: IdentityNumberType }) => string;
+
+export const REPORT_PULL_CONSENTS: Record<string, ReportPullWording> = {
+  "report-pull-v0-draft": ({ idType }) =>
+    `I agree that ${COMPANY_NAME}, which runs Cashara, may use my ${identityNumberInfo(idType).short} to ask CRC Credit Bureau for my credit report, to show me my credit health and tips. Cashara may ask CRC for an updated report from time to time, up to once a month, while I use the app. I can withdraw this at any time in Settings, and Cashara will stop asking for my report.`,
+};
+
+export const CURRENT_REPORT_PULL_CONSENT = "report-pull-v0-draft";
+
+/** The exact consent text shown on screen and stored with the consent. */
+export function reportPullConsentText(
+  idType: IdentityNumberType,
+  version = CURRENT_REPORT_PULL_CONSENT,
+): string {
+  const wording = REPORT_PULL_CONSENTS[version];
+  if (!wording) throw new Error(`Unknown consent version ${version}`);
+  return wording({ idType });
+}
+
+export const PRIVACY_NOTICE_VERSION = "privacy-v0-draft";
+
+export interface NoticeSection {
+  heading: string;
+  body: string[];
+}
+
+export function privacyNotice(idType: IdentityNumberType): NoticeSection[] {
+  const id = identityNumberInfo(idType).short;
+  return [
+    {
+      heading: "Who we are",
+      body: [
+        `Cashara is run by ${COMPANY_NAME}. Cashara helps you understand your credit report. We don't lend money, and we never sell your data.`,
+      ],
+    },
+    {
+      heading: "What we collect, and why",
+      body: [
+        "Your phone number, so you can sign in with a code we text you.",
+        `Your full name and ${id}, so we can check it's really you and find your report at the credit bureau. We keep only a coded fingerprint and the last 4 digits of your ${id}, never the full number.`,
+        "Your credit report from CRC Credit Bureau, only after you agree, so we can explain it and give you tips.",
+        "Which consents you gave, with the exact wording and time, so we can prove what you agreed to.",
+      ],
+    },
+    {
+      heading: "Who we share it with",
+      body: [
+        `CRC Credit Bureau, to get your report. We send your name and ${id} only after you agree.`,
+        "Partners, only if you choose an offer and agree to share with that named partner. Nothing goes to a partner without your say.",
+        "Service providers who help us run Cashara (for example, hosting), under contract and only for that job.",
+      ],
+    },
+    {
+      heading: "Where your data is kept",
+      body: ["[Where data is stored and the safeguards used: waiting for legal advice.]"],
+    },
+    {
+      heading: "How long we keep it",
+      body: ["[How long each type of data is kept: waiting for legal advice.]"],
+    },
+    {
+      heading: "Your rights",
+      body: [
+        "You can see, download and delete your data, and withdraw any consent, from Settings.",
+        "You can complain to the Nigeria Data Protection Commission.",
+        "[How to contact us: to be added.]",
+      ],
+    },
+  ];
+}

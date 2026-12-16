@@ -195,6 +195,15 @@ do $$ begin
   update public.profiles set full_name = 'Changed by B';
 end $$;
 
+-- The example inbox (mock texts with sign-in codes) is server-only.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$ begin
+  begin
+    perform 1 from public.example_sms_inbox;
+    raise exception 'a signed-in person could read the example inbox' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;
