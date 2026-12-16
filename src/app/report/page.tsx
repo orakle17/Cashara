@@ -6,6 +6,8 @@ import { TabBar, type TabId } from "@/components/TabBar";
 import { getConfig } from "@/server/adapters";
 import { withdrawDispute } from "@/app/disputes/actions";
 import { loadDisputes, markDisputeUpdatesRead } from "@/server/disputes";
+import { StoppedUpdating } from "@/components/StoppedUpdating";
+import { hasCurrentReportConsent } from "@/server/privacy";
 import { loadLatestReport } from "@/server/reports";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
@@ -20,9 +22,10 @@ type Props = { searchParams: Promise<{ tab?: string; open?: string; problem?: st
 export default async function ReportPage({ searchParams }: Props) {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const [stored, disputes, { tab, open, problem }] = await Promise.all([
+  const [stored, disputes, reportConsent, { tab, open, problem }] = await Promise.all([
     loadLatestReport(supabase, user.id),
     loadDisputes(supabase),
+    hasCurrentReportConsent(supabase),
     searchParams,
   ]);
   if (!stored) redirect("/welcome/identity");
@@ -35,6 +38,11 @@ export default async function ReportPage({ searchParams }: Props) {
   return (
     <>
       <OfflineNotice savedAt={dated} />
+      {!reportConsent && (
+        <div className="px-5 pt-3">
+          <StoppedUpdating />
+        </div>
+      )}
       <ReportView
         stored={stored}
         tab={activeTab}

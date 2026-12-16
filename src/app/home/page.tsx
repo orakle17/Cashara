@@ -8,7 +8,9 @@ import { OfflineNotice } from "@/components/OfflineNotice";
 import { SignOutButton } from "@/components/SignOutButton";
 import { TabBar, type TabId } from "@/components/TabBar";
 import { getConfig } from "@/server/adapters";
+import { StoppedUpdating } from "@/components/StoppedUpdating";
 import { unreadDisputeUpdates } from "@/server/disputes";
+import { hasCurrentReportConsent } from "@/server/privacy";
 import { loadLatestReport } from "@/server/reports";
 import { requireUser } from "@/server/session";
 import { createAdminClient } from "@/server/supabase/admin";
@@ -24,10 +26,11 @@ export const metadata: Metadata = { title: "Home" };
 export default async function HomePage() {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const [stored, profile, disputeUpdates] = await Promise.all([
+  const [stored, profile, disputeUpdates, reportConsent] = await Promise.all([
     loadLatestReport(supabase, user.id),
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
     unreadDisputeUpdates(supabase),
+    hasCurrentReportConsent(supabase),
   ]);
   if (!stored) redirect("/welcome/identity");
   if (!(await tipsAreCurrent(supabase, user.id))) {
@@ -50,15 +53,22 @@ export default async function HomePage() {
       <OfflineNotice savedAt={dated} />
       <main className="flex flex-col gap-5 px-4 pb-32">
         <header className="flex h-[60px] items-center justify-between pl-1">
-          <div className="flex items-center gap-2.5">
+          <Link
+            href="/settings"
+            prefetch={false}
+            aria-label={`Hi, ${firstName}. Open Settings`}
+            className="-ml-1 flex min-h-11 items-center gap-2.5 rounded-full pr-2 pl-1"
+          >
             <span
               className="flex size-10 items-center justify-center rounded-full bg-lilac text-base font-extrabold"
               aria-hidden="true"
             >
               {firstName[0]?.toUpperCase()}
             </span>
-            <span className="text-[17px] font-extrabold">Hi, {firstName}</span>
-          </div>
+            <span className="text-[17px] font-extrabold" aria-hidden="true">
+              Hi, {firstName}
+            </span>
+          </Link>
           <Link
             href="/soon?screen=notifications&from=me"
             prefetch={false}
@@ -68,6 +78,8 @@ export default async function HomePage() {
             <Icon name="bell" size={20} />
           </Link>
         </header>
+
+        {!reportConsent && <StoppedUpdating />}
 
         {disputeUpdates > 0 && (
           <Link

@@ -4,6 +4,7 @@ import { AuthShell } from "@/components/AuthShell";
 import { COMPANY_NAME, DRAFT_LABEL, reportPullConsentText } from "@/content/legal";
 import { identityNumberInfo } from "@/lib/identity-number";
 import { getConfig } from "@/server/adapters";
+import { hasCurrentReportConsent } from "@/server/privacy";
 import { loadLatestReport } from "@/server/reports";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
@@ -16,7 +17,11 @@ export const metadata: Metadata = { title: "Find your credit report" };
 
 export default async function IdentityPage() {
   const user = await requireUser();
-  if (await loadLatestReport(await createUserClient(), user.id)) redirect("/home");
+  const supabase = await createUserClient();
+  // Once there's a report, come back here only to turn the report consent back on.
+  if ((await loadLatestReport(supabase, user.id)) && (await hasCurrentReportConsent(supabase))) {
+    redirect("/home");
+  }
 
   const config = getConfig();
   const id = identityNumberInfo(config.identityNumber);

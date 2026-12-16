@@ -50,7 +50,7 @@ export function disputeConsentText(
   return wording({ idType });
 }
 
-export const PRIVACY_NOTICE_VERSION = "privacy-v0-draft";
+export const PRIVACY_NOTICE_VERSION = "privacy-v1-draft";
 
 export interface NoticeSection {
   heading: string;
@@ -95,7 +95,9 @@ export function privacyNotice(idType: IdentityNumberType): NoticeSection[] {
     {
       heading: "Your rights",
       body: [
-        "You can see, download and delete your data, and withdraw any consent, from Settings.",
+        "See and download everything we hold about you: Settings, then Your data.",
+        "Withdraw any consent: Settings, then Your consents. We stop from then on. A dispute already sent to CRC can't be taken back.",
+        "Delete your account: Settings, then Delete my account. We remove your data and keep only a record of the consents you gave, without your name or phone number, for as long as the law requires.",
         "You can complain to the Nigeria Data Protection Commission.",
         "[How to contact us: to be added.]",
       ],
