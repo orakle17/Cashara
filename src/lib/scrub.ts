@@ -13,7 +13,7 @@ const PATTERNS: Array<[RegExp, string]> = [
 
 /** Keys whose values are always dropped, wherever they appear. */
 const SENSITIVE_KEYS =
-  /^(bvn|phone|phoneE164|full_?name|fullName|name|email|address|cookies?|authorization|raw_?report|rawReport|user|ip_address|headers|query_string|data)$/i;
+  /^(bvn|nin|id_?number|idNumber|phone|phoneE164|full_?name|fullName|name|email|address|cookies?|authorization|raw_?report|rawReport|user|ip_address|headers|query_string|data)$/i;
 
 export function scrubText(text: string): string {
   return PATTERNS.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text);

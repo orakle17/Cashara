@@ -26,14 +26,28 @@ describe("scrub", () => {
       message: "Lookup failed for 22123456789",
       user: { id: "u1", ip_address: "1.2.3.4" },
       request: { url: "/home", headers: { cookie: "x" }, cookies: "y" },
-      extra: { nested: { bvn: "22123456789", note: "phone 08031234567" } },
+      extra: {
+        nested: {
+          bvn: "22123456789",
+          nin: "12345678901",
+          idNumber: "x",
+          note: "phone 08031234567",
+        },
+      },
       breadcrumbs: [{ message: "ok", data: { fullName: "Amaka Example" } }],
     };
     expect(scrub(event)).toEqual({
       message: "Lookup failed for [number]",
       user: "[removed]",
       request: { url: "/home", headers: "[removed]", cookies: "[removed]" },
-      extra: { nested: { bvn: "[removed]", note: "phone [phone]" } },
+      extra: {
+        nested: {
+          bvn: "[removed]",
+          nin: "[removed]",
+          idNumber: "[removed]",
+          note: "phone [phone]",
+        },
+      },
       breadcrumbs: [{ message: "ok", data: "[removed]" }],
     });
   });
