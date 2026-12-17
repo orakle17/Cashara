@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { OfflineNotice } from "@/components/OfflineNotice";
 import { SignOutButton } from "@/components/SignOutButton";
 import { TabBar, type TabId } from "@/components/TabBar";
+import { appTabHref } from "@/lib/tabs";
 import { getConfig } from "@/server/adapters";
 import { StoppedUpdating } from "@/components/StoppedUpdating";
 import { unreadDisputeUpdates } from "@/server/disputes";
@@ -41,12 +42,7 @@ export default async function HomePage() {
   const saved = await loadTips(supabase, user.id);
 
   const firstName = profile.data?.full_name?.split(" ")[0] ?? "there";
-  const hrefFor = (tab: TabId) =>
-    tab === "home"
-      ? "/home"
-      : tab === "report" || tab === "tips"
-        ? `/${tab}`
-        : `/soon?screen=${tab}&from=me`;
+  const hrefFor = (t: TabId) => appTabHref(t);
 
   const dated = stored.status === "found" ? stored.report.pulledAt : stored.checkedAt;
 

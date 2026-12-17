@@ -6,6 +6,7 @@ import { NoFileSection, ScoreSection } from "@/components/home/HomeContent";
 import { NextMoves } from "@/components/home/NextMoves";
 import { Icon } from "@/components/Icon";
 import { TabBar, type TabId } from "@/components/TabBar";
+import { exampleTabHref } from "@/lib/tabs";
 import { findSampleUser, loadSampleReport, SAMPLE_USERS } from "@/server/sample-users";
 import { exampleTips } from "@/server/tips";
 
@@ -29,12 +30,7 @@ export default async function HomePage({ params }: Props) {
   const tips = exampleTips(result.status === "found" ? result.report : null, user.goal);
   const tipsHref = `/examples/${user.slug}/tips`;
 
-  const hrefFor = (tab: TabId) =>
-    tab === "home"
-      ? `/examples/${user.slug}`
-      : tab === "report" || tab === "tips"
-        ? `/examples/${user.slug}/${tab}`
-        : `/soon?screen=${tab}&from=${user.slug}`;
+  const hrefFor = (t: TabId) => exampleTabHref(user.slug, t);
 
   return (
     <>

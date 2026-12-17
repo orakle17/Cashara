@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { parseTab, ReportView } from "@/components/report/ReportView";
 import { TabBar, type TabId } from "@/components/TabBar";
+import { exampleTabHref } from "@/lib/tabs";
 import { exampleDisputes } from "@/server/disputes";
 import { findSampleUser, loadSampleReport } from "@/server/sample-users";
 
@@ -24,12 +25,7 @@ export default async function ExampleReportPage({ params, searchParams }: Props)
     result.status === "found"
       ? exampleDisputes(result.report.accounts, result.report.pulledAt)
       : [];
-  const hrefFor = (t: TabId) =>
-    t === "home"
-      ? base
-      : t === "report" || t === "tips"
-        ? `${base}/${t}`
-        : `/soon?screen=${t}&from=${user.slug}`;
+  const hrefFor = (t: TabId) => exampleTabHref(user.slug, t);
 
   return (
     <>

@@ -102,22 +102,22 @@ Colour is never the only signal: every status also has words. All text meets 4.5
 
 **User screens**
 
-| Screen                         | Purpose                                                                                                                                                                                                                           | Version |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Welcome and phone sign-in      | Phone number and one-time code by SMS                                                                                                                                                                                             | 1       |
-| Identity and consent           | Identity number entry (BVN or NIN, whichever is set), why it's safe, consent to pull the CRC report                                                                                                                               | 1       |
-| Home                           | Score on CRC's 300–850 scale, change since last month, next step, what's helping or hurting                                                                                                                                       | 1       |
-| Report explained               | Tabs for Accounts, Searches and Disputes; each account and search opens to explain it in plain words; month-by-month payment strip; "This isn't mine"                                                                             | 1       |
-| Dispute                        | Say what's wrong, add a note, track the dispute's status                                                                                                                                                                          | 1       |
-| Tips                           | Score-stage road (tappable stages), your next steps ranked by impact, the factors shaping your score (each opens to explain it), personalised tips with states: done, in progress, to do                                          | 1       |
-| Goal picker                    | Choose a goal: loan or rent, phone, solar, car, home, business                                                                                                                                                                    | 1       |
-| Settings and privacy           | Profile, consents given, withdraw consent, download or delete my data                                                                                                                                                             | 1       |
-| Build credit                   | Partner credit-builder product, "Tell me when it's ready" until live                                                                                                                                                              | 2       |
-| Your offers (Ready for credit) | Readiness bar (key tips done, with an explanation), your goal's example offers with lowest total cost, category tiles, ways to get more offers, latest partner offers marked "Example"; offers locked until the key tips are done | 2       |
-| Offers by category             | Matched offers with full costs, fit label, "Not yet" reasons                                                                                                                                                                      | 2       |
-| Notifications                  | Report changes, reminders, new tips                                                                                                                                                                                               | 2       |
-| Money guides                   | Short guides and two calculators: total cost of a loan, and a monthly budget                                                                                                                                                      | 1       |
-| Premium                        | Optional paid tier: more frequent report refreshes and detailed alerts, paid in app                                                                                                                                               | 2       |
+| Screen                    | Purpose                                                                                                                                                                                           | Version |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Welcome and phone sign-in | Phone number and one-time code by SMS                                                                                                                                                             | 1       |
+| Identity and consent      | Identity number entry (BVN or NIN, whichever is set), why it's safe, consent to pull the CRC report                                                                                               | 1       |
+| Home                      | Score on CRC's 300–850 scale, change since last month, next step, what's helping or hurting                                                                                                       | 1       |
+| Report explained          | Tabs for Accounts, Searches and Disputes; each account and search opens to explain it in plain words; month-by-month payment strip; "This isn't mine"                                             | 1       |
+| Dispute                   | Say what's wrong, add a note, track the dispute's status                                                                                                                                          | 1       |
+| Tips                      | Score-stage road (tappable stages), your next steps ranked by impact, the factors shaping your score (each opens to explain it), personalised tips with states: done, in progress, to do          | 1       |
+| Goal picker               | Choose a goal: loan or rent, phone, solar, car, home, business                                                                                                                                    | 1       |
+| Settings and privacy      | Profile, consents given, withdraw consent, download or delete my data                                                                                                                             | 1       |
+| Build credit              | Partner credit-builder product, "Tell me when it's ready" until live                                                                                                                              | 2       |
+| Your offers               | Category tiles, recent searches, your applications (hand-offs and what lenders reported), ways to get more offers; example partners marked "Example"                                              | 2       |
+| Offers by category        | A short search (purpose, amount, term, optional pay and spending), then matched offers with full costs, fit label, "Not yet" reasons; Apply goes to the partner's website after a one-tap consent | 2       |
+| Notifications             | Report changes, reminders, new tips                                                                                                                                                               | 2       |
+| Money guides              | Short guides and two calculators: total cost of a loan, and a monthly budget                                                                                                                      | 1       |
+| Premium                   | Optional paid tier: more frequent report refreshes and detailed alerts, paid in app                                                                                                               | 2       |
 
 **Main flow:** sign in → identity and consent → report pulled → tips generated automatically → home shows score and next tip → user works through the tips → offers unlock.
 
@@ -216,21 +216,25 @@ Tips are ordered by impact. Each has a state (to do, in progress, done) and, whe
 
 **Eligibility rules** are stored per product as data (JSON), editable in the admin screen without new code. Examples of rule fields: minimum months of on-time history, maximum late payments in 12 months, no accounts in default, minimum verified income, employment type, state.
 
-**Fit labels.** Compare the user's findings with each product's rules:
+**Searching.** Each category opens a short "Let's find the best … for you" screen: what it's for, how much, how long to repay (loans), and, optionally, take-home pay and essential spending (used only to show what each offer would leave someone each month; never stored or shared). Results show matching offers, best fit first, with sort (best fit, lowest total, lowest monthly) and a "hide Not yet" filter. A short note links to one tip worth doing first, when there is one.
 
-| Label           | Meaning                                                                                             |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| Likely approval | Meets every rule with room to spare                                                                 |
-| Good chance     | Meets every rule, but close on one or more                                                          |
-| Not yet         | Fails a rule. Show which one, in plain words, and how far away they are ("You have 8 of 12 months") |
+**Pricing.** A product is either a **plan** (fixed price: deposit plus monthly payments, like a phone plan) or a **loan** (amount and term chosen by the person, a flat monthly interest rate on the amount, and an upfront fee). Monthly payments and totals are always calculated from the product's numbers, never typed, and every offer shows the total first.
 
-The label is Cashara's estimate, never a decision. Show "The lender makes the final decision" on every offer's detail screen. In phase 4, replace the estimate with the lender's own check where partners offer one.
+**Fit labels.** Compare the person's report with each product's rules:
 
-**Every offer must show:** deposit, monthly payment, term, total you'll pay, the partner's name and licence, and the line "Cashara may be paid if you take this offer." Calculate the total from the product's numbers and check it adds up.
+| Label           | Meaning                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------- |
+| Likely approval | Meets every rule with room to spare                                                                        |
+| Good chance     | Meets every rule, but close on one (within 2 months, at the late-payment limit, or within 20 score points) |
+| Not yet         | Fails a rule. Show which one, in plain words, and how far away they are ("You have 8 of 12 months")        |
 
-**Referrals.** Nothing goes to a partner until the user taps to continue and gives a specific consent naming that partner and what will be shared. Record the referral, then track its status (sent, approved, declined, funded) from the partner's updates. Fees per referral are recorded for reporting.
+The label is Cashara's estimate, never a decision. Show "The lender makes the final decision" on every offer's detail screen. Rules about things Cashara doesn't collect (income, job, address) aren't guessed: the offer says the lender will ask. In phase 4, replace the estimate with the lender's own check where partners offer one.
 
-**Unlocking.** The "Ready for credit" grid stays locked until the key tips are done. A "Not yet" offer lets the user set it as their goal, which changes their tips, instead of applying.
+**Every offer must show:** deposit, monthly payment, term, total you'll pay, the partner's name and licence, and "Cashara may be paid if you take this offer" (on results: "Cashara isn't a lender. We may be paid by partners if you take an offer. The lender makes the final decision.").
+
+**Applying happens on the partner's website.** Apply opens a "You're leaving Cashara" screen naming the partner, saying the lender decides and that Cashara may be paid, with a one-tap consent: Cashara gives the partner only a reference number (CSH-…) so it can report back. Name, phone and report are not sent. The hand-off is recorded with that consent and tracked (went to lender, accepted, not accepted, paid out) from the partner's updates; until partners report back automatically, the team records them in admin. Fees per hand-off are recorded for reporting.
+
+**No lock.** Anyone can search; fit labels show how likely each offer is. A "Not yet" offer has "Make this my goal" in place of Apply, which changes their tips.
 
 ## Security, privacy and compliance
 
@@ -291,7 +295,7 @@ Each milestone ends with something the founders can click through and check on a
 | 6   | **Settings and privacy**       | Users can view consents, withdraw one, download their data and delete their account                                                                                                                                                                                                               |
 | 7   | **Pilot import**               | The team can upload a self-enquiry report and enter it so pilot users appear in the app                                                                                                                                                                                                           |
 | 8   | **Launch readiness**           | Every item under **Must be confirmed before launch** is answered and applied (including which identity number to use); real SMS, identity and bureau adapters switched on; `CASHARA_REPORT_ROUTES` set to `bureau` so the upload route is off; security checklist passed; lawyer's points applied |
-| 9   | **Offers (version 2)**         | Partners and products editable in admin; category screens show fit labels and full costs; referrals need consent and are tracked                                                                                                                                                                  |
+| 9   | **Offers (version 2)**         | Partners and products editable in admin; searching shows fit labels and full costs; the hand-off to a partner's website needs consent and is tracked                                                                                                                                              |
 | 10  | **Credit builder (version 2)** | The partner product is shown, and sign-up hands off to the partner with consent                                                                                                                                                                                                                   |
 | 11  | Pre-approval and alerts        | The pre-approval mock returns a result that replaces the fit label; report changes and reminders appear as notifications                                                                                                                                                                          |
 | 12  | Money guides and calculators   | Guides can be edited in admin; the loan cost and budget calculators give correct totals in tests                                                                                                                                                                                                  |

@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { ProductView } from "@/components/offers/ProductView";
+import { BROKER_LINE } from "@/content/legal";
+import { fitProfile } from "@/domain/offers/eligibility";
+import { getConfig } from "@/server/adapters";
+import { productFor } from "@/server/offer-pages";
+import { loadLatestReport } from "@/server/reports";
+import { requireUser } from "@/server/session";
+import { createUserClient } from "@/server/supabase/server";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Offer details" };
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ amount?: string; term?: string }>;
+};
+
+export default async function ProductPage({ params, searchParams }: Props) {
+  const user = await requireUser();
+  if (!getConfig().features.offers) redirect("/soon?screen=offers&from=me");
+  const [{ id }, q] = await Promise.all([params, searchParams]);
+  const supabase = await createUserClient();
+  const stored = await loadLatestReport(supabase, user.id);
+  const found = await productFor(
+    supabase,
+    id,
+    fitProfile(stored?.status === "found" ? stored.report : null),
+    q,
+  );
+  if (!found) notFound();
+  const qs = `?amount=${found.amount}${found.term ? `&term=${found.term}` : ""}`;
+  return (
+    <ProductView
+      product={found.product}
+      cost={found.cost}
+      fit={found.fit}
+      back={`/offers/${found.product.category}`}
+      applyHref={found.product.applyUrl ? `/offers/product/${id}/leave${qs}` : null}
+      brokerLine={BROKER_LINE}
+    />
+  );
+}

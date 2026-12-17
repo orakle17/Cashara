@@ -1,0 +1,52 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { SubmitButton } from "@/components/forms/SubmitButton";
+import { LeaveView } from "@/components/offers/LeaveView";
+import { handoffConsentText } from "@/content/legal";
+import { fitProfile } from "@/domain/offers/eligibility";
+import { getConfig } from "@/server/adapters";
+import { productFor } from "@/server/offer-pages";
+import { loadLatestReport } from "@/server/reports";
+import { requireUser } from "@/server/session";
+import { createUserClient } from "@/server/supabase/server";
+import { goToPartner } from "../../../actions";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "You're leaving Cashara" };
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ amount?: string; term?: string }>;
+};
+
+export default async function LeavePage({ params, searchParams }: Props) {
+  const user = await requireUser();
+  if (!getConfig().features.offers) redirect("/soon?screen=offers&from=me");
+  const [{ id }, q] = await Promise.all([params, searchParams]);
+  const supabase = await createUserClient();
+  const stored = await loadLatestReport(supabase, user.id);
+  const found = await productFor(
+    supabase,
+    id,
+    fitProfile(stored?.status === "found" ? stored.report : null),
+    q,
+  );
+  if (!found?.product.applyUrl) notFound();
+  const partner = found.product.partner.name;
+  const qs = `?amount=${found.amount}${found.term ? `&term=${found.term}` : ""}`;
+  return (
+    <LeaveView
+      partner={partner.replace(/\s*\(example\)$/, "")}
+      product={found.product.name}
+      cost={found.cost}
+      consentText={handoffConsentText({ partner, product: found.product.name })}
+      back={`/offers/product/${id}${qs}`}
+    >
+      <form action={goToPartner.bind(null, id, found.amount, found.term)}>
+        <SubmitButton pendingText="Opening…">
+          Continue to {partner.replace(/\s*\(example\)$/, "")} ↗
+        </SubmitButton>
+      </form>
+    </LeaveView>
+  );
+}

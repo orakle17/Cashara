@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TabBar, type TabId } from "@/components/TabBar";
+import { exampleTabHref } from "@/lib/tabs";
 import { TipsView } from "@/components/tips/TipsView";
 import { scoreFactors } from "@/domain/tips/factors";
 import { GOALS } from "@/domain/tips/goals";
@@ -20,12 +21,7 @@ export default async function ExampleTipsPage({ params, searchParams }: Props) {
   const [result, { stage }] = await Promise.all([loadSampleReport(user), searchParams]);
   const report = result.status === "found" ? result.report : null;
   const base = `/examples/${user.slug}`;
-  const hrefFor = (t: TabId) =>
-    t === "home"
-      ? base
-      : t === "report" || t === "tips"
-        ? `${base}/${t}`
-        : `/soon?screen=${t}&from=${user.slug}`;
+  const hrefFor = (t: TabId) => exampleTabHref(user.slug, t);
 
   return (
     <>

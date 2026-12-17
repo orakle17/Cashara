@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { OfflineNotice } from "@/components/OfflineNotice";
 import { parseTab, ReportView } from "@/components/report/ReportView";
 import { TabBar, type TabId } from "@/components/TabBar";
+import { appTabHref } from "@/lib/tabs";
 import { getConfig } from "@/server/adapters";
 import { withdrawDispute } from "@/app/disputes/actions";
 import { loadDisputes, markDisputeUpdatesRead } from "@/server/disputes";
@@ -31,8 +32,7 @@ export default async function ReportPage({ searchParams }: Props) {
   if (!stored) redirect("/welcome/identity");
   const activeTab = parseTab(tab);
   if (activeTab === "disputes") await markDisputeUpdatesRead(supabase);
-  const hrefFor = (t: TabId) =>
-    t === "home" ? "/home" : t === "report" || t === "tips" ? `/${t}` : `/soon?screen=${t}&from=me`;
+  const hrefFor = (t: TabId) => appTabHref(t);
   const dated = stored.status === "found" ? stored.report.pulledAt : stored.checkedAt;
 
   return (

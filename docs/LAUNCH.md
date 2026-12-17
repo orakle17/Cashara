@@ -107,7 +107,21 @@ Take these to the CRC meeting. Answers go in Launch → CRC.
    "we'll tell you once CRC confirms it").
 8. **Data location.** Whether CRC requires report data to be stored in Nigeria.
 
-## 7. Before the doors open
+## 7. Questions for a lending partner
+
+Before adding a real partner (for example FundColony) in Team admin → Offers:
+
+1. **Agreement.** Signed partner agreement, fee per funded loan, and when fees are paid.
+2. **Licence.** Exact registered name, licence or registration number, and regulator (CBN, FCCPC).
+3. **Products.** For each: smallest and largest amount, shortest and longest term, interest (and how it's worked out: flat monthly, or reducing), every fee, and what people need (account, BVN or NIN, salary, guarantor).
+4. **Who they lend to.** Their rules in plain terms: months of on-time history, late payments, unpaid accounts, lowest score, income or job, states they lend in.
+5. **Apply link.** The page people apply on, and where Cashara's reference (CSH-…) goes in the link.
+6. **Reporting back.** How they'll tell Cashara what happened to each reference (accepted, not accepted, paid out): an email each week to start, a file, or an API.
+7. **Their own check.** Whether they offer a quick check of likely approval (pre-approval) that Cashara could show in place of its estimate.
+
+Until there's a signed agreement, don't add a real partner's name, logo or products: use example partners.
+
+## 8. Before the doors open
 
 - Outside security test (a firm or independent tester checks the live app), or a recorded
   decision not to.

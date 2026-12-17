@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OfflineNotice } from "@/components/OfflineNotice";
 import { TabBar, type TabId } from "@/components/TabBar";
+import { appTabHref } from "@/lib/tabs";
 import { TipsView } from "@/components/tips/TipsView";
 import { scoreFactors } from "@/domain/tips/factors";
 import { GOALS } from "@/domain/tips/goals";
@@ -32,14 +33,7 @@ export default async function TipsPage({ searchParams }: Props) {
     searchParams,
   ]);
   const report = stored.status === "found" ? stored.report : null;
-  const hrefFor = (t: TabId) =>
-    t === "home"
-      ? "/home"
-      : t === "report"
-        ? "/report"
-        : t === "tips"
-          ? "/tips"
-          : `/soon?screen=${t}&from=me`;
+  const hrefFor = (t: TabId) => appTabHref(t);
 
   return (
     <>
