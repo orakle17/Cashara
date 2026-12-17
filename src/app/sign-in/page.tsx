@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
+import { isOpenForSignUp } from "@/server/launch";
 import { getSignedInUser } from "@/server/session";
 import { readAuthEnv } from "@/server/supabase/env";
 import { PhoneForm } from "./PhoneForm";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignInPage() {
   if (await getSignedInUser()) redirect("/home");
+  const open = await isOpenForSignUp();
   return (
     <AuthShell
       step="Step 1 of 2"
@@ -20,7 +22,15 @@ export default async function SignInPage() {
       intro="Use the phone number you'll keep. New here? This also creates your account."
       backHref="/"
     >
-      {readAuthEnv() ? (
+      {!open ? (
+        <p className="rounded-[18px] bg-lemon px-4 py-3 text-[15px] leading-snug font-semibold">
+          Cashara isn&apos;t open yet. We&apos;re finishing the last checks. You can still{" "}
+          <Link href="/examples" className="font-extrabold text-brand-text underline">
+            look at an example
+          </Link>
+          .
+        </p>
+      ) : readAuthEnv() ? (
         <PhoneForm />
       ) : (
         <p className="rounded-[18px] bg-lemon px-4 py-3 text-[15px] leading-snug font-semibold">

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { normalisePhone } from "@/lib/format";
 import { createUserClient } from "@/server/supabase/server";
+import { isOpenForSignUp } from "@/server/launch";
 import { readAuthEnv } from "@/server/supabase/env";
 
 const PHONE_COOKIE = "cashara_signin_phone";
@@ -37,6 +38,9 @@ export async function requestCode(_prev: PhoneState, form: FormData): Promise<Ph
   const typed = String(form.get("phone") ?? "");
   if (!readAuthEnv())
     return { phone: typed, error: "Sign-in isn't switched on for this test build yet." };
+  if (!(await isOpenForSignUp())) {
+    return { phone: typed, error: "Cashara isn't open yet. Please come back soon." };
+  }
   const phone = normalisePhone(typed);
   if (!phone) {
     return {

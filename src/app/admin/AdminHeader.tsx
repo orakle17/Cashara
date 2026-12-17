@@ -28,10 +28,11 @@ export function AdminHeader({
         {staff.displayName} · {ROLE_LABEL[staff.role]}
         {staff.role === "reviewer" ? " (can look, can't change)" : ""}
       </p>
-      <nav aria-label="Team screens" className="flex gap-2">
+      <nav aria-label="Team screens" className="flex flex-wrap gap-2">
         {[
           ["/admin/disputes", "Disputes"],
           ["/admin/pilot", "Pilot reports"],
+          ["/admin/launch", "Launch"],
         ].map(([href, label]) => (
           <Link
             key={href}

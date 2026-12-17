@@ -34,4 +34,9 @@ describe("readConfig", () => {
     );
     expect(() => readConfig({ CASHARA_REPORT_ROUTES: " , " })).toThrow(/CASHARA_REPORT_ROUTES/);
   });
+  it("is a test build unless set to live", () => {
+    expect(readConfig({}).environment).toBe("test");
+    expect(readConfig({ CASHARA_ENVIRONMENT: "Live" }).environment).toBe("live");
+    expect(() => readConfig({ CASHARA_ENVIRONMENT: "prod" })).toThrow(/CASHARA_ENVIRONMENT/);
+  });
 });

@@ -47,6 +47,11 @@ export interface AppConfig {
   identityNumber: IdentityNumberType;
   /** Which ways to get a report sign-up offers (CASHARA_REPORT_ROUTES, comma-separated). */
   reportRoutes: ReportRoute[];
+  /**
+   * "test" for previews and the test database; "live" for real users. In "live", the app stays
+   * closed to sign-ups until every launch check passes (Team admin → Launch readiness).
+   */
+  environment: "test" | "live";
 }
 
 type Env = Record<string, string | undefined>;
@@ -96,10 +101,16 @@ export function readConfig(env: Env): AppConfig {
     );
   }
 
+  const environment = (env.CASHARA_ENVIRONMENT ?? "test").trim().toLowerCase();
+  if (environment !== "test" && environment !== "live") {
+    throw new ConfigError(`CASHARA_ENVIRONMENT must be "test" or "live", not "${environment}".`);
+  }
+
   return {
     providers,
     features,
     identityNumber: identityNumber as IdentityNumberType,
     reportRoutes: [...new Set(routes)] as ReportRoute[],
+    environment,
   };
 }
