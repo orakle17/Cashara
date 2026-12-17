@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OffersHome } from "@/components/offers/OffersHome";
 import { TabBar, type TabId } from "@/components/TabBar";
-import { BROKER_LINE } from "@/content/legal";
+import { fitProfile } from "@/domain/offers/eligibility";
 import { appTabHref } from "@/lib/tabs";
 import { getConfig } from "@/server/adapters";
-import { loadApplications, loadRecentSearches } from "@/server/offers";
+import { homeExtras, loadApplications, loadProducts, loadRecentSearches } from "@/server/offers";
+import { loadLatestReport } from "@/server/reports";
+import { loadActiveGoal, loadTips } from "@/server/tips";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
 
@@ -23,21 +25,38 @@ const PROBLEMS: Record<string, string> = {
 type Props = { searchParams: Promise<{ problem?: string }> };
 
 export default async function OffersPage({ searchParams }: Props) {
-  await requireUser();
+  const user = await requireUser();
   if (!getConfig().features.offers) redirect("/soon?screen=offers&from=me");
   const supabase = await createUserClient();
-  const [recent, applications, { problem }] = await Promise.all([
+  const [recent, applications, products, goal, saved, stored, { problem }] = await Promise.all([
     loadRecentSearches(supabase),
     loadApplications(supabase),
+    loadProducts(supabase),
+    loadActiveGoal(supabase, user.id),
+    loadTips(supabase, user.id),
+    loadLatestReport(supabase, user.id),
     searchParams,
   ]);
+  const extras = homeExtras(products, goal);
+  const profile = fitProfile(stored?.status === "found" ? stored.report : null);
   return (
     <>
       <OffersHome
         base="/offers"
         recent={recent}
         applications={applications}
-        brokerLine={BROKER_LINE}
+        goal={extras.goal}
+        goalHref="/goal"
+        latest={extras.latest}
+        more={{
+          tipsLeft: (saved?.tips ?? []).filter((t) => t.state !== "done").length,
+          recordsToCheck: profile.recordsToCheck,
+          hrefs: {
+            tips: "/tips",
+            disputes: "/report?tab=disputes",
+            build: "/soon?screen=build&from=me",
+          },
+        }}
         problem={problem ? PROBLEMS[problem] : undefined}
         note={
           getConfig().environment === "test" ? (

@@ -4,7 +4,7 @@ import { sampleReport } from "@/server/adapters/bureau/sample-data";
 import { loanCost, nearestTerm, planCost, type Pricing } from "./cost";
 import { checkFit, fitProfile, parseRules, type FitProfile } from "./eligibility";
 import { applyLink, HANDOFF_STEPS, handoffText, teamHandoffSteps } from "./handoff";
-import { matchOffers, sortOffers, type OfferProduct } from "./match";
+import { costFor, matchOffers, sortOffers, type OfferProduct } from "./match";
 import { CATEGORY_SEARCH, OFFER_CATEGORIES, readSearch, termLabel } from "./search";
 
 const loan: Extract<Pricing, { kind: "loan" }> = {
@@ -392,5 +392,21 @@ describe("admin forms", () => {
       term_months: "6",
     });
     expect(!plan.ok && plan.errors.monthly).toMatch(/less than the price/);
+  });
+});
+
+describe("goal preview", () => {
+  it("counts the goal's offers and finds the lowest total for a typical amount", async () => {
+    const { goalPreview } = await import("./match");
+    const g = goalPreview(products, "loans_rent", { amount: 250000, termMonths: 6 });
+    expect(g).toMatchObject({ offers: 3, examples: true, amount: 250000, termMonths: 6 });
+    expect(g.lowestTotal).toBe(
+      Math.min(...products.slice(0, 2).map((p) => costFor(p, 250000, 6)!.cost.total)),
+    );
+    expect(goalPreview(products, "cars", { amount: 1, termMonths: null })).toMatchObject({
+      offers: 0,
+      lowestTotal: null,
+      examples: false,
+    });
   });
 });

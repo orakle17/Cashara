@@ -101,3 +101,33 @@ export function sortOffers(
     return 0;
   });
 }
+
+export interface GoalPreview {
+  category: OfferSearch["category"];
+  offers: number;
+  /** Lowest total for a typical search in this category, and that search. */
+  lowestTotal: number | null;
+  amount: number;
+  termMonths: number | null;
+  examples: boolean;
+}
+
+/** "Your goal" on the Offers tab: how many offers, and the lowest total for a typical amount. */
+export function goalPreview(
+  products: OfferProduct[],
+  category: OfferSearch["category"],
+  typical: { amount: number; termMonths: number | null },
+): GoalPreview {
+  const inCategory = products.filter((p) => p.category === category);
+  const totals = inCategory
+    .map((p) => costFor(p, typical.amount, typical.termMonths)?.cost.total)
+    .filter((t): t is number => t !== undefined);
+  return {
+    category,
+    offers: inCategory.length,
+    lowestTotal: totals.length ? Math.min(...totals) : null,
+    amount: typical.amount,
+    termMonths: typical.termMonths,
+    examples: inCategory.length > 0 && inCategory.every((p) => p.isExample),
+  };
+}

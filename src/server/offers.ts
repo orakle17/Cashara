@@ -4,7 +4,8 @@ import type { Pricing } from "@/domain/offers/cost";
 import { parseRules } from "@/domain/offers/eligibility";
 import { isHandoffStatus, type HandoffStatus } from "@/domain/offers/handoff";
 import type { OfferProduct } from "@/domain/offers/match";
-import { isOfferCategory, type OfferCategory } from "@/domain/offers/search";
+import { goalPreview, type GoalPreview } from "@/domain/offers/match";
+import { CATEGORY_SEARCH, isOfferCategory, type OfferCategory } from "@/domain/offers/search";
 import { getConfig } from "@/server/adapters";
 import type { Database } from "@/server/supabase/database.types";
 
@@ -67,7 +68,11 @@ export async function loadProducts(
   client: Client,
   filter: { category?: OfferCategory; id?: string } = {},
 ): Promise<Array<OfferProduct & { applyUrl: string | null }>> {
-  let query = client.from("products").select("*").eq("active", true);
+  let query = client
+    .from("products")
+    .select("*")
+    .eq("active", true)
+    .order("created_at", { ascending: false });
   if (filter.category) query = query.eq("category", filter.category);
   if (filter.id) query = query.eq("id", filter.id);
   const { data: rows } = await query;
@@ -168,4 +173,38 @@ export async function loadApplications(client: Client): Promise<Application[]> {
       },
     ];
   });
+}
+
+/** "Your goal" and "Latest from partners" on the Offers tab. */
+export function homeExtras(
+  products: OfferProduct[],
+  goal: string | null,
+): {
+  goal: GoalPreview | null;
+  latest: Array<{
+    id: string;
+    name: string;
+    description: string | null;
+    category: OfferCategory;
+    isExample: boolean;
+  }>;
+} {
+  const preview =
+    goal && isOfferCategory(goal)
+      ? goalPreview(products, goal, {
+          amount: CATEGORY_SEARCH[goal].amounts[1] ?? CATEGORY_SEARCH[goal].amounts[0]!,
+          termMonths: CATEGORY_SEARCH[goal].plans ? null : (CATEGORY_SEARCH[goal].terms[1] ?? null),
+        })
+      : null;
+  const latest = products
+    .filter((p) => isOfferCategory(p.category))
+    .slice(0, 2)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      category: p.category as OfferCategory,
+      isExample: p.isExample,
+    }));
+  return { goal: preview, latest };
 }

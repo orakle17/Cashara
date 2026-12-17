@@ -1,7 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
+import { ExampleBadge } from "@/components/ExampleBadge";
 import { Icon } from "@/components/Icon";
 import { Illustration } from "@/components/Illustration";
 import { handoffText } from "@/domain/offers/handoff";
+import type { GoalPreview } from "@/domain/offers/match";
 import {
   CATEGORY_SEARCH,
   OFFER_CATEGORIES,
@@ -10,15 +13,7 @@ import {
 } from "@/domain/offers/search";
 import { formatDate, formatNaira } from "@/lib/format";
 import type { Application, RecentSearch } from "@/server/offers";
-
-const TILE: Record<OfferCategory, string> = {
-  loans_rent: "bg-mint",
-  phones_laptops: "bg-lilac",
-  solar_power: "bg-lemon",
-  cars: "bg-sky",
-  homes: "bg-peach",
-  business: "bg-mint-light",
-};
+import { CATEGORY_LOOK } from "./categories";
 
 const STATUS_DOT: Record<Application["status"], string> = {
   sent: "bg-status-near",
@@ -29,18 +24,37 @@ const STATUS_DOT: Record<Application["status"], string> = {
 };
 
 /** The Offers tab: categories, recent searches, applications. Shared by people and examples. */
+export interface LatestOffer {
+  id: string;
+  name: string;
+  description: string | null;
+  category: OfferCategory;
+  isExample: boolean;
+}
+
 export function OffersHome({
   base,
   recent,
   applications,
-  brokerLine,
+  goal,
+  goalHref,
+  more,
+  latest,
   problem,
   note,
 }: {
   base: string;
   recent: RecentSearch[];
   applications: Application[];
-  brokerLine: string;
+  /** The person's goal and its offers, or null to ask them to choose one. */
+  goal: GoalPreview | null;
+  goalHref: string | null;
+  more: {
+    tipsLeft: number;
+    recordsToCheck: number;
+    hrefs: { tips: string; disputes: string; build: string };
+  };
+  latest: LatestOffer[];
   problem?: string;
   note?: React.ReactNode;
 }) {
@@ -50,9 +64,11 @@ export function OffersHome({
         <div className="absolute top-3 right-2">
           <Illustration name="offers-gift" alt="A smiling woman opening a wrapped gift" priority />
         </div>
-        <h1 className="relative text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">Offers</h1>
+        <h1 className="relative text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">
+          Your offers
+        </h1>
         <p className="relative mt-2 max-w-[190px] text-base leading-snug font-semibold text-[#5a2a10]">
-          Compare offers from licensed partners
+          Matched to your credit record
         </p>
       </section>
 
@@ -65,27 +81,33 @@ export function OffersHome({
             {problem}
           </p>
         )}
-        <section
-          aria-labelledby="looking-for"
-          className="flex flex-col gap-3 rounded-[28px] bg-card p-4"
-        >
-          <h2 id="looking-for" className="text-[17px] font-extrabold">
-            What are you looking for?
+        <GoalCard goal={goal} base={base} goalHref={goalHref} />
+
+        <section aria-labelledby="categories" className="flex flex-col gap-2.5">
+          <h2 id="categories" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
+            Compare by category
           </h2>
-          <div className="grid grid-cols-2 gap-2.5">
+          <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1">
             {OFFER_CATEGORIES.map((c) => (
-              <Link
-                key={c}
-                href={`${base}/${c}`}
-                prefetch={false}
-                className={`flex min-h-20 items-end rounded-[20px] p-3.5 text-[15px] leading-tight font-extrabold ${TILE[c]}`}
-              >
-                {CATEGORY_SEARCH[c].label}
-              </Link>
+              <li key={c} className="shrink-0 snap-start">
+                <Link
+                  href={`${base}/${c}`}
+                  prefetch={false}
+                  className="flex w-[104px] flex-col gap-1.5"
+                >
+                  <span
+                    className={`flex h-[72px] items-center justify-center rounded-[20px] ${CATEGORY_LOOK[c].tint}`}
+                  >
+                    <Icon name={CATEGORY_LOOK[c].icon} size={30} strokeWidth={1.9} />
+                  </span>
+                  <span className="text-[13px] leading-tight font-extrabold">
+                    {CATEGORY_SEARCH[c].label}
+                  </span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
-        <p className="px-1 text-center text-[13px] leading-relaxed text-muted">{brokerLine}</p>
 
         {recent.length > 0 && (
           <section aria-labelledby="recent" className="flex flex-col rounded-3xl bg-card px-4 py-2">
@@ -165,22 +187,195 @@ export function OffersHome({
           )}
         </section>
 
-        <section className="flex flex-col gap-1.5 rounded-3xl bg-mint-light p-4">
-          <h2 className="text-[17px] font-extrabold">Ways to get more offers</h2>
-          <p className="text-sm leading-relaxed">
-            Lenders look at your report. Each tip you finish can open up more offers, at a lower
-            cost.
-          </p>
-          <Link
-            href={base.replace(/\/offers$/, "/tips")}
-            prefetch={false}
-            className="flex min-h-11 items-center self-start text-sm font-extrabold text-brand-text"
-          >
-            See your tips →
-          </Link>
+        <section aria-labelledby="more" className="flex flex-col gap-2.5">
+          <h2 id="more" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
+            Get more offers
+          </h2>
+          <MoreCard
+            href={more.hrefs.tips}
+            title="Finish your tips"
+            text={
+              more.tipsLeft > 0
+                ? `${more.tipsLeft} ${more.tipsLeft === 1 ? "step" : "steps"} that lenders look at`
+                : "Keep paying on time: it keeps your record strong"
+            }
+            picture="tips-climb"
+            alt="A woman climbing steps towards a flag"
+            tint="bg-mint"
+          />
+          {more.recordsToCheck > 0 && (
+            <MoreCard
+              href={more.hrefs.disputes}
+              title="Fix a record that isn't yours"
+              text="A wrong record can hold your offers back"
+              picture="disputes-check"
+              alt="A woman checking a document"
+              tint="bg-violet-light"
+            />
+          )}
+          <MoreCard
+            href={more.hrefs.build}
+            title="Build a longer record"
+            text="A credit builder adds on-time payments"
+            picture="build-jar"
+            alt="A man dropping coins into a jar"
+            tint="bg-lilac"
+          />
         </section>
+
+        {latest.length > 0 && (
+          <section aria-labelledby="latest" className="flex flex-col gap-2.5">
+            <h2 id="latest" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
+              Latest from partners
+            </h2>
+            {latest.map((o) => (
+              <Link
+                key={o.id}
+                href={`${base}/${o.category}`}
+                prefetch={false}
+                className="flex items-center gap-3 rounded-3xl bg-card p-4"
+              >
+                <span className="flex grow flex-col gap-1">
+                  <span className="flex flex-wrap gap-1.5">
+                    {o.isExample && <ExampleBadge />}
+                    <span className="rounded-lg bg-page px-2.5 py-1 text-xs font-extrabold">
+                      {CATEGORY_SEARCH[o.category].label}
+                    </span>
+                  </span>
+                  <span className="text-[16px] leading-tight font-extrabold">{o.name}</span>
+                  {o.description && (
+                    <span className="text-[13px] leading-snug text-muted">{o.description}</span>
+                  )}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`flex size-14 shrink-0 items-center justify-center rounded-full ${CATEGORY_LOOK[o.category].tint}`}
+                >
+                  <Icon name={CATEGORY_LOOK[o.category].icon} size={24} strokeWidth={1.9} />
+                </span>
+              </Link>
+            ))}
+          </section>
+        )}
+
+        <p className="px-1 text-[13px] leading-relaxed text-muted">
+          <strong className="text-ink">Cashara isn&apos;t a lender.</strong> We may be paid by
+          partners if you take an offer. We sort offers by how well they fit your record and by what
+          they cost in total. The lender always makes the final decision.
+        </p>
         {note}
       </div>
     </main>
+  );
+}
+
+function GoalCard({
+  goal,
+  base,
+  goalHref,
+}: {
+  goal: GoalPreview | null;
+  base: string;
+  goalHref: string | null;
+}) {
+  if (!goal) {
+    return (
+      <section className="flex flex-col gap-2 rounded-[28px] bg-card p-4">
+        <h2 className="text-[17px] font-extrabold">Your goal</h2>
+        <p className="text-sm leading-relaxed text-muted">
+          Choose what you&apos;re working towards, and we&apos;ll show the offers for it here.
+        </p>
+        {goalHref && (
+          <Link
+            href={goalHref}
+            prefetch={false}
+            className="flex min-h-11 items-center self-start text-sm font-extrabold text-brand-text"
+          >
+            Choose a goal →
+          </Link>
+        )}
+      </section>
+    );
+  }
+  const config = CATEGORY_SEARCH[goal.category];
+  const qs = new URLSearchParams({
+    amount: String(goal.amount),
+    ...(goal.termMonths ? { term: String(goal.termMonths) } : {}),
+  });
+  return (
+    <section aria-labelledby="your-goal" className="flex flex-col gap-2 rounded-[28px] bg-card p-4">
+      <h2 id="your-goal" className="text-[17px] font-extrabold">
+        Your goal
+      </h2>
+      <Link
+        href={`${base}/${goal.category}?${qs.toString()}`}
+        prefetch={false}
+        className="flex items-center gap-3"
+      >
+        <span className="flex grow flex-col gap-1">
+          <span className="self-start rounded-lg bg-page px-2.5 py-1 text-xs font-extrabold">
+            {config.label}
+          </span>
+          <span className="text-[16px] font-extrabold">
+            {goal.examples ? "Preview example offers" : "See your offers"}
+          </span>
+          <span className="text-[13px] text-muted">
+            {goal.offers === 0
+              ? "No offers yet. More partners are joining."
+              : `${goal.offers} ${goal.offers === 1 ? "offer" : "offers"} from licensed partners`}
+          </span>
+          {goal.lowestTotal !== null && (
+            <span className="self-start rounded-lg bg-mint-light px-2.5 py-1 text-xs font-extrabold text-brand-text">
+              Lowest total: {formatNaira(goal.lowestTotal)}
+              {config.plans
+                ? ""
+                : ` for ${formatNaira(goal.amount)}${goal.termMonths ? ` over ${termLabel(goal.termMonths)}` : ""}`}
+            </span>
+          )}
+        </span>
+        <span
+          aria-hidden="true"
+          className={`flex size-14 shrink-0 items-center justify-center rounded-full ${CATEGORY_LOOK[goal.category].tint}`}
+        >
+          <Icon name={CATEGORY_LOOK[goal.category].icon} size={24} strokeWidth={1.9} />
+        </span>
+      </Link>
+    </section>
+  );
+}
+
+function MoreCard({
+  href,
+  title,
+  text,
+  picture,
+  alt,
+  tint,
+}: {
+  href: string;
+  title: string;
+  text: string;
+  picture: "tips-climb" | "build-jar" | "disputes-check";
+  alt: string;
+  tint: string;
+}) {
+  return (
+    <Link href={href} prefetch={false} className="flex items-center gap-3 rounded-3xl bg-card p-4">
+      <span className="flex grow flex-col">
+        <span className="text-[15px] font-extrabold">{title}</span>
+        <span className="text-[13px] leading-snug text-muted">{text}</span>
+      </span>
+      <span
+        className={`flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full ${tint}`}
+      >
+        <Image
+          src={`/illustrations/${picture}.webp`}
+          alt={alt}
+          width={86}
+          height={64}
+          className="h-16 w-auto max-w-none"
+        />
+      </span>
+    </Link>
   );
 }

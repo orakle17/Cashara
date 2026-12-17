@@ -90,3 +90,14 @@ describe("maskPhone", () => {
     expect(maskPhone("12")).toBe("No phone");
   });
 });
+
+describe("naira amounts as people type them", () => {
+  it("adds commas and drops anything that isn't a digit", async () => {
+    const { withCommas } = await import("@/components/forms/NairaInput");
+    expect(withCommas("180000")).toBe("180,000");
+    expect(withCommas("1234567")).toBe("1,234,567");
+    expect(withCommas("₦ 90,0000")).toBe("900,000");
+    expect(withCommas("007")).toBe("7");
+    expect(withCommas("")).toBe("");
+  });
+});

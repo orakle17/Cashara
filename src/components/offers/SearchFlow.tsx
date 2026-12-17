@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { FormAlert } from "@/components/forms/FormAlert";
+import { NairaInput } from "@/components/forms/NairaInput";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import type { SearchState } from "@/app/offers/actions";
 import { sortOffers, type SortBy } from "@/domain/offers/match";
@@ -235,9 +236,8 @@ export function SearchFlow({
             <span aria-hidden="true" className="mr-2 font-extrabold text-muted-strong">
               ₦
             </span>
-            <input
+            <NairaInput
               name="otherAmount"
-              inputMode="numeric"
               defaultValue={values.otherAmount}
               aria-label="Amount in naira"
               className="h-full w-full bg-transparent text-lg font-extrabold outline-none"
@@ -301,9 +301,8 @@ export function SearchFlow({
               <span aria-hidden="true" className="mr-2 font-extrabold text-muted-strong">
                 ₦
               </span>
-              <input
+              <NairaInput
                 name={name}
-                inputMode="numeric"
                 defaultValue={values[name]}
                 aria-describedby={errors[name] ? `${name}-error` : undefined}
                 className="h-full w-full bg-transparent text-lg font-extrabold outline-none"
