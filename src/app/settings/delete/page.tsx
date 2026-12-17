@@ -16,7 +16,7 @@ const GOES = [
 ];
 
 const STAYS = [
-  "A record of the consents you gave, with your name and phone number removed, so we can show what was agreed. How long we keep it is still being confirmed with our lawyer.",
+  "A record of the consents you gave, with your name and phone number removed, so we can show what was agreed.",
   "A log of what the Cashara team did, which doesn't include your report.",
 ];
 
