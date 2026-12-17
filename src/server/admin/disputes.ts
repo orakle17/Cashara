@@ -145,6 +145,15 @@ export async function loadDisputeDetail(id: string): Promise<AdminDisputeDetail 
       d.report_enquiry_id ? [d.report_enquiry_id] : [],
     ),
   ]);
+  // People in the pilot shared their own CRC report instead of giving an identity number.
+  const { data: shared } = await admin
+    .from("credit_reports")
+    .select("pulled_at")
+    .eq("user_id", d.user_id)
+    .eq("source", "pilot_import")
+    .order("pulled_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
   const staffIds = [...new Set((notes.data ?? []).map((n) => n.staff_id))];
   const { data: staffRows } = staffIds.length
     ? await admin.from("staff_members").select("id, display_name").in("id", staffIds)
@@ -162,6 +171,7 @@ export async function loadDisputeDetail(id: string): Promise<AdminDisputeDetail 
     fullName,
     idType,
     idLast4: identity.data?.id_last4 ?? null,
+    sharedReportDate: shared ? formatDate(shared.pulled_at) : null,
     consentDate: consent.data ? formatDate(consent.data.granted_at) : "",
     kind,
     record: record ? recordForLetter(record) : "",
@@ -170,7 +180,9 @@ export async function loadDisputeDetail(id: string): Promise<AdminDisputeDetail 
   });
   const missing = [
     !fullName && "the person's full name",
-    !identity.data?.id_last4 && "the last 4 digits of their identity number",
+    !identity.data?.id_last4 &&
+      !shared &&
+      "the last 4 digits of their identity number, or a report they shared",
     !record && "the record (it's from a report that was deleted)",
     !consent.data && "their consent",
   ].filter(Boolean);
