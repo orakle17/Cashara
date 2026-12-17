@@ -54,7 +54,7 @@ export default async function OffersPage({ searchParams }: Props) {
           hrefs: {
             tips: "/tips",
             disputes: "/report?tab=disputes",
-            build: "/soon?screen=build&from=me",
+            build: "/build",
           },
         }}
         problem={problem ? PROBLEMS[problem] : undefined}

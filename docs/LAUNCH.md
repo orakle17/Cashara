@@ -119,7 +119,12 @@ Before adding a real partner (for example FundColony) in Team admin → Offers:
 6. **Reporting back.** How they'll tell Cashara what happened to each reference (accepted, not accepted, paid out): an email each week to start, a file, or an API.
 7. **Their own check.** Whether they offer a quick check of likely approval (pre-approval) that Cashara could show in place of its estimate.
 
-Until there's a signed agreement, don't add a real partner's name, logo or products: use example partners.
+8. **Reporting to CRC.** Do they report every account to CRC every month? (Products only show on Build as "ways to start your record" once this is confirmed: tick "Reports every payment to CRC" in admin.)
+9. **Credit builder.** Could they offer a locked-savings credit builder: an amount held for the person, paid monthly, reported to CRC, given back at the end? At what fee, and do they pay interest on the locked money?
+
+Questions for CRC about credit builders: how a small, fully repaid account affects a thin or empty file, and how soon it shows on the report.
+
+Until there's a signed agreement, don't add a real partner's name, logo or products: use example partners. When a real partner's credit builder is switched on, use "Tell everyone on the list" in Team admin → Offers.
 
 ## 8. Before the doors open
 

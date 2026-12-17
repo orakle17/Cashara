@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function SettingsPage() {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const [profile, identity, goal, idType] = await Promise.all([
+  const [profile, identity, goal, idType, waitlist] = await Promise.all([
     supabase.from("profiles").select("full_name, phone").maybeSingle(),
     supabase
       .from("identity_checks")
@@ -29,6 +29,7 @@ export default async function SettingsPage() {
       .maybeSingle(),
     loadActiveGoal(supabase, user.id),
     loadIdType(supabase),
+    supabase.from("credit_builder_waitlist").select("id").maybeSingle(),
   ]);
   const phone = normalisePhone(profile.data?.phone ?? user.phone ?? "");
   const id = identityNumberInfo(idType);
@@ -82,6 +83,13 @@ export default async function SettingsPage() {
             href="/welcome/upload"
             title="Share a newer report from CRC"
             sub="Upload the latest report CRC gave you"
+          />
+        )}
+        {waitlist.data && (
+          <LinkRow
+            href="/build"
+            title="Credit builder waiting list"
+            sub="You're on it. Open Build to leave it."
           />
         )}
         <LinkRow href="/privacy" title="Privacy notice" sub="How Cashara uses your data" />

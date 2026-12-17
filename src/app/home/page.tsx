@@ -120,7 +120,7 @@ export default async function HomePage() {
           </ScoreSection>
         ) : (
           <>
-            <NoFileSection startHref="/soon?screen=build&from=me" checkedAt={stored.checkedAt} />
+            <NoFileSection startHref="/build" checkedAt={stored.checkedAt} />
             <NextMoves tips={saved?.tips ?? []} tipsHref="/tips" />
           </>
         )}

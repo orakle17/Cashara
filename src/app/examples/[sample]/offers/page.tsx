@@ -42,7 +42,7 @@ export default async function ExampleOffersPage({ params }: Props) {
           hrefs: {
             tips: `${base}/tips`,
             disputes: `${base}/report?tab=disputes`,
-            build: `/soon?screen=build&from=${user.slug}`,
+            build: `/examples/${user.slug}/build`,
           },
         }}
         note={

@@ -64,7 +64,7 @@ export default async function HomePage({ params }: Props) {
         ) : (
           <>
             <NoFileSection
-              startHref={`/soon?screen=build&from=${user.slug}`}
+              startHref={`/examples/${user.slug}/build`}
               checkedAt={result.checkedAt}
             />
             <NextMoves tips={tips} tipsHref={tipsHref} />

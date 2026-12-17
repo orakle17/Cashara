@@ -33,7 +33,7 @@ export default async function ExampleTipsPage({ params, searchParams }: Props) {
         factors={scoreFactors(report)}
         goal={user.goal ? GOALS[user.goal] : null}
         goalHref={null}
-        hrefs={{ report: `${base}/report`, build: `/soon?screen=build&from=${user.slug}` }}
+        hrefs={{ report: `${base}/report`, build: `/examples/${user.slug}/build` }}
         live={false}
         note={
           <p className="text-[13px] leading-relaxed text-muted">

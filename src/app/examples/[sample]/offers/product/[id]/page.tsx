@@ -25,7 +25,11 @@ export default async function ExampleProductPage({ params, searchParams }: Props
       product={found.product}
       cost={found.cost}
       fit={found.fit}
-      back={`${base}/${found.product.category}`}
+      back={
+        found.product.category === "credit_builder"
+          ? `/examples/${ctx.user.slug}/build`
+          : `${base}/${found.product.category}`
+      }
       applyHref={`${base}/product/${id}/leave${qs}`}
       brokerLine={BROKER_LINE}
     />

@@ -25,24 +25,38 @@ export function ProductView({
   brokerLine: string;
 }) {
   const partner = product.partner.name.replace(/\s*\(example\)$/, "");
-  const rows: Array<[string, string]> = [
-    [product.pricing.kind === "plan" ? "Price" : "You borrow", formatNaira(cost.amount)],
-    ...(cost.deposit ? [["Deposit", formatNaira(cost.deposit)] as [string, string]] : []),
-    ...(cost.upfrontFee ? [["Upfront fee", formatNaira(cost.upfrontFee)] as [string, string]] : []),
-    ["Monthly payment", formatNaira(cost.monthly)],
-    ["Term", termLabel(cost.termMonths)],
-    ...(product.pricing.kind === "loan"
+  const total: [string, string] = ["Total you'll pay", formatNaira(cost.total)];
+  const rows: Array<[string, string]> =
+    product.pricing.kind === "builder"
       ? [
-          [
-            "Interest",
-            product.pricing.interestMethod === "reducing"
-              ? `${product.pricing.monthlyRatePct}% a month, on what you still owe`
-              : `${product.pricing.monthlyRatePct}% a month, flat on the full amount`,
-          ] as [string, string],
+          ["Held for you", formatNaira(cost.amount)],
+          ["Monthly payment", formatNaira(cost.monthly)],
+          ["Term", termLabel(cost.termMonths)],
+          ...(cost.upfrontFee ? [["Fee", formatNaira(cost.upfrontFee)] as [string, string]] : []),
+          total,
+          ["You get back at the end", formatNaira(cost.returned ?? 0)],
+          ["Cost to you", formatNaira(cost.costOfCredit)],
         ]
-      : []),
-    ["Total you'll pay", formatNaira(cost.total)],
-  ];
+      : [
+          [product.pricing.kind === "plan" ? "Price" : "You borrow", formatNaira(cost.amount)],
+          ...(cost.deposit ? [["Deposit", formatNaira(cost.deposit)] as [string, string]] : []),
+          ...(cost.upfrontFee
+            ? [["Upfront fee", formatNaira(cost.upfrontFee)] as [string, string]]
+            : []),
+          ["Monthly payment", formatNaira(cost.monthly)],
+          ["Term", termLabel(cost.termMonths)],
+          ...(product.pricing.kind === "loan"
+            ? [
+                [
+                  "Interest",
+                  product.pricing.interestMethod === "reducing"
+                    ? `${product.pricing.monthlyRatePct}% a month, on what you still owe`
+                    : `${product.pricing.monthlyRatePct}% a month, flat on the full amount`,
+                ] as [string, string],
+              ]
+            : []),
+          total,
+        ];
   return (
     <main className="flex flex-col gap-4 px-5 pt-3 pb-12">
       <Link
@@ -84,6 +98,11 @@ export function ProductView({
             </div>
           ))}
         </dl>
+        {product.reportsToCrc && (
+          <p className="text-[13px] font-semibold text-brand-text">
+            {product.partner.name.replace(/\s*\(example\)$/, "")} reports every payment to CRC.
+          </p>
+        )}
         <p className="text-[13px] text-muted">
           The lender will confirm the exact terms before you agree. Check them against these.
         </p>

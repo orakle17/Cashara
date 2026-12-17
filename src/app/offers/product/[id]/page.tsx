@@ -36,7 +36,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
       product={found.product}
       cost={found.cost}
       fit={found.fit}
-      back={`/offers/${found.product.category}`}
+      back={
+        found.product.category === "credit_builder" ? "/build" : `/offers/${found.product.category}`
+      }
       applyHref={found.product.applyUrl ? `/offers/product/${id}/leave${qs}` : null}
       brokerLine={BROKER_LINE}
     />

@@ -48,7 +48,7 @@ export default async function TipsPage({ searchParams }: Props) {
         factors={scoreFactors(report)}
         goal={goal ? GOALS[goal] : null}
         goalHref="/goal"
-        hrefs={{ report: "/report", build: "/soon?screen=build&from=me" }}
+        hrefs={{ report: "/report", build: "/build" }}
         live
         note={
           <p className="text-[13px] leading-relaxed text-muted">
