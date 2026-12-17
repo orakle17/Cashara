@@ -448,6 +448,141 @@ do $$ begin
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------- pilot import
+reset role;
+insert into auth.users (id) values ('00000000-0000-0000-0000-00000000000e'), ('00000000-0000-0000-0000-00000000000f');
+insert into public.staff_members (user_id, display_name, role) values
+  ('00000000-0000-0000-0000-00000000000f', 'Admin (example)', 'administrator');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000e"}', false) \g /dev/null
+do $$
+declare
+  u uuid;
+begin
+  begin
+    perform public.start_pilot_upload('Example E', '[{"path":"00000000-0000-0000-0000-00000000000b/x.bin","type":"application/pdf","size":10}]', 'v0', 'Draft', null, null);
+    raise exception 'E shared a file stored under B' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  u := public.start_pilot_upload('Example E', '[{"path":"00000000-0000-0000-0000-00000000000e/x.bin","type":"application/pdf","size":10}]', 'pilot-v0-draft', 'Draft', null, null);
+  if (select status from public.pilot_uploads where id = u) <> 'waiting'
+     or (select count(*) from public.consents where type = 'pilot_report_share') <> 1 then
+    raise exception 'sharing a report should save the upload and its consent' using errcode = 'TFAIL';
+  end if;
+  begin
+    perform public.start_pilot_upload('Example E', '[{"path":"00000000-0000-0000-0000-00000000000e/y.bin","type":"application/pdf","size":10}]', 'v0', 'Draft', null, null);
+    raise exception 'E had two uploads in progress' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform entry from public.pilot_uploads;
+    raise exception 'a person could read the team''s entry' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_save_pilot_entry('00000000-0000-0000-0000-00000000000c', u, '{}', true);
+    raise exception 'a person ran a team-only function' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$ begin
+  if (select count(*) from public.pilot_uploads) <> 0 then
+    raise exception 'B could see E''s upload' using errcode = 'TFAIL';
+  end if;
+end $$;
+
+reset role;
+set role service_role;
+do $$
+declare
+  u uuid := (select id from public.pilot_uploads where user_id = '00000000-0000-0000-0000-00000000000e');
+  c uuid := '00000000-0000-0000-0000-00000000000c';
+  f uuid := '00000000-0000-0000-0000-00000000000f';
+  rep uuid;
+  other_consent uuid;
+begin
+  begin
+    perform public.staff_save_pilot_entry('00000000-0000-0000-0000-00000000000d', u, '{"score":600}', false);
+    raise exception 'a reviewer entered a report' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.staff_save_pilot_entry(c, u, '{"score":600}', false);
+  perform public.staff_save_pilot_entry(c, u, '{"score":601}', true);
+  if (select status from public.pilot_uploads where id = u) <> 'checking' then
+    raise exception 'submitting should send the entry for checking' using errcode = 'TFAIL';
+  end if;
+  begin
+    perform public.staff_save_pilot_entry(c, u, '{"score":999}', false);
+    raise exception 'an entry was changed while being checked' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+
+  -- The server saves the report from the entry, linked to the pilot consent.
+  insert into public.credit_reports (user_id, bureau, file_status, pulled_at, score, score_band, consent_id, source)
+    values ('00000000-0000-0000-0000-00000000000e', 'CRC', 'found', '2026-11-01T00:00:00Z', 601, 'fair',
+            (select consent_id from public.pilot_uploads where id = u), 'pilot_import')
+    returning id into rep;
+  begin
+    perform public.staff_publish_pilot(c, u, rep);
+    raise exception 'the person who entered a report also published it' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_publish_pilot(f, u, '40000000-0000-0000-0000-00000000000b');
+    raise exception 'someone else''s report was published for E' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.staff_publish_pilot(f, u, rep);
+  if (select status from public.pilot_uploads where id = u) <> 'published'
+     or (select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-00000000000e' and type = 'report_change') <> 1
+     or (select count(*) from public.audit_log where target_id = u) <> 3 then
+    raise exception 'publishing should mark it, tell the person and be logged' using errcode = 'TFAIL';
+  end if;
+  begin
+    update public.pilot_uploads set status = 'published', checked_by = entered_by where id = u;
+    raise exception 'a report was marked checked by the person who entered it' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+
+  -- A shared report can't use a report-pull consent, and a pull can't use a pilot consent.
+  insert into public.consents (id, user_id, type, wording_version, wording_text)
+    values ('30000000-0000-0000-0000-0000000000ee', '00000000-0000-0000-0000-00000000000e', 'credit_report_pull', 'v0', 'Draft')
+    returning id into other_consent;
+  begin
+    insert into public.credit_reports (user_id, bureau, file_status, pulled_at, score, score_band, consent_id, source)
+      values ('00000000-0000-0000-0000-00000000000e', 'CRC', 'found', now(), 600, 'fair', other_consent, 'pilot_import');
+    raise exception 'a shared report used a report-pull consent' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    insert into public.credit_reports (user_id, bureau, file_status, pulled_at, score, score_band, consent_id, source)
+      values ('00000000-0000-0000-0000-00000000000e', 'CRC', 'found', now(), 600, 'fair', (select consent_id from public.pilot_uploads where id = u), 'bureau');
+    raise exception 'a CRC pull used a pilot consent' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+
+-- A second upload: the team asks for a new file; then E withdraws the consent.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000e"}', false) \g /dev/null
+select public.start_pilot_upload('Example E', '[{"path":"00000000-0000-0000-0000-00000000000e/z.bin","type":"image/jpeg","size":10}]', 'v0', 'Draft', null, null) \g /dev/null
+reset role;
+set role service_role;
+do $$
+declare
+  u uuid := (select id from public.pilot_uploads where user_id = '00000000-0000-0000-0000-00000000000e' and status = 'waiting');
+begin
+  begin
+    perform public.staff_return_pilot('00000000-0000-0000-0000-00000000000c', u, 'needs_new_file', ' ');
+    raise exception 'asked for a new file without saying why' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.staff_return_pilot('00000000-0000-0000-0000-00000000000c', u, 'needs_new_file', 'The photo is blurry. Please take it again in good light.');
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000e"}', false) \g /dev/null
+do $$ begin
+  if (select message from public.pilot_uploads where status = 'needs_new_file') not like 'The photo is blurry%' then
+    raise exception 'E should see why a new file is needed' using errcode = 'TFAIL';
+  end if;
+  perform public.withdraw_consent((select c.id from public.consents c where c.type = 'pilot_report_share' and c.withdrawn_at is null order by c.granted_at desc limit 1));
+  if (select count(*) from public.pilot_uploads where status = 'withdrawn') <> 1 then
+    raise exception 'withdrawing the consent should stop an unfinished upload' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;

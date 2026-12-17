@@ -594,6 +594,25 @@ export type Database = {
         },
         "user_id" | "product_id" | "consent_id"
       >;
+      pilot_uploads: Table<
+        {
+          id: string;
+          user_id: string;
+          consent_id: string;
+          full_name: string;
+          files: Json;
+          status: string;
+          entry: Json | null;
+          entered_by: string | null;
+          checked_by: string | null;
+          message: string | null;
+          report_id: string | null;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "user_id" | "consent_id" | "full_name" | "files"
+      >;
       notifications: Table<
         {
           id: string;
@@ -637,6 +656,35 @@ export type Database = {
       };
       staff_add_dispute_note: {
         Args: { p_staff_user_id: string; p_dispute_id: string; p_note: string };
+        Returns: undefined;
+      };
+      start_pilot_upload: {
+        Args: {
+          p_full_name: string;
+          p_files: Json;
+          p_wording_version: string;
+          p_wording_text: string;
+          p_ip: string | null;
+          p_device: string | null;
+        };
+        Returns: string;
+      };
+      staff_member_id: { Args: { p_staff_user_id: string }; Returns: string | null };
+      staff_save_pilot_entry: {
+        Args: { p_staff_user_id: string; p_upload_id: string; p_entry: Json; p_submit: boolean };
+        Returns: undefined;
+      };
+      staff_return_pilot: {
+        Args: {
+          p_staff_user_id: string;
+          p_upload_id: string;
+          p_to: string;
+          p_message: string | null;
+        };
+        Returns: undefined;
+      };
+      staff_publish_pilot: {
+        Args: { p_staff_user_id: string; p_upload_id: string; p_report_id: string };
         Returns: undefined;
       };
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
