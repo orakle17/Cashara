@@ -59,6 +59,13 @@ export async function raiseDispute(
     p_ip: ip,
     p_device: device,
   });
+  if (error?.code === "P0429") {
+    return {
+      ...kept,
+      error:
+        "You've raised 5 disputes today. Please try again tomorrow: what you typed is still here.",
+    };
+  }
   if (error?.code === "23505") {
     return {
       ...kept,

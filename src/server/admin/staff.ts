@@ -36,11 +36,32 @@ export async function findStaff(): Promise<Staff | null> {
   return { userId: user.id, displayName: data.display_name, role: data.role as StaffRole };
 }
 
-/** Whether this session finished two-step sign-in (a code from the authenticator app). */
+/** Team members type a fresh authenticator code at least this often. */
+export const SECOND_STEP_HOURS = 12;
+
+/** Whether the latest authenticator code was typed within the last SECOND_STEP_HOURS. */
+export function secondStepIsFresh(
+  methods: Array<{ method: string; timestamp: number } | string>,
+  now: number = Date.now(),
+): boolean {
+  const totp = methods
+    .filter((m): m is { method: string; timestamp: number } => typeof m === "object")
+    .filter((m) => m.method === "totp")
+    .map((m) => m.timestamp * 1000);
+  const latest = totp.length ? Math.max(...totp) : 0;
+  return now - latest < SECOND_STEP_HOURS * 60 * 60 * 1000;
+}
+
+/**
+ * Whether this session finished two-step sign-in (a code from the authenticator app) within
+ * the last 12 hours.
+ */
 export async function hasSecondStep(): Promise<boolean> {
   const supabase = await createUserClient();
   const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  return data?.currentLevel === "aal2";
+  return (
+    data?.currentLevel === "aal2" && secondStepIsFresh(data.currentAuthenticationMethods ?? [])
+  );
 }
 
 /** For every admin page and action: a team member who has done both sign-in steps. */

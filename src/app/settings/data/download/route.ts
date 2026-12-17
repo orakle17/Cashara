@@ -13,6 +13,12 @@ export async function GET() {
   try {
     const data = await buildDataExport(supabase);
     const logged = await supabase.rpc("log_data_download");
+    if (logged.error?.code === "P0429") {
+      return new Response(
+        "You've downloaded your data many times this hour. Please try again in an hour.",
+        { status: 429, headers: { "Content-Type": "text/plain; charset=utf-8" } },
+      );
+    }
     if (logged.error) throw new Error("Couldn't record the download");
     return new Response(JSON.stringify(data, null, 2), {
       headers: {
