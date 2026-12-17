@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CURRENT_REPORT_PULL_CONSENT,
   disputeConsentText,
+  handoffConsentText,
   pilotShareConsentText,
   privacyNotice,
   REPORT_PULL_CONSENTS,
@@ -47,6 +48,18 @@ describe("report-pull consent wording", () => {
     expect(pilotShareConsentText()).toContain("Cardozer Global Ltd");
     expect(disputeConsentText("nin", "dispute-v0-draft")).toContain("[Company name]");
     expect(pilotShareConsentText("pilot-share-v0-draft")).toContain("[Company name]");
+  });
+});
+
+describe("hand-off consent", () => {
+  it("names the partner, says only a reference is shared, and that Cashara may be paid", () => {
+    const text = handoffConsentText({ partner: "Lender A", product: "Personal loan" });
+    expect(text).toContain("Lender A's website to apply for their Personal loan");
+    expect(text).toContain("Cardozer Global Ltd");
+    expect(text).toContain("a reference number linked to me");
+    expect(text).toContain("doesn't send Lender A my name, phone number or credit report");
+    expect(text).toContain("Cashara may be paid");
+    expect(text).not.toMatch(/approv|guarantee/i);
   });
 });
 

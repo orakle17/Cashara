@@ -105,7 +105,7 @@ export function consentView(c: ConsentRow): ConsentView {
         ...base,
         about:
           c.type === "partner_referral"
-            ? "Lets Cashara share the details you agreed to with the partner named below."
+            ? "Lets Cashara give a lender you went to a reference number, so they can tell us about your application."
             : "Lets Cashara send you messages about the app.",
         canWithdraw: current,
         withdrawExplain: "Cashara will stop doing this from now on.",

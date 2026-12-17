@@ -84,7 +84,32 @@ export function pilotShareConsentText(version = CURRENT_PILOT_SHARE_CONSENT): st
   return wording;
 }
 
-export const PRIVACY_NOTICE_VERSION = "privacy-v2-draft";
+/**
+ * Shown on "You're leaving Cashara", before going to a partner's site to apply. Tapping
+ * Continue records it, naming the partner (consent type partner_referral).
+ */
+type HandoffWording = (ctx: { partner: string; product: string }) => string;
+export const HANDOFF_CONSENTS: Record<string, HandoffWording> = {
+  "handoff-v1-draft": ({ partner, product }) =>
+    `I'm going to ${partner}'s website to apply for their ${product}. I agree that ${COMPANY_NAME}, which runs Cashara, may give ${partner} a reference number linked to me, so ${partner} can tell Cashara what happens to my application. Cashara doesn't send ${partner} my name, phone number or credit report. Cashara may be paid if I take this offer. I can withdraw this in Settings.`,
+};
+
+export const CURRENT_HANDOFF_CONSENT = "handoff-v1-draft";
+
+export function handoffConsentText(
+  ctx: { partner: string; product: string },
+  version = CURRENT_HANDOFF_CONSENT,
+): string {
+  const wording = HANDOFF_CONSENTS[version];
+  if (!wording) throw new Error(`Unknown consent version ${version}`);
+  return wording(ctx);
+}
+
+/** Shown wherever offers are, at the top and bottom of results. */
+export const BROKER_LINE =
+  "Cashara isn't a lender. We may be paid by partners if you take an offer. The lender makes the final decision.";
+
+export const PRIVACY_NOTICE_VERSION = "privacy-v3-draft";
 
 export interface NoticeSection {
   heading: string;
@@ -114,7 +139,7 @@ export function privacyNotice(idType: IdentityNumberType): NoticeSection[] {
       body: [
         `CRC Credit Bureau, to get your report. We send your name and ${id} only after you agree.`,
         `CRC Credit Bureau again if you raise a dispute: the record, your reason and note, your name and the last 4 digits of your ${id}, only after you tap Send.`,
-        "Partners, only if you choose an offer and agree to share with that named partner. Nothing goes to a partner without your say.",
+        "Partners, only if you choose an offer and agree to go to that named partner. We give them only a reference number, so they can tell us what happened to your application. Your name, phone number and report stay with Cashara.",
         "Service providers who help us run Cashara (for example, hosting), under contract and only for that job.",
       ],
     },

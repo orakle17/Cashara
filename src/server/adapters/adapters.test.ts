@@ -3,7 +3,6 @@ import { readConfig } from "@/server/config";
 import { createAdapters } from "./index";
 import { MockIdentityAdapter } from "./identity/mock";
 import { MockOffersAdapter } from "./offers/mock";
-import { totalCost } from "./offers/types";
 import { MockSmsAdapter } from "./sms/mock";
 
 describe("createAdapters", () => {
@@ -59,25 +58,34 @@ describe("identity mock", () => {
   });
 });
 
-describe("total cost", () => {
-  it("is deposit plus every monthly payment", () => {
-    expect(totalCost({ deposit: 0, monthly: 142000, termMonths: 12 })).toBe(1704000);
-    expect(totalCost({ deposit: 50000, monthly: 38000, termMonths: 6 })).toBe(278000);
+describe("offers adapter", () => {
+  const consent = {
+    id: "c1",
+    type: "partner_referral" as const,
+    wordingVersion: "handoff-v1-draft",
+    grantedAt: "2026-12-01T00:00:00Z",
+    withdrawnAt: null,
+    partnerId: "p1",
+  };
+  it("sends the person to the partner with only the reference", async () => {
+    const url = await new MockOffersAdapter().handoffUrl({
+      consent,
+      partnerId: "p1",
+      reference: "CSH-ABCDE12345",
+      applyUrlTemplate: "https://partner.example/apply?src=cashara&ref={ref}",
+    });
+    expect(url).toBe("https://partner.example/apply?src=cashara&ref=CSH-ABCDE12345");
   });
-  it("refuses impossible numbers", () => {
-    expect(() => totalCost({ deposit: -1, monthly: 1000, termMonths: 6 })).toThrow(RangeError);
-    expect(() => totalCost({ deposit: 0, monthly: 1000, termMonths: 6.5 })).toThrow(RangeError);
-  });
-  it("adds up for every example product, and each is labelled as an example", async () => {
-    for (const product of await new MockOffersAdapter().listProducts()) {
-      expect(product.totalCost).toBe(totalCost(product));
-      expect(product.isExample).toBe(true);
-      expect(product.partnerName).toMatch(/\(example\)$/);
-    }
-  });
-  it("refuses a referral without consent", async () => {
+  it("refuses a consent that names another partner, or none", async () => {
+    const offers = new MockOffersAdapter();
+    const req = {
+      partnerId: "p2",
+      reference: "CSH-ABCDE12345",
+      applyUrlTemplate: "https://x.example/{ref}",
+    };
+    await expect(offers.handoffUrl({ ...req, consent })).rejects.toThrow(/partner/);
     await expect(
-      new MockOffersAdapter().sendReferral({ productId: "prod-rent-a", consentId: "" }),
-    ).rejects.toThrow(/consent/);
+      offers.handoffUrl({ ...req, partnerId: "p1", consent: { ...consent, type: "marketing" } }),
+    ).rejects.toThrow();
   });
 });

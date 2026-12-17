@@ -1,6 +1,7 @@
 import "server-only";
 import {
   CURRENT_DISPUTE_CONSENT,
+  CURRENT_HANDOFF_CONSENT,
   CURRENT_PILOT_SHARE_CONSENT,
   CURRENT_REPORT_PULL_CONSENT,
   COMPANY_NAME,
@@ -30,6 +31,9 @@ export function wordingInUse(): Record<string, string> {
           "dispute consent (shared report)": SHARED_REPORT_DISPUTE_CONSENT,
           "report-sharing consent": CURRENT_PILOT_SHARE_CONSENT,
         }
+      : {}),
+    ...(getConfig().features.offers
+      ? { "going-to-a-partner consent": CURRENT_HANDOFF_CONSENT }
       : {}),
     "privacy notice": PRIVACY_NOTICE_VERSION,
     "letter to CRC": LETTER_TEMPLATE_VERSION,
