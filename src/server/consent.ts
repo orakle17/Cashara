@@ -47,7 +47,10 @@ export function assertConsent(
   if (new Date(consent.grantedAt) > now) {
     throw new ConsentError("This permission isn't active yet.", "not_yet_valid");
   }
-  if (expected === "partner_referral" && consent.partnerId !== options.partnerId) {
+  if (
+    (expected === "partner_referral" || expected === "preapproval_check") &&
+    consent.partnerId !== options.partnerId
+  ) {
     throw new ConsentError("You haven't agreed to share with this partner.", "wrong_partner");
   }
 }

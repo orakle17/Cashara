@@ -89,3 +89,43 @@ describe("offers adapter", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("lender check mock", () => {
+  const consent = {
+    id: "c",
+    type: "preapproval_check" as const,
+    wordingVersion: "v",
+    grantedAt: "2026-12-01T00:00:00Z",
+    withdrawnAt: null,
+    partnerId: "p1",
+  };
+  const req = {
+    consent,
+    partnerId: "p1",
+    productId: "x",
+    applicant: { fullName: "Example Person", phoneE164: "+2348031234561" },
+    summary: { score: 650, onTimeMonths: 8, late12m: 0 },
+    amount: 100000,
+    termMonths: 6,
+  };
+  it("answers likely, unlikely or couldn't check", async () => {
+    const { MockPreapprovalAdapter } = await import("./preapproval/mock");
+    const mock = new MockPreapprovalAdapter(() => new Date("2026-12-12T00:00:00Z"));
+    expect((await mock.check(req)).outcome).toBe("likely");
+    expect((await mock.check({ ...req, summary: { ...req.summary, late12m: 1 } })).outcome).toBe(
+      "unlikely",
+    );
+    expect(
+      (await mock.check({ ...req, applicant: { ...req.applicant, phoneE164: "+2348031234567" } }))
+        .outcome,
+    ).toBe("not_available");
+  });
+  it("refuses without a consent naming that lender", async () => {
+    const { MockPreapprovalAdapter } = await import("./preapproval/mock");
+    const mock = new MockPreapprovalAdapter(() => new Date("2026-12-12T00:00:00Z"));
+    await expect(mock.check({ ...req, partnerId: "p2" })).rejects.toThrow();
+    await expect(
+      mock.check({ ...req, consent: { ...consent, type: "partner_referral" as never } }),
+    ).rejects.toThrow();
+  });
+});

@@ -28,10 +28,18 @@ export interface OfferProduct {
   isExample: boolean;
   /** The partner confirmed it reports every month to CRC: it builds a credit record. */
   reportsToCrc?: boolean;
+  /** The lender offers its own check (pre-approval). */
+  preapproval?: { needsId: boolean; showsOnReport: "no" | "yes" | "unknown" } | null;
 }
 
 export interface Offer {
   product: OfferProduct;
+  /** The lender's own answer, within the last 30 days: shown in place of our estimate. */
+  check?: {
+    outcome: "likely" | "unlikely" | "not_available";
+    checkedAt: string;
+    isExample: boolean;
+  } | null;
   cost: OfferCost;
   fit: Fit;
   /** Set when the term shown isn't the one asked for. */

@@ -4,7 +4,12 @@
 import { formatDate } from "@/lib/format";
 
 export type ConsentType =
-  "credit_report_pull" | "partner_referral" | "marketing" | "dispute_to_crc" | "pilot_report_share";
+  | "credit_report_pull"
+  | "partner_referral"
+  | "marketing"
+  | "dispute_to_crc"
+  | "pilot_report_share"
+  | "preapproval_check";
 
 export interface ConsentRow {
   id: string;
@@ -39,6 +44,7 @@ const TITLES: Record<ConsentType, string> = {
   partner_referral: "Sharing with a partner",
   marketing: "Messages about Cashara",
   pilot_report_share: "Sharing the report you got from CRC",
+  preapproval_check: "A lender's own check",
 };
 
 const DISPUTE_NOT_SENT = ["submitted", "preparing_letter"];
@@ -104,9 +110,11 @@ export function consentView(c: ConsentRow): ConsentView {
       return {
         ...base,
         about:
-          c.type === "partner_referral"
-            ? "Lets Cashara give a lender you went to a reference number, so they can tell us about your application."
-            : "Lets Cashara send you messages about the app.",
+          c.type === "preapproval_check"
+            ? "Let a lender check whether they're likely to accept you, using the details listed when you agreed."
+            : c.type === "partner_referral"
+              ? "Lets Cashara give a lender you went to a reference number, so they can tell us about your application."
+              : "Lets Cashara send you messages about the app.",
         canWithdraw: current,
         withdrawExplain: "Cashara will stop doing this from now on.",
         cannotWithdraw: null,

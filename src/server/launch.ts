@@ -2,6 +2,7 @@ import "server-only";
 import {
   CURRENT_DISPUTE_CONSENT,
   CURRENT_HANDOFF_CONSENT,
+  CURRENT_PREAPPROVAL_CONSENT,
   CURRENT_PILOT_SHARE_CONSENT,
   CURRENT_REPORT_PULL_CONSENT,
   COMPANY_NAME,
@@ -34,6 +35,9 @@ export function wordingInUse(): Record<string, string> {
       : {}),
     ...(getConfig().features.offers
       ? { "going-to-a-partner consent": CURRENT_HANDOFF_CONSENT }
+      : {}),
+    ...(getConfig().features.preapproval
+      ? { "lender check consent": CURRENT_PREAPPROVAL_CONSENT }
       : {}),
     "privacy notice": PRIVACY_NOTICE_VERSION,
     "letter to CRC": LETTER_TEMPLATE_VERSION,

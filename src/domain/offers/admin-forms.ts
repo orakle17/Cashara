@@ -86,6 +86,9 @@ export interface ProductFields {
   interest_method: "flat" | "reducing";
   fee_amount: number;
   reports_to_crc: boolean;
+  preapproval: boolean;
+  preapproval_needs_id: boolean;
+  check_shows_on_report: "no" | "yes" | "unknown";
   rules: EligibilityRules;
   apply_url: string | null;
   active: boolean;
@@ -129,6 +132,12 @@ export function readProductForm(
     interest_method: f.interest_method === "reducing" ? "reducing" : "flat",
     fee_amount: 0,
     reports_to_crc: f.reports_to_crc === "on",
+    preapproval: f.preapproval === "on",
+    preapproval_needs_id: f.preapproval_needs_id === "on",
+    check_shows_on_report:
+      f.check_shows_on_report === "no" || f.check_shows_on_report === "yes"
+        ? f.check_shows_on_report
+        : "unknown",
     active: f.active === "on",
   };
   if (pricing === "builder") {

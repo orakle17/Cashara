@@ -70,6 +70,15 @@ export function toOfferProduct(row: ProductRow, partner: PartnerRow): OfferProdu
     rules: parseRules(row.rules),
     isExample: row.is_example || partner.is_example,
     reportsToCrc: row.reports_to_crc,
+    preapproval: row.preapproval
+      ? {
+          needsId: row.preapproval_needs_id,
+          showsOnReport:
+            row.check_shows_on_report === "no" || row.check_shows_on_report === "yes"
+              ? row.check_shows_on_report
+              : "unknown",
+        }
+      : null,
   };
 }
 

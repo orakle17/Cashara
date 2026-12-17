@@ -63,6 +63,20 @@ describe("hand-off consent", () => {
   });
 });
 
+describe("lender check consent", () => {
+  it("names the lender, lists exactly what's sent, and says it isn't an application", async () => {
+    const { preapprovalConsentText } = await import("./legal");
+    const text = preapprovalConsentText({
+      partner: "Lender A",
+      sends: ["Your name and phone number", "A summary of your credit report."],
+    });
+    expect(text).toContain("may send Lender A the following");
+    expect(text).toContain("Your name and phone number; A summary of your credit report.");
+    expect(text).toContain("This isn't an application");
+    expect(text).not.toMatch(/approv|guarantee/i);
+  });
+});
+
 describe("privacy notice", () => {
   it("names the company and its RC number", () => {
     expect(JSON.stringify(privacyNotice("bvn"))).toContain("Cardozer Global Ltd (RC 1882957)");

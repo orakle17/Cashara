@@ -105,6 +105,24 @@ export function handoffConsentText(
   return wording(ctx);
 }
 
+/** Shown before a lender's own check (pre-approval), naming the lender and listing what's sent. */
+type PreapprovalWording = (ctx: { partner: string; sends: string[] }) => string;
+export const PREAPPROVAL_CONSENTS: Record<string, PreapprovalWording> = {
+  "preapproval-v1-draft": ({ partner, sends }) =>
+    `I agree that ${COMPANY_NAME}, which runs Cashara, may send ${partner} the following, so ${partner} can check whether they're likely to accept me: ${sends.map((x) => x.replace(/\.$/, "")).join("; ")}. ${partner} will tell Cashara the answer. This isn't an application, and ${partner} makes the final decision if I apply. I can withdraw this in Settings.`,
+};
+
+export const CURRENT_PREAPPROVAL_CONSENT = "preapproval-v1-draft";
+
+export function preapprovalConsentText(
+  ctx: { partner: string; sends: string[] },
+  version = CURRENT_PREAPPROVAL_CONSENT,
+): string {
+  const wording = PREAPPROVAL_CONSENTS[version];
+  if (!wording) throw new Error(`Unknown consent version ${version}`);
+  return wording(ctx);
+}
+
 /** Shown wherever offers are, at the top and bottom of results. */
 export const BROKER_LINE =
   "Cashara isn't a lender. We may be paid by partners if you take an offer. The lender makes the final decision.";
