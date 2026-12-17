@@ -28,6 +28,8 @@ export type Database = {
           state: string | null;
           employment_type: string | null;
           pay_frequency: string | null;
+          reminders: boolean;
+          last_reminded_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -40,6 +42,8 @@ export type Database = {
           state?: string | null;
           employment_type?: string | null;
           pay_frequency?: string | null;
+          reminders?: boolean;
+          last_reminded_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -52,6 +56,8 @@ export type Database = {
           state?: string | null;
           employment_type?: string | null;
           pay_frequency?: string | null;
+          reminders?: boolean;
+          last_reminded_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -676,6 +682,9 @@ export type Database = {
           interest_method: string;
           reports_to_crc: boolean;
           fee_amount: number;
+          preapproval: boolean;
+          preapproval_needs_id: boolean;
+          check_shows_on_report: string;
           total_cost: number | null;
           rules: Json;
           apply_url: string | null;
@@ -724,6 +733,20 @@ export type Database = {
         },
         "actor" | "action" | "target_table"
       >;
+      preapproval_checks: Table<
+        {
+          id: string;
+          user_id: string;
+          product_id: string;
+          consent_id: string;
+          outcome: string;
+          is_example: boolean;
+          checked_at: string;
+          created_at: string;
+          updated_at: string;
+        },
+        "user_id" | "product_id" | "consent_id" | "outcome"
+      >;
       credit_builder_waitlist: Table<
         {
           id: string;
@@ -742,6 +765,7 @@ export type Database = {
           title: string;
           body: string;
           read_at: string | null;
+          link: string | null;
           created_at: string;
           updated_at: string;
         },
@@ -837,6 +861,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      start_preapproval: {
+        Args: {
+          p_product_id: string;
+          p_wording_version: string;
+          p_wording_text: string;
+          p_ip: string | null;
+          p_device: string | null;
+        };
+        Returns: string;
+      };
+      send_monthly_reminders: { Args: Record<string, never>; Returns: number };
       staff_notify_waitlist: { Args: { p_staff_user_id: string }; Returns: number };
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
       prepare_account_deletion: { Args: { p_user_id: string }; Returns: undefined };

@@ -832,6 +832,86 @@ do $$ begin
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------- lenders' checks and reminders
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$
+declare
+  c uuid;
+begin
+  begin
+    perform public.start_preapproval('b0000000-0000-4000-8000-000000000004', 'v0', 'Draft', null, null);
+    raise exception 'a check was started on a product without one' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  c := public.start_preapproval('b0000000-0000-4000-8000-000000000001', 'preapproval-v1-draft', 'Draft', null, null);
+  if (select partner_id from public.consents where id = c) <> 'a0000000-0000-4000-8000-00000000000a' then
+    raise exception 'the check consent should name the lender' using errcode = 'TFAIL';
+  end if;
+  begin
+    insert into public.preapproval_checks (user_id, product_id, consent_id, outcome)
+      values ('00000000-0000-0000-0000-00000000000b', 'b0000000-0000-4000-8000-000000000001', c, 'likely');
+    raise exception 'a person wrote their own lender check result' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
+do $$
+declare
+  c uuid := (select id from public.consents where type = 'preapproval_check' order by granted_at desc limit 1);
+begin
+  insert into public.preapproval_checks (user_id, product_id, consent_id, outcome)
+    values ('00000000-0000-0000-0000-00000000000b', 'b0000000-0000-4000-8000-000000000001', c, 'likely');
+  begin
+    insert into public.preapproval_checks (user_id, product_id, consent_id, outcome)
+      values ('00000000-0000-0000-0000-00000000000b', 'b0000000-0000-4000-8000-000000000007', c, 'likely');
+    raise exception 'a check result used a consent naming another lender' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    insert into public.preapproval_checks (user_id, product_id, consent_id, outcome)
+      values ('00000000-0000-0000-0000-00000000000b', 'b0000000-0000-4000-8000-000000000001', c, 'approved');
+    raise exception 'a check result said approved' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    insert into public.notifications (user_id, type, title, body, link)
+      values ('00000000-0000-0000-0000-00000000000b', 'system', 'x', 'y', 'https://phishing.example');
+    raise exception 'a notification linked outside the app' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000e"}', false) \g /dev/null
+set role authenticated;
+do $$ begin
+  if (select count(*) from public.preapproval_checks) <> 0 then
+    raise exception 'E could see B''s lender checks' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+-- Reminders: once for someone with tips to do, then not again within 30 days; never for
+-- someone who switched them off.
+insert into public.profiles (user_id, full_name, phone) values ('00000000-0000-0000-0000-00000000000b', 'Example B', '+2348030000002')
+  on conflict (user_id) do nothing;
+insert into public.tip_sets (id, user_id, rules_version, active) values ('50000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'rules-v1', true);
+insert into public.tips (user_id, tip_set_id, sort_order, title, detail, finding_key, finding_type, state)
+  values ('00000000-0000-0000-0000-00000000000b', '50000000-0000-0000-0000-00000000000b', 0, 'T', 'D', 'k1', 'no_credit_history', 'to_do'),
+         ('00000000-0000-0000-0000-00000000000b', '50000000-0000-0000-0000-00000000000b', 1, 'T', 'D', 'k2', 'many_searches_6m', 'done');
+set role service_role;
+do $$ begin
+  perform public.send_monthly_reminders();
+  perform public.send_monthly_reminders();
+  if (select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-00000000000b' and type = 'reminder') <> 1
+     or (select title from public.notifications where user_id = '00000000-0000-0000-0000-00000000000b' and type = 'reminder') <> 'You have 1 tip still to do' then
+    raise exception 'one reminder a month about the tips still to do' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+update public.profiles set reminders = false, last_reminded_at = null where user_id = '00000000-0000-0000-0000-00000000000b';
+set role service_role;
+do $$ begin
+  perform public.send_monthly_reminders();
+  if (select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-00000000000b' and type = 'reminder') <> 1 then
+    raise exception 'someone who switched reminders off got one' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;
@@ -873,12 +953,12 @@ do $$ begin
   if (select count(*) from public.consents where user_id is null) <> 7 then
     raise exception 'consents should stay after an account is deleted' using errcode = 'TFAIL';
   end if;
-  if (select count(*) from public.profiles) <> 0 or (select count(*) from public.goals) <> 0
+  if (select count(*) from public.profiles where user_id = '00000000-0000-0000-0000-00000000000a') <> 0 or (select count(*) from public.goals) <> 0
      or (select count(*) from public.disputes where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.dispute_events where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.credit_reports where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.report_accounts where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
-     or (select count(*) from public.referrals where user_id = '00000000-0000-0000-0000-00000000000a') <> 0 or (select count(*) from public.tips) <> 0
+     or (select count(*) from public.referrals where user_id = '00000000-0000-0000-0000-00000000000a') <> 0 or (select count(*) from public.tips where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.identity_checks where user_id = '00000000-0000-0000-0000-00000000000a') <> 0 then
     raise exception 'personal data should go when an account is deleted' using errcode = 'TFAIL';
   end if;
