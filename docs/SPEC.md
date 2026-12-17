@@ -304,6 +304,8 @@ Every milestone can be built now using mocks. Only switching a partner feature o
 
 ### Must be confirmed before launch
 
+The app enforces this list: with `CASHARA_ENVIRONMENT=live`, sign-up stays closed until every line in **Team admin → Launch** is green. How to get each line green: `docs/LAUNCH.md`. Every draft wording and the lawyer's questions: the legal review pack (a shareable doc, linked from `docs/LAUNCH.md`).
+
 Cashara is built so these can be answered late: each is a setting or placeholder, not something baked into the code. **No real user signs up until every item here is confirmed in writing and this list is updated.**
 
 **Identity number (BVN or NIN).** The app collects one identity number to find the person's credit report at the bureau, to confirm the person is who they say before their report is pulled, and to stop one person opening several accounts (through a keyed hash). Which number it asks for is a setting (`CASHARA_IDENTITY_NUMBER`: `bvn` or `nin`), and the screens, consent wording and identity check follow it. Before launch, confirm:

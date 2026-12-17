@@ -17,7 +17,7 @@ export function AuthShell({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-violet">
-      <div className="flex flex-col gap-3.5 px-5 pt-2.5 pb-14 text-white">
+      <header className="flex flex-col gap-3.5 px-5 pt-2.5 pb-14 text-white">
         <div className="flex h-11 items-center justify-between">
           {backHref ? (
             <Link
@@ -44,7 +44,7 @@ export function AuthShell({
             {intro}
           </p>
         )}
-      </div>
+      </header>
       <main className="-mt-7 flex grow flex-col gap-4 rounded-t-[32px] bg-card px-5 pt-6 pb-8">
         {children}
       </main>

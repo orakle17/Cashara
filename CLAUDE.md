@@ -93,6 +93,8 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 
 **Where things live.** Outside services are in `src/server/adapters/<service>/` (`types.ts` and `mock.ts`) and are reached only through `getAdapters()`. Which provider and which feature switches are active is set in `src/server/config.ts` from env vars. Formatting helpers are in `src/lib/format.ts`; the error-report scrubber is in `src/lib/scrub.ts`; design tokens are in `src/app/globals.css`. Tip rules and templates are in `src/domain/tips/`; dispute steps, reasons and the CRC letter in `src/domain/disputes/`. Pilot uploads: the entry checks are in `src/domain/pilot/`, file storage (encrypted, private `pilot-reports` bucket) in `src/server/pilot.ts`; `CASHARA_REPORT_ROUTES` chooses bureau and/or upload, and goes to `bureau` once CRC is live. Team screens are under `src/app/admin/` and every page calls `requireStaff()` (two-step sign-in, active `staff_members` row) and logs views with `logView()`; team changes go through the `staff_*` database functions, which check the role and write `audit_log`.
 
+**Launch.** `CASHARA_ENVIRONMENT=live` keeps sign-up closed until every launch check passes (`src/domain/launch/checks.ts`, Team admin → Launch). Live set-up, keys and CRC questions: `docs/LAUNCH.md`. A new real provider must pass the shared contract tests in `src/server/adapters/contracts.ts` before its setting can be switched on.
+
 **Git.** Small, focused commits with clear messages. Don't open pull requests unless asked.
 
 ## Open decisions (don't guess — use placeholders and flag)

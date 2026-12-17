@@ -54,6 +54,7 @@ export default async function HomePage() {
     <>
       <OfflineNotice savedAt={dated} />
       <main className="flex flex-col gap-5 px-4 pb-32">
+        <h1 className="sr-only">Home</h1>
         <header className="flex h-[60px] items-center justify-between pl-1">
           <Link
             href="/settings"
