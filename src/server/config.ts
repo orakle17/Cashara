@@ -32,11 +32,21 @@ export const PROVIDERS: Record<Service, readonly string[]> = {
 export const FEATURES = ["credit_builder", "offers", "preapproval", "payments"] as const;
 export type Feature = (typeof FEATURES)[number];
 
+/**
+ * How people can get their report into Cashara. "bureau": Cashara pulls it from CRC with
+ * their BVN or NIN. "upload": they upload the self-enquiry report they got from CRC, and the
+ * team types it in (the pilot, until the CRC agreement is live). Set to "bureau" once CRC is live.
+ */
+export const REPORT_ROUTES = ["bureau", "upload"] as const;
+export type ReportRoute = (typeof REPORT_ROUTES)[number];
+
 export interface AppConfig {
   providers: Record<Service, string>;
   features: Record<Feature, boolean>;
   /** BVN or NIN. Must be confirmed before launch (docs/SPEC.md → Must be confirmed before launch). */
   identityNumber: IdentityNumberType;
+  /** Which ways to get a report sign-up offers (CASHARA_REPORT_ROUTES, comma-separated). */
+  reportRoutes: ReportRoute[];
 }
 
 type Env = Record<string, string | undefined>;
@@ -75,5 +85,21 @@ export function readConfig(env: Env): AppConfig {
     );
   }
 
-  return { providers, features, identityNumber: identityNumber as IdentityNumberType };
+  const routes = (env.CASHARA_REPORT_ROUTES ?? "bureau,upload")
+    .split(",")
+    .map((r) => r.trim().toLowerCase())
+    .filter(Boolean);
+  const unknown = routes.find((r) => !(REPORT_ROUTES as readonly string[]).includes(r));
+  if (unknown || routes.length === 0) {
+    throw new ConfigError(
+      `CASHARA_REPORT_ROUTES must list ${REPORT_ROUTES.join(" and/or ")}, not "${env.CASHARA_REPORT_ROUTES}".`,
+    );
+  }
+
+  return {
+    providers,
+    features,
+    identityNumber: identityNumber as IdentityNumberType,
+    reportRoutes: [...new Set(routes)] as ReportRoute[],
+  };
 }

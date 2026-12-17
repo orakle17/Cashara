@@ -23,4 +23,15 @@ describe("readConfig", () => {
   it("refuses an unclear switch value", () => {
     expect(() => readConfig({ CASHARA_FEATURE_OFFERS: "yes" })).toThrow(/must be "on" or "off"/);
   });
+  it("offers both ways to get a report during the pilot, unless set", () => {
+    expect(readConfig({}).reportRoutes).toEqual(["bureau", "upload"]);
+    expect(readConfig({ CASHARA_REPORT_ROUTES: "bureau" }).reportRoutes).toEqual(["bureau"]);
+    expect(readConfig({ CASHARA_REPORT_ROUTES: " Upload , upload" }).reportRoutes).toEqual([
+      "upload",
+    ]);
+    expect(() => readConfig({ CASHARA_REPORT_ROUTES: "whatsapp" })).toThrow(
+      /CASHARA_REPORT_ROUTES/,
+    );
+    expect(() => readConfig({ CASHARA_REPORT_ROUTES: " , " })).toThrow(/CASHARA_REPORT_ROUTES/);
+  });
 });

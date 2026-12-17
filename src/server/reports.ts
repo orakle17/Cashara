@@ -21,6 +21,8 @@ export async function saveBureauResult(
   userId: string,
   result: BureauResult,
   encryptionKey: string,
+  /** "pilot_import" for a report the person shared and the team typed in. */
+  source: "bureau" | "pilot_import" = "bureau",
 ): Promise<string> {
   const isFound = result.status === "found";
   const report = isFound ? result.report : null;
@@ -41,6 +43,7 @@ export async function saveBureauResult(
         encryptReport(isFound ? result.report : result, encryptionKey),
       ),
       consent_id: isFound ? result.report.consentId : result.consentId,
+      source,
     })
     .select("id")
     .single();

@@ -96,3 +96,18 @@ describe("verifyWebhook", () => {
     ).toBe(false);
   });
 });
+
+describe("file encryption", () => {
+  it("round-trips bytes and refuses a changed file", async () => {
+    const { encryptBytes, decryptBytes } = await import("./report-encryption");
+    const key = "a".repeat(64);
+    const plain = Buffer.from([0x25, 0x50, 0x44, 0x46, 1, 2, 3]);
+    const blob = encryptBytes(plain, key);
+    expect(blob.includes(plain)).toBe(false);
+    expect(decryptBytes(blob, key).equals(plain)).toBe(true);
+    const tampered = Buffer.from(blob);
+    const last = tampered.length - 1;
+    tampered.writeUInt8(tampered.readUInt8(last) ^ 1, last);
+    expect(() => decryptBytes(tampered, key)).toThrow();
+  });
+});
