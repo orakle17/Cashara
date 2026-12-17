@@ -758,6 +758,18 @@ begin
 end $$;
 reset role;
 
+-- Interest method: flat or on what's still owed, nothing else.
+do $$ begin
+  if (select interest_method from public.products where id = 'b0000000-0000-4000-8000-000000000008') <> 'reducing'
+     or (select interest_method from public.products where id = 'b0000000-0000-4000-8000-000000000001') <> 'flat' then
+    raise exception 'example car and home loans should charge interest on what is still owed' using errcode = 'TFAIL';
+  end if;
+  begin
+    update public.products set interest_method = 'compound' where id = 'b0000000-0000-4000-8000-000000000001';
+    raise exception 'an unknown interest method was saved' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;

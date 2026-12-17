@@ -11,8 +11,13 @@ export type Pricing =
       maxAmount: number;
       minTerm: number;
       maxTerm: number;
-      /** Flat interest each month, on the amount borrowed. */
+      /** Interest each month, as a percentage. */
       monthlyRatePct: number;
+      /**
+       * How the lender charges it: "flat" on the full amount every month, or "reducing" on
+       * what's still owed (the usual way for car loans and mortgages).
+       */
+      interestMethod: "flat" | "reducing";
       /** Taken once at the start. */
       upfrontFeePct: number;
     };
@@ -50,7 +55,7 @@ export function planCost(p: Extract<Pricing, { kind: "plan" }>): OfferCost {
   };
 }
 
-/** A loan's cost for an amount and term inside the product's limits. */
+/** A loan's cost for an amount and term inside the product's limits, the lender's way. */
 export function loanCost(
   p: Extract<Pricing, { kind: "loan" }>,
   amount: number,
@@ -61,10 +66,17 @@ export function loanCost(
   check(p.upfrontFeePct, "fee");
   if (!Number.isInteger(termMonths) || termMonths < 1)
     throw new RangeError("term must be whole months");
-  const interest = Math.round((amount * p.monthlyRatePct * termMonths) / 100);
   const upfrontFee = Math.round((amount * p.upfrontFeePct) / 100);
+  const r = p.monthlyRatePct / 100;
   // Monthly payments round up to the naira, so the total is exactly what's paid.
-  const monthly = Math.ceil((amount + interest) / termMonths);
+  let monthly: number;
+  if (p.interestMethod === "reducing" && r > 0) {
+    // Equal monthly payments; each month's interest is on what's still owed.
+    monthly = Math.ceil((amount * r) / (1 - Math.pow(1 + r, -termMonths)));
+  } else {
+    const interest = Math.round(amount * r * termMonths);
+    monthly = Math.ceil((amount + interest) / termMonths);
+  }
   const total = upfrontFee + monthly * termMonths;
   return {
     amount,

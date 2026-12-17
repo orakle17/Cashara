@@ -22,7 +22,12 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const isNew = id === "new";
   const admin = createAdminClient();
   const { data: partners } = await admin.from("partners").select("id, name").order("name");
-  let initial: Record<string, string> = { pricing: "loan", upfront_fee_pct: "0", deposit: "0" };
+  let initial: Record<string, string> = {
+    pricing: "loan",
+    upfront_fee_pct: "0",
+    deposit: "0",
+    interest_method: "flat",
+  };
   let rules = parseRules({});
   if (!isNew) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -46,6 +51,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       max_term: str(p.max_term),
       monthly_rate_pct: str(p.monthly_rate_pct),
       upfront_fee_pct: str(p.upfront_fee_pct),
+      interest_method: p.interest_method,
       rule_minOnTimeMonths: str(rules.minOnTimeMonths),
       rule_maxLate12m: str(rules.maxLate12m),
       rule_minScore: str(rules.minScore),
@@ -146,8 +152,17 @@ export default async function ProductPage({ params, searchParams }: Props) {
             {
               kind: "text",
               name: "monthly_rate_pct",
-              label: "Interest each month (%), flat on the amount",
+              label: "Interest each month (%)",
               inputMode: "decimal",
+            },
+            {
+              kind: "select",
+              name: "interest_method",
+              label: "How the lender charges interest",
+              options: [
+                { value: "flat", label: "Flat: on the full amount every month" },
+                { value: "reducing", label: "On what's still owed (reducing balance)" },
+              ],
             },
             {
               kind: "text",

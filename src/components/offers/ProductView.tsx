@@ -33,10 +33,12 @@ export function ProductView({
     ["Term", termLabel(cost.termMonths)],
     ...(product.pricing.kind === "loan"
       ? [
-          ["Interest", `${product.pricing.monthlyRatePct}% a month, on the amount borrowed`] as [
-            string,
-            string,
-          ],
+          [
+            "Interest",
+            product.pricing.interestMethod === "reducing"
+              ? `${product.pricing.monthlyRatePct}% a month, on what you still owe`
+              : `${product.pricing.monthlyRatePct}% a month, flat on the full amount`,
+          ] as [string, string],
         ]
       : []),
     ["Total you'll pay", formatNaira(cost.total)],

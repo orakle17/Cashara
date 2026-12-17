@@ -673,6 +673,7 @@ export type Database = {
           max_term: number | null;
           monthly_rate_pct: number | null;
           upfront_fee_pct: number;
+          interest_method: string;
           total_cost: number | null;
           rules: Json;
           apply_url: string | null;

@@ -15,6 +15,7 @@ const loan: Extract<Pricing, { kind: "loan" }> = {
   maxTerm: 12,
   monthlyRatePct: 4,
   upfrontFeePct: 1,
+  interestMethod: "flat",
 };
 
 describe("offer costs", () => {
@@ -357,6 +358,7 @@ describe("admin forms", () => {
       max_term: "12",
       monthly_rate_pct: "4",
       upfront_fee_pct: "1",
+      interest_method: "flat",
       rule_minOnTimeMonths: "6",
       rule_noUnpaidAccounts: "on",
       ask_income: "on",
@@ -420,5 +422,46 @@ describe("repayment terms", () => {
     expect(termLabel(300)).toBe("25 years");
     const r = readSearch("loans_rent", { purpose: "rent", amount: "250000", term: "24" });
     expect(r.ok && r.search.termMonths).toBe(24);
+  });
+});
+
+describe("interest on what's still owed", () => {
+  const home = {
+    ...loan,
+    minAmount: 1000000,
+    maxAmount: 50000000,
+    maxTerm: 300,
+    monthlyRatePct: 1.8,
+    upfrontFeePct: 1,
+  };
+  it("works out equal monthly payments the way car and home lenders do", () => {
+    // ₦5,000,000 at 1.8% a month over 5 years, interest on what's still owed.
+    const c = loanCost({ ...home, interestMethod: "reducing" }, 5000000, 60);
+    const r = 0.018;
+    expect(c.monthly).toBe(Math.ceil((5000000 * r) / (1 - Math.pow(1 + r, -60))));
+    expect(c.monthly).toBe(136960);
+    expect(c.total).toBe(50000 + 136960 * 60);
+    expect(c.total).toBe(c.upfrontFee + c.monthly * c.termMonths);
+  });
+  it("costs less in total than flat interest at the same rate", () => {
+    const flat = loanCost({ ...home, interestMethod: "flat" }, 5000000, 60);
+    const reducing = loanCost({ ...home, interestMethod: "reducing" }, 5000000, 60);
+    expect(flat.total).toBe(50000 + 173334 * 60);
+    expect(reducing.total).toBeLessThan(flat.total);
+  });
+  it("still adds up for every term, and repays at least the amount", () => {
+    for (let term = 1; term <= 300; term += 13) {
+      const c = loanCost({ ...home, interestMethod: "reducing" }, 3000000, term);
+      expect(c.total).toBe(c.upfrontFee + c.monthly * term);
+      expect(c.monthly * term).toBeGreaterThanOrEqual(3000000);
+    }
+  });
+  it("handles a 0% loan", () => {
+    const c = loanCost(
+      { ...home, interestMethod: "reducing", monthlyRatePct: 0, upfrontFeePct: 0 },
+      1200000,
+      12,
+    );
+    expect(c).toMatchObject({ monthly: 100000, total: 1200000, costOfCredit: 0 });
   });
 });

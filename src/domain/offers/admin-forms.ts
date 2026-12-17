@@ -83,6 +83,7 @@ export interface ProductFields {
   max_term: number | null;
   monthly_rate_pct: number | null;
   upfront_fee_pct: number;
+  interest_method: "flat" | "reducing";
   rules: EligibilityRules;
   apply_url: string | null;
   active: boolean;
@@ -118,6 +119,7 @@ export function readProductForm(
     max_term: null,
     monthly_rate_pct: null,
     upfront_fee_pct: 0,
+    interest_method: f.interest_method === "reducing" ? "reducing" : "flat",
     active: f.active === "on",
   };
   if (pricing === "plan") {
@@ -154,6 +156,9 @@ export function readProductForm(
       errors.max_term = "Type the longest term: at least the shortest.";
     if (row.monthly_rate_pct === null || row.monthly_rate_pct > 30)
       errors.monthly_rate_pct = "Type the monthly interest rate, like 4 or 2.5.";
+    if (f.interest_method !== "flat" && f.interest_method !== "reducing") {
+      errors.interest_method = "Choose how the lender charges interest.";
+    }
     if (Number.isNaN(row.upfront_fee_pct) || (row.upfront_fee_pct ?? 0) > 20)
       errors.upfront_fee_pct = "Type the upfront fee as a percentage, or 0.";
   }

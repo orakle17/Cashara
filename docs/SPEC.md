@@ -218,7 +218,7 @@ Tips are ordered by impact. Each has a state (to do, in progress, done) and, whe
 
 **Searching.** Each category opens a short "Let's find the best … for you" screen: what it's for, how much, how long to repay (loans), and, optionally, take-home pay and essential spending (used only to show what each offer would leave someone each month; never stored or shared). Results show matching offers, best fit first, with sort (best fit, lowest total, lowest monthly) and a "hide Not yet" filter. A short note links to one tip worth doing first, when there is one.
 
-**Pricing.** A product is either a **plan** (fixed price: deposit plus monthly payments, like a phone plan) or a **loan** (amount and term chosen by the person, a flat monthly interest rate on the amount, and an upfront fee). Monthly payments and totals are always calculated from the product's numbers, never typed, and every offer shows the total first.
+**Pricing.** A product is either a **plan** (fixed price: deposit plus monthly payments, like a phone plan) or a **loan** (amount and term chosen by the person, a monthly interest rate charged the lender's way, either flat on the full amount or on what's still owed, and an upfront fee). Car and home lenders usually charge on what's still owed; the offer details say which. Monthly payments and totals are always calculated from the product's numbers, never typed, and every offer shows the total first.
 
 **Fit labels.** Compare the person's report with each product's rules:
 

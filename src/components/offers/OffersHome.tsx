@@ -100,7 +100,7 @@ export function OffersHome({
                   >
                     <Icon name={CATEGORY_LOOK[c].icon} size={30} strokeWidth={1.9} />
                   </span>
-                  <span className="text-[13px] leading-tight font-extrabold">
+                  <span className="text-center text-[13px] leading-tight font-extrabold">
                     {CATEGORY_SEARCH[c].label}
                   </span>
                 </Link>

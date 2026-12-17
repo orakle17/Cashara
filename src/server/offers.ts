@@ -40,6 +40,7 @@ export function toOfferProduct(row: ProductRow, partner: PartnerRow): OfferProdu
             maxTerm: row.max_term,
             monthlyRatePct: Number(row.monthly_rate_pct),
             upfrontFeePct: Number(row.upfront_fee_pct),
+            interestMethod: row.interest_method === "reducing" ? "reducing" : "flat",
           }
         : null;
   if (!pricing) return null;
