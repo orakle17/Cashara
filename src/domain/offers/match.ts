@@ -1,5 +1,13 @@
 /** Turns products and a search into the offers shown, with costs and fit labels, best first. */
-import { lendsAmount, loanCost, nearestTerm, planCost, type OfferCost, type Pricing } from "./cost";
+import {
+  builderCost,
+  lendsAmount,
+  loanCost,
+  nearestTerm,
+  planCost,
+  type OfferCost,
+  type Pricing,
+} from "./cost";
 import {
   checkFit,
   FIT_ORDER,
@@ -18,6 +26,8 @@ export interface OfferProduct {
   pricing: Pricing;
   rules: EligibilityRules;
   isExample: boolean;
+  /** The partner confirmed it reports every month to CRC: it builds a credit record. */
+  reportsToCrc?: boolean;
 }
 
 export interface Offer {
@@ -39,6 +49,7 @@ export function costFor(
 ): { cost: OfferCost; termNote: string | null } | null {
   const p = product.pricing;
   if (p.kind === "plan") return { cost: planCost(p), termNote: null };
+  if (p.kind === "builder") return { cost: builderCost(p), termNote: null };
   if (!lendsAmount(p, amount)) return null;
   const term = nearestTerm(p, termMonths ?? p.maxTerm);
   return {

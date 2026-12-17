@@ -72,7 +72,7 @@ export interface ProductFields {
   category: OfferCategory;
   name: string;
   description: string | null;
-  pricing: "plan" | "loan";
+  pricing: "plan" | "loan" | "builder";
   amount: number | null;
   deposit: number;
   monthly: number | null;
@@ -84,6 +84,8 @@ export interface ProductFields {
   monthly_rate_pct: number | null;
   upfront_fee_pct: number;
   interest_method: "flat" | "reducing";
+  fee_amount: number;
+  reports_to_crc: boolean;
   rules: EligibilityRules;
   apply_url: string | null;
   active: boolean;
@@ -101,8 +103,13 @@ export function readProductForm(
   const name = (f.name ?? "").trim();
   if (name.length < 2 || name.length > 80) errors.name = "Type the product's name.";
   if (!f.partner_id) errors.partner_id = "Choose the partner.";
-  if (!isOfferCategory(f.category)) errors.category = "Choose a category.";
-  const pricing = f.pricing === "loan" ? "loan" : "plan";
+  if (!isOfferCategory(f.category) && f.category !== "credit_builder")
+    errors.category = "Choose a category.";
+  const pricing = f.pricing === "loan" ? "loan" : f.pricing === "builder" ? "builder" : "plan";
+  if ((pricing === "builder") !== (f.category === "credit_builder")) {
+    errors.pricing =
+      "A credit builder is priced as a credit builder, and only credit builders are.";
+  }
   const row: Partial<ProductFields> = {
     partner_id: f.partner_id,
     category: f.category as OfferCategory,
@@ -120,9 +127,32 @@ export function readProductForm(
     monthly_rate_pct: null,
     upfront_fee_pct: 0,
     interest_method: f.interest_method === "reducing" ? "reducing" : "flat",
+    fee_amount: 0,
+    reports_to_crc: f.reports_to_crc === "on",
     active: f.active === "on",
   };
-  if (pricing === "plan") {
+  if (pricing === "builder") {
+    row.amount = parseNaira(f.amount ?? "");
+    row.monthly = parseNaira(f.monthly ?? "");
+    row.term_months = wholeNumber(f.term_months);
+    row.fee_amount = parseNaira(f.fee_amount || "0") ?? NaN;
+    if (row.amount === null) errors.amount = "Type the amount held for the person, in naira.";
+    if (row.monthly === null) errors.monthly = "Type the monthly payment in naira.";
+    if (!row.term_months) errors.term_months = "Type the number of months.";
+    if (Number.isNaN(row.fee_amount)) errors.fee_amount = "Type the fee in naira, or 0.";
+    if (
+      row.amount !== null &&
+      row.monthly !== null &&
+      row.term_months &&
+      row.monthly * row.term_months < row.amount
+    ) {
+      errors.monthly =
+        "Every monthly payment together comes to less than the amount held. Check the numbers.";
+    }
+    if (!row.reports_to_crc)
+      errors.reports_to_crc =
+        "A credit builder must report every payment to CRC. Tick it only once the partner confirms.";
+  } else if (pricing === "plan") {
     row.amount = parseNaira(f.amount ?? "");
     row.deposit = parseNaira(f.deposit || "0") ?? NaN;
     row.monthly = parseNaira(f.monthly ?? "");

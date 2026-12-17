@@ -6,6 +6,14 @@
 export type Pricing =
   | { kind: "plan"; price: number; deposit: number; monthly: number; termMonths: number }
   | {
+      /** A credit builder: an amount held in a locked account and given back at the end. */
+      kind: "builder";
+      locked: number;
+      monthly: number;
+      termMonths: number;
+      fee: number;
+    }
+  | {
       kind: "loan";
       minAmount: number;
       maxAmount: number;
@@ -33,6 +41,8 @@ export interface OfferCost {
   total: number;
   /** How much more than the amount you pay in total. */
   costOfCredit: number;
+  /** Credit builders only: what you get back at the end. */
+  returned?: number;
 }
 
 function check(n: number, name: string) {
@@ -52,6 +62,24 @@ export function planCost(p: Extract<Pricing, { kind: "plan" }>): OfferCost {
     termMonths: p.termMonths,
     total,
     costOfCredit: Math.max(0, total - p.price),
+  };
+}
+
+/** A credit builder: you pay monthly × term + fee and get the locked amount back. */
+export function builderCost(p: Extract<Pricing, { kind: "builder" }>): OfferCost {
+  [p.locked, p.monthly, p.fee].forEach((n, i) => check(n, ["locked amount", "monthly", "fee"][i]!));
+  if (!Number.isInteger(p.termMonths) || p.termMonths < 1)
+    throw new RangeError("term must be whole months");
+  const total = p.monthly * p.termMonths + p.fee;
+  return {
+    amount: p.locked,
+    deposit: 0,
+    upfrontFee: p.fee,
+    monthly: p.monthly,
+    termMonths: p.termMonths,
+    total,
+    returned: p.locked,
+    costOfCredit: Math.max(0, total - p.locked),
   };
 }
 

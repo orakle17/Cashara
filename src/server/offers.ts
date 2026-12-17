@@ -15,34 +15,45 @@ type PartnerRow = Database["public"]["Tables"]["partners"]["Row"];
 
 export function toOfferProduct(row: ProductRow, partner: PartnerRow): OfferProduct | null {
   const pricing: Pricing | null =
-    row.pricing === "plan" &&
+    row.pricing === "builder" &&
     row.amount !== null &&
     row.monthly !== null &&
     row.term_months !== null
       ? {
-          kind: "plan",
-          price: Number(row.amount),
-          deposit: Number(row.deposit),
+          kind: "builder",
+          locked: Number(row.amount),
           monthly: Number(row.monthly),
           termMonths: row.term_months,
+          fee: Number(row.fee_amount),
         }
-      : row.pricing === "loan" &&
-          row.min_amount !== null &&
-          row.max_amount !== null &&
-          row.min_term !== null &&
-          row.max_term !== null &&
-          row.monthly_rate_pct !== null
+      : row.pricing === "plan" &&
+          row.amount !== null &&
+          row.monthly !== null &&
+          row.term_months !== null
         ? {
-            kind: "loan",
-            minAmount: Number(row.min_amount),
-            maxAmount: Number(row.max_amount),
-            minTerm: row.min_term,
-            maxTerm: row.max_term,
-            monthlyRatePct: Number(row.monthly_rate_pct),
-            upfrontFeePct: Number(row.upfront_fee_pct),
-            interestMethod: row.interest_method === "reducing" ? "reducing" : "flat",
+            kind: "plan",
+            price: Number(row.amount),
+            deposit: Number(row.deposit),
+            monthly: Number(row.monthly),
+            termMonths: row.term_months,
           }
-        : null;
+        : row.pricing === "loan" &&
+            row.min_amount !== null &&
+            row.max_amount !== null &&
+            row.min_term !== null &&
+            row.max_term !== null &&
+            row.monthly_rate_pct !== null
+          ? {
+              kind: "loan",
+              minAmount: Number(row.min_amount),
+              maxAmount: Number(row.max_amount),
+              minTerm: row.min_term,
+              maxTerm: row.max_term,
+              monthlyRatePct: Number(row.monthly_rate_pct),
+              upfrontFeePct: Number(row.upfront_fee_pct),
+              interestMethod: row.interest_method === "reducing" ? "reducing" : "flat",
+            }
+          : null;
   if (!pricing) return null;
   return {
     id: row.id,
@@ -58,6 +69,7 @@ export function toOfferProduct(row: ProductRow, partner: PartnerRow): OfferProdu
     pricing,
     rules: parseRules(row.rules),
     isExample: row.is_example || partner.is_example,
+    reportsToCrc: row.reports_to_crc,
   };
 }
 

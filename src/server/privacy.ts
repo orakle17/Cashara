@@ -86,6 +86,7 @@ export async function buildDataExport(client: Client): Promise<DataExport> {
     disputeSteps,
     notifications,
     referrals,
+    waitlist,
   ] = await Promise.all([
     client.from("profiles").select("*").maybeSingle(),
     client
@@ -107,6 +108,7 @@ export async function buildDataExport(client: Client): Promise<DataExport> {
     client.from("dispute_events").select("dispute_id, status, message, created_at"),
     client.from("notifications").select("type, title, body, read_at, created_at"),
     client.from("referrals").select("*"),
+    client.from("credit_builder_waitlist").select("created_at, notified_at"),
   ]);
   const failed = [
     profile,
@@ -123,6 +125,7 @@ export async function buildDataExport(client: Client): Promise<DataExport> {
     disputeSteps,
     notifications,
     referrals,
+    waitlist,
   ].some((r) => r.error);
   if (failed) throw new Error("Couldn't gather the data");
   return buildExport({
@@ -141,5 +144,6 @@ export async function buildDataExport(client: Client): Promise<DataExport> {
     disputeSteps: disputeSteps.data ?? [],
     notifications: notifications.data ?? [],
     referrals: referrals.data ?? [],
+    waitlist: waitlist.data ?? [],
   });
 }

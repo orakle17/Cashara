@@ -26,6 +26,7 @@ export interface ExportInput {
   disputeSteps: Row[];
   notifications: Row[];
   referrals: Row[];
+  waitlist?: Row[];
 }
 
 function clean(rows: Row[]): Row[] {
@@ -46,7 +47,8 @@ export const EXPORT_SECTIONS = [
   ["disputes", "Disputes"],
   ["dispute_steps", "Dispute steps"],
   ["notifications", "Notifications"],
-  ["referrals", "Offers you chose"],
+  ["referrals", "Lenders you went to"],
+  ["credit_builder_waitlist", "Credit builder waiting list"],
 ] as const;
 
 export type ExportSection = (typeof EXPORT_SECTIONS)[number][0];
@@ -79,6 +81,7 @@ export function buildExport(input: ExportInput): DataExport {
       dispute_steps: clean(input.disputeSteps),
       notifications: clean(input.notifications),
       referrals: clean(input.referrals),
+      credit_builder_waitlist: clean(input.waitlist ?? []),
     },
   };
 }

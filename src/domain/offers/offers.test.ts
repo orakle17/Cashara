@@ -465,3 +465,34 @@ describe("interest on what's still owed", () => {
     expect(c).toMatchObject({ monthly: 100000, total: 1200000, costOfCredit: 0 });
   });
 });
+
+describe("credit builder products in admin", () => {
+  it("must report to CRC, sit in their own category, and add up", async () => {
+    const { readProductForm } = await import("./admin-forms");
+    const form = {
+      name: "Credit builder",
+      partner_id: "p",
+      category: "credit_builder",
+      pricing: "builder",
+      amount: "60,000",
+      monthly: "5,500",
+      term_months: "12",
+      fee_amount: "0",
+      reports_to_crc: "on",
+    };
+    const ok = readProductForm(form);
+    expect(ok.ok && ok.row).toMatchObject({
+      pricing: "builder",
+      amount: 60000,
+      monthly: 5500,
+      term_months: 12,
+      reports_to_crc: true,
+    });
+    const noCrc = readProductForm({ ...form, reports_to_crc: "" });
+    expect(!noCrc.ok && noCrc.errors.reports_to_crc).toMatch(/must report every payment to CRC/);
+    const wrongCategory = readProductForm({ ...form, category: "loans_rent" });
+    expect(!wrongCategory.ok && wrongCategory.errors.pricing).toBeDefined();
+    const short = readProductForm({ ...form, monthly: "1,000" });
+    expect(!short.ok && short.errors.monthly).toMatch(/less than the amount held/);
+  });
+});

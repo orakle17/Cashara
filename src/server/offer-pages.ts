@@ -32,7 +32,9 @@ export async function productFor(
       ? amount
       : product.pricing.kind === "loan"
         ? product.pricing.minAmount
-        : product.pricing.price;
+        : product.pricing.kind === "builder"
+          ? product.pricing.locked
+          : product.pricing.price;
   const priced = costFor(product, wanted, term && Number.isInteger(term) ? term : null);
   if (!priced) return null;
   return {
