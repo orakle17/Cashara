@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { disputeConsentText } from "@/content/legal";
+import { disputeConsentText, disputeConsentVersion } from "@/content/legal";
 import { disputeLetter, type LetterInput } from "./letter";
 import { isReasonFor, noteProblem, REASONS, reasonLabel } from "./reasons";
 import { recordForLetter, recordTitle, type DisputedRecord } from "./record";
@@ -168,6 +168,16 @@ describe("dispute letter", () => {
   it("leaves out the note line when there is no note", () => {
     expect(disputeLetter({ ...input, note: null })).not.toContain("In their words");
   });
+  it("names the shared report for people who didn't give an identity number", () => {
+    const letter = disputeLetter({
+      ...input,
+      idType: null,
+      idLast4: null,
+      sharedReportDate: "1 December 2026",
+    });
+    expect(letter).toContain("self-enquiry report CRC gave them, dated 1 December 2026");
+    expect(letter).not.toContain("ends in");
+  });
   it("is never produced with something missing", () => {
     expect(disputeLetter({ ...input, fullName: null })).toBeNull();
     expect(disputeLetter({ ...input, fullName: "  " })).toBeNull();
@@ -186,5 +196,11 @@ describe("dispute consent wording", () => {
     expect(disputeConsentText("nin")).toMatch(/last 4 digits of my NIN/);
     expect(disputeConsentText("bvn")).toMatch(/BVN/);
     expect(() => disputeConsentText("nin", "nope")).toThrow();
+  });
+  it("has wording for people who shared their own report, without an identity number", () => {
+    const text = disputeConsentText("bvn", disputeConsentVersion(false));
+    expect(text).toMatch(/date of the CRC report I shared/);
+    expect(text).not.toMatch(/BVN|NIN/);
+    expect(disputeConsentVersion(true)).toBe("dispute-v0-draft");
   });
 });

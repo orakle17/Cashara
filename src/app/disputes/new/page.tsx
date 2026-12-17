@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
-import { DRAFT_LABEL, disputeConsentText } from "@/content/legal";
+import { DRAFT_LABEL, disputeConsentText, disputeConsentVersion } from "@/content/legal";
 import { REASONS, type RecordKind } from "@/domain/disputes/reasons";
 import { recordTitle } from "@/domain/disputes/record";
 import { identityNumberInfo } from "@/lib/identity-number";
 import { getConfig } from "@/server/adapters";
-import { loadIdType, loadRecord } from "@/server/disputes";
+import { hasIdentityNumber, loadIdType, loadRecord } from "@/server/disputes";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
 import { raiseDispute } from "../actions";
@@ -26,9 +26,10 @@ export default async function NewDisputePage({ searchParams }: Props) {
   const kind: RecordKind = search ? "search" : "account";
   const id = search ?? account ?? "";
   const supabase = await createUserClient();
-  const [record, idType] = await Promise.all([
+  const [record, idType, byNumber] = await Promise.all([
     loadRecord(supabase, kind, id),
     loadIdType(supabase),
+    hasIdentityNumber(supabase),
   ]);
   if (!record) notFound();
   const { title, sub } = recordTitle(record);
@@ -61,7 +62,7 @@ export default async function NewDisputePage({ searchParams }: Props) {
         action={raiseDispute.bind(null, kind, record.id)}
         reasons={REASONS[kind]}
         idName={identityNumberInfo(idType).short}
-        consentText={disputeConsentText(idType)}
+        consentText={disputeConsentText(idType, disputeConsentVersion(byNumber))}
         draftLabel={DRAFT_LABEL}
         testBuild={getConfig().providers.bureau === "mock"}
       />

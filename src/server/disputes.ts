@@ -192,6 +192,15 @@ export async function markDisputeUpdatesRead(client: Client): Promise<void> {
     .is("read_at", null);
 }
 
+/** Whether the person gave an identity number (pilot users shared a report instead). */
+export async function hasIdentityNumber(client: Client): Promise<boolean> {
+  const { count } = await client
+    .from("identity_checks")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "verified");
+  return (count ?? 0) > 0;
+}
+
 /** Which identity number the person signed up with (the setting, if none is stored). */
 export async function loadIdType(client: Client): Promise<IdentityNumberType> {
   const { data } = await client

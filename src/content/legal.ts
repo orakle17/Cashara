@@ -41,6 +41,16 @@ export const DISPUTE_CONSENTS: Record<string, DisputeWording> = {
 
 export const CURRENT_DISPUTE_CONSENT = "dispute-v0-draft";
 
+/** For people in the pilot, who shared their own CRC report instead of an identity number. */
+export const SHARED_REPORT_DISPUTE_CONSENT = "dispute-shared-v0-draft";
+DISPUTE_CONSENTS[SHARED_REPORT_DISPUTE_CONSENT] = () =>
+  `I ask ${COMPANY_NAME}, which runs Cashara, to send this dispute to CRC Credit Bureau for me. Cashara will share the record, the reason I picked, my note, my name and the date of the CRC report I shared with CRC, so CRC can check the record with the lender. I can withdraw the dispute until it is sent.`;
+
+/** Which dispute wording applies: by identity number, or by the report they shared. */
+export function disputeConsentVersion(hasIdentityNumber: boolean): string {
+  return hasIdentityNumber ? CURRENT_DISPUTE_CONSENT : SHARED_REPORT_DISPUTE_CONSENT;
+}
+
 export function disputeConsentText(
   idType: IdentityNumberType,
   version = CURRENT_DISPUTE_CONSENT,
@@ -48,6 +58,19 @@ export function disputeConsentText(
   const wording = DISPUTE_CONSENTS[version];
   if (!wording) throw new Error(`Unknown consent version ${version}`);
   return wording({ idType });
+}
+
+/** Shown before someone uploads the self-enquiry report they got from CRC (the pilot). */
+export const PILOT_SHARE_CONSENTS: Record<string, string> = {
+  "pilot-share-v0-draft": `I share with ${COMPANY_NAME}, which runs Cashara, the credit report I got from CRC Credit Bureau. Cashara may read it, type its details into the app, and keep a locked copy, to show me my credit health and tips. Cashara's team will see the report. I can withdraw this at any time in Settings: Cashara will then delete the copy and won't use it any more.`,
+};
+
+export const CURRENT_PILOT_SHARE_CONSENT = "pilot-share-v0-draft";
+
+export function pilotShareConsentText(version = CURRENT_PILOT_SHARE_CONSENT): string {
+  const wording = PILOT_SHARE_CONSENTS[version];
+  if (!wording) throw new Error(`Unknown consent version ${version}`);
+  return wording;
 }
 
 export const PRIVACY_NOTICE_VERSION = "privacy-v1-draft";
@@ -71,7 +94,7 @@ export function privacyNotice(idType: IdentityNumberType): NoticeSection[] {
       body: [
         "Your phone number, so you can sign in with a code we text you.",
         `Your full name and ${id}, so we can check it's really you and find your report at the credit bureau. We keep only a coded fingerprint and the last 4 digits of your ${id}, never the full number.`,
-        "Your credit report from CRC Credit Bureau, only after you agree, so we can explain it and give you tips.",
+        "Your credit report from CRC Credit Bureau, only after you agree, so we can explain it and give you tips. If you upload a report you got from CRC yourself, we keep a locked copy of the file.",
         "Which consents you gave, with the exact wording and time, so we can prove what you agreed to.",
       ],
     },

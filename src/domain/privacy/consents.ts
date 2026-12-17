@@ -4,7 +4,7 @@
 import { formatDate } from "@/lib/format";
 
 export type ConsentType =
-  "credit_report_pull" | "partner_referral" | "marketing" | "dispute_to_crc";
+  "credit_report_pull" | "partner_referral" | "marketing" | "dispute_to_crc" | "pilot_report_share";
 
 export interface ConsentRow {
   id: string;
@@ -38,6 +38,7 @@ const TITLES: Record<ConsentType, string> = {
   dispute_to_crc: "Sending a dispute to CRC",
   partner_referral: "Sharing with a partner",
   marketing: "Messages about Cashara",
+  pilot_report_share: "Sharing the report you got from CRC",
 };
 
 const DISPUTE_NOT_SENT = ["submitted", "preparing_letter"];
@@ -63,6 +64,16 @@ export function consentView(c: ConsentRow): ConsentView {
         canWithdraw: current,
         withdrawExplain:
           "Cashara will stop asking CRC for your report. We'll keep showing your last report, marked as no longer updated. To remove it, delete your account. You can turn this back on at any time.",
+        cannotWithdraw: null,
+      };
+    case "pilot_report_share":
+      return {
+        ...base,
+        about:
+          "Lets Cashara read the report you uploaded, show it in the app and keep a locked copy.",
+        canWithdraw: current,
+        withdrawExplain:
+          "We'll delete the copy of the file you uploaded and stop using it. If it's already in the app, we'll keep showing it, marked as no longer updated. To remove it, delete your account.",
         cannotWithdraw: null,
       };
     case "dispute_to_crc": {

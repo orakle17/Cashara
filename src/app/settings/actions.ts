@@ -4,15 +4,18 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { normalisePhone } from "@/lib/format";
+import { removeAllPilotFiles, removeFilesForConsent } from "@/server/pilot";
 import { requireUser } from "@/server/session";
 import { createAdminClient } from "@/server/supabase/admin";
 import { createUserClient } from "@/server/supabase/server";
 
 /** Withdraws one of the person's consents (public.withdraw_consent applies the rules). */
 export async function withdrawConsent(consentId: string): Promise<void> {
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createUserClient();
   const { error } = await supabase.rpc("withdraw_consent", { p_consent_id: consentId });
+  // A report the person shared: delete the files they uploaded under this consent.
+  if (!error) await removeFilesForConsent(user.id, consentId).catch(() => undefined);
   revalidatePath("/settings/consents");
   revalidatePath("/report");
   revalidatePath("/home");
@@ -74,6 +77,14 @@ export async function confirmDeletion(_prev: DeleteState, form: FormData): Promi
   }
 
   const admin = createAdminClient();
+  try {
+    await removeAllPilotFiles(userId);
+  } catch {
+    return {
+      error:
+        "We couldn't delete your account just now. Nothing was deleted: try again in a minute.",
+    };
+  }
   const prepared = await admin.rpc("prepare_account_deletion", { p_user_id: userId });
   if (prepared.error) {
     return {

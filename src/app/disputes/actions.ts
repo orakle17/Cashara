@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CURRENT_DISPUTE_CONSENT, disputeConsentText } from "@/content/legal";
+import { disputeConsentText, disputeConsentVersion } from "@/content/legal";
 import { isReasonFor, noteProblem, type RecordKind } from "@/domain/disputes/reasons";
 import { identityNumberInfo } from "@/lib/identity-number";
-import { loadIdType, loadRecord } from "@/server/disputes";
+import { hasIdentityNumber, loadIdType, loadRecord } from "@/server/disputes";
 import { consentContext } from "@/server/request-info";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
@@ -48,13 +48,14 @@ export async function raiseDispute(
     };
   }
   const { ip, device } = await consentContext();
+  const version = disputeConsentVersion(await hasIdentityNumber(supabase));
   const { data: disputeId, error } = await supabase.rpc("raise_dispute", {
     p_report_account_id: kind === "account" ? record.id : null,
     p_report_enquiry_id: kind === "search" ? record.id : null,
     p_reason: reason,
     p_note: note || null,
-    p_wording_version: CURRENT_DISPUTE_CONSENT,
-    p_wording_text: disputeConsentText(idType),
+    p_wording_version: version,
+    p_wording_text: disputeConsentText(idType, version),
     p_ip: ip,
     p_device: device,
   });

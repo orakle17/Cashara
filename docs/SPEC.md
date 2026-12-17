@@ -42,15 +42,15 @@ Every feature must follow these. If a request conflicts with one, stop and flag 
 
 Recommended for a small team building with Claude Code. Claude Code may propose changes, but should explain the trade-off first.
 
-| Part | Choice | Why |
-| --- | --- | --- |
-| App | Next.js with TypeScript, built as a mobile-first web app that can be installed on the home screen (a progressive web app) | One codebase, no app-store approval needed for launch, works on any Android phone |
-| Styling | Tailwind CSS, using the colours and fonts in the design canvas | Fast to match the designs |
-| Database, sign-in, file storage | Supabase (Postgres) | Sign-in, database and access rules in one place; already connected to Claude in this workspace |
-| Hosting | Vercel | Simple deploys from GitHub |
-| AI (later, optional) | Claude API | Not needed at launch; could later reword tips or answer questions |
-| Background jobs | Supabase scheduled functions | Monthly report refreshes, tip updates and reminders |
-| Error tracking | Sentry (free tier) | See crashes from real phones |
+| Part                            | Choice                                                                                                                    | Why                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| App                             | Next.js with TypeScript, built as a mobile-first web app that can be installed on the home screen (a progressive web app) | One codebase, no app-store approval needed for launch, works on any Android phone              |
+| Styling                         | Tailwind CSS, using the colours and fonts in the design canvas                                                            | Fast to match the designs                                                                      |
+| Database, sign-in, file storage | Supabase (Postgres)                                                                                                       | Sign-in, database and access rules in one place; already connected to Claude in this workspace |
+| Hosting                         | Vercel                                                                                                                    | Simple deploys from GitHub                                                                     |
+| AI (later, optional)            | Claude API                                                                                                                | Not needed at launch; could later reword tips or answer questions                              |
+| Background jobs                 | Supabase scheduled functions                                                                                              | Monthly report refreshes, tip updates and reminders                                            |
+| Error tracking                  | Sentry (free tier)                                                                                                        | See crashes from real phones                                                                   |
 
 **Later:** a native Android app (with Expo or React Native) once the web app is proven. Most Nigerian smartphone users are on Android, so iPhone can wait.
 
@@ -66,20 +66,20 @@ The look is bright, friendly and light: a warm off-white page, white rounded car
 
 **Colours**
 
-| Use | Colour |
-| --- | --- |
-| Page background | #F3F2EE |
-| Cards and tab bar | #FFFFFF |
-| Main text and secondary buttons | Ink #0E0F13 |
-| Secondary text | #5D606B (or #4A4D57 on tinted backgrounds) |
-| Dividers / empty progress | #EEEDE8 / #E4E3DE |
-| Primary buttons, progress, current tab | Green #16D17A with ink text |
-| Green text and links | #0A7A45 (on white), #08572F (on mint) |
-| Highlight labels ("Biggest impact", "Example"), numbered steps on Build | Violet #5B3DF5 with white text; violet text #4630D0 |
-| Screen header colours | Tips: mint #C9F5DE · Build credit: lilac #E2DBFF · Offers: peach #FFDCC7 · Sign-up: violet #5B3DF5 with white text |
-| Other tints for tiles and avatars | Sky #CFE6FF · Lemon #FFF0B3 · Light mint #DDF8EA · Light violet #ECE9FF |
-| Status dots (always with a text label) | Needs action #D9480F · Nearly there #E8A100 · Looking good #16A862 |
-| Late payment / warning cards | Orange #E8590C; warning cards on peach #FFDCC7 with text #5A2A10 |
+| Use                                                                     | Colour                                                                                                             |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Page background                                                         | #F3F2EE                                                                                                            |
+| Cards and tab bar                                                       | #FFFFFF                                                                                                            |
+| Main text and secondary buttons                                         | Ink #0E0F13                                                                                                        |
+| Secondary text                                                          | #5D606B (or #4A4D57 on tinted backgrounds)                                                                         |
+| Dividers / empty progress                                               | #EEEDE8 / #E4E3DE                                                                                                  |
+| Primary buttons, progress, current tab                                  | Green #16D17A with ink text                                                                                        |
+| Green text and links                                                    | #0A7A45 (on white), #08572F (on mint)                                                                              |
+| Highlight labels ("Biggest impact", "Example"), numbered steps on Build | Violet #5B3DF5 with white text; violet text #4630D0                                                                |
+| Screen header colours                                                   | Tips: mint #C9F5DE · Build credit: lilac #E2DBFF · Offers: peach #FFDCC7 · Sign-up: violet #5B3DF5 with white text |
+| Other tints for tiles and avatars                                       | Sky #CFE6FF · Lemon #FFF0B3 · Light mint #DDF8EA · Light violet #ECE9FF                                            |
+| Status dots (always with a text label)                                  | Needs action #D9480F · Nearly there #E8A100 · Looking good #16A862                                                 |
+| Late payment / warning cards                                            | Orange #E8590C; warning cards on peach #FFDCC7 with text #5A2A10                                                   |
 
 Colour is never the only signal: every status also has words. All text meets 4.5:1 contrast.
 
@@ -102,22 +102,22 @@ Colour is never the only signal: every status also has words. All text meets 4.5
 
 **User screens**
 
-| Screen | Purpose | Version |
-| --- | --- | --- |
-| Welcome and phone sign-in | Phone number and one-time code by SMS | 1 |
-| Identity and consent | Identity number entry (BVN or NIN, whichever is set), why it's safe, consent to pull the CRC report | 1 |
-| Home | Score on CRC's 300–850 scale, change since last month, next step, what's helping or hurting | 1 |
-| Report explained | Tabs for Accounts, Searches and Disputes; each account and search opens to explain it in plain words; month-by-month payment strip; "This isn't mine" | 1 |
-| Dispute | Say what's wrong, add a note, track the dispute's status | 1 |
-| Tips | Score-stage road (tappable stages), your next steps ranked by impact, the factors shaping your score (each opens to explain it), personalised tips with states: done, in progress, to do | 1 |
-| Goal picker | Choose a goal: loan or rent, phone, solar, car, home, business | 1 |
-| Settings and privacy | Profile, consents given, withdraw consent, download or delete my data | 1 |
-| Build credit | Partner credit-builder product, "Tell me when it's ready" until live | 2 |
-| Your offers (Ready for credit) | Readiness bar (key tips done, with an explanation), your goal's example offers with lowest total cost, category tiles, ways to get more offers, latest partner offers marked "Example"; offers locked until the key tips are done | 2 |
-| Offers by category | Matched offers with full costs, fit label, "Not yet" reasons | 2 |
-| Notifications | Report changes, reminders, new tips | 2 |
-| Money guides | Short guides and two calculators: total cost of a loan, and a monthly budget | 1 |
-| Premium | Optional paid tier: more frequent report refreshes and detailed alerts, paid in app | 2 |
+| Screen                         | Purpose                                                                                                                                                                                                                           | Version |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Welcome and phone sign-in      | Phone number and one-time code by SMS                                                                                                                                                                                             | 1       |
+| Identity and consent           | Identity number entry (BVN or NIN, whichever is set), why it's safe, consent to pull the CRC report                                                                                                                               | 1       |
+| Home                           | Score on CRC's 300–850 scale, change since last month, next step, what's helping or hurting                                                                                                                                       | 1       |
+| Report explained               | Tabs for Accounts, Searches and Disputes; each account and search opens to explain it in plain words; month-by-month payment strip; "This isn't mine"                                                                             | 1       |
+| Dispute                        | Say what's wrong, add a note, track the dispute's status                                                                                                                                                                          | 1       |
+| Tips                           | Score-stage road (tappable stages), your next steps ranked by impact, the factors shaping your score (each opens to explain it), personalised tips with states: done, in progress, to do                                          | 1       |
+| Goal picker                    | Choose a goal: loan or rent, phone, solar, car, home, business                                                                                                                                                                    | 1       |
+| Settings and privacy           | Profile, consents given, withdraw consent, download or delete my data                                                                                                                                                             | 1       |
+| Build credit                   | Partner credit-builder product, "Tell me when it's ready" until live                                                                                                                                                              | 2       |
+| Your offers (Ready for credit) | Readiness bar (key tips done, with an explanation), your goal's example offers with lowest total cost, category tiles, ways to get more offers, latest partner offers marked "Example"; offers locked until the key tips are done | 2       |
+| Offers by category             | Matched offers with full costs, fit label, "Not yet" reasons                                                                                                                                                                      | 2       |
+| Notifications                  | Report changes, reminders, new tips                                                                                                                                                                                               | 2       |
+| Money guides                   | Short guides and two calculators: total cost of a loan, and a monthly budget                                                                                                                                                      | 1       |
+| Premium                        | Optional paid tier: more frequent report refreshes and detailed alerts, paid in app                                                                                                                                               | 2       |
 
 **Main flow:** sign in → identity and consent → report pulled → tips generated automatically → home shows score and next tip → user works through the tips → offers unlock.
 
@@ -133,43 +133,43 @@ Colour is never the only signal: every status also has words. All text meets 4.5
 
 Starting tables. Every table has `id`, `created_at` and `updated_at`. Every user-owned table has `user_id` and a Supabase row-level security rule so users only ever see their own rows.
 
-| Table | Key fields | Notes |
-| --- | --- | --- |
-| profiles | full\_name, phone, email, state, employment\_type, pay\_frequency | From sign-up; employment and pay are optional |
-| identity\_checks | provider, status, id\_type (bvn or nin), id\_hash, id\_last4, name\_match, checked\_at | Store a keyed hash and last 4 digits only, never the full number |
-| consents | type, wording\_version, wording\_text, granted\_at, withdrawn\_at, ip, device | One row per consent; never edited, only withdrawn |
-| credit\_reports | bureau, pulled\_at, score, score\_band, raw\_report (encrypted), consent\_id | Raw report encrypted at rest; linked to the consent that allowed it |
-| report\_accounts | report\_id, account\_type, lender\_name, status, balance, original\_amount, payments\_on\_time, payments\_late, last\_late\_date | Parsed from each report |
-| report\_enquiries | report\_id, lender\_name, enquiry\_date, purpose | Lender searches |
-| score\_history | score, recorded\_at | One row per pull, for the trend |
-| goals | category, description, target\_date, active | Loans, phones, solar, cars, homes, business |
-| tip\_sets | report\_id, goal\_id, rules\_version, generated\_at | One active set per user, regenerated after each report refresh |
-| tips | tip\_set\_id, template\_id, order, title, detail, state (to\_do, in\_progress, done), progress\_current, progress\_target, due\_date | Matches the Tips screen; add a tip\_templates table for the template library |
-| disputes | report\_account\_id, reason, user\_note, status, bureau\_reference, resolved\_at | Prepared by the team, sent to the bureau |
-| partners | name, type, licence\_number, regulator, status | Lenders, stores, solar providers, MFBs |
-| products | partner\_id, category, name, deposit, monthly, term\_months, total\_cost, rules (JSON), active | Shown as offers |
-| referrals | user\_id, product\_id, consent\_id, status, partner\_reference, fee\_amount | Every hand-off to a partner needs its own consent |
-| notifications | type, title, body, read\_at | Shown in the app; later SMS or WhatsApp |
-| audit\_log | actor, action, target\_table, target\_id, at | Every admin view or change of personal data |
+| Table             | Key fields                                                                                                                           | Notes                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| profiles          | full\_name, phone, email, state, employment\_type, pay\_frequency                                                                    | From sign-up; employment and pay are optional                                |
+| identity\_checks  | provider, status, id\_type (bvn or nin), id\_hash, id\_last4, name\_match, checked\_at                                               | Store a keyed hash and last 4 digits only, never the full number             |
+| consents          | type, wording\_version, wording\_text, granted\_at, withdrawn\_at, ip, device                                                        | One row per consent; never edited, only withdrawn                            |
+| credit\_reports   | bureau, pulled\_at, score, score\_band, raw\_report (encrypted), consent\_id                                                         | Raw report encrypted at rest; linked to the consent that allowed it          |
+| report\_accounts  | report\_id, account\_type, lender\_name, status, balance, original\_amount, payments\_on\_time, payments\_late, last\_late\_date     | Parsed from each report                                                      |
+| report\_enquiries | report\_id, lender\_name, enquiry\_date, purpose                                                                                     | Lender searches                                                              |
+| score\_history    | score, recorded\_at                                                                                                                  | One row per pull, for the trend                                              |
+| goals             | category, description, target\_date, active                                                                                          | Loans, phones, solar, cars, homes, business                                  |
+| tip\_sets         | report\_id, goal\_id, rules\_version, generated\_at                                                                                  | One active set per user, regenerated after each report refresh               |
+| tips              | tip\_set\_id, template\_id, order, title, detail, state (to\_do, in\_progress, done), progress\_current, progress\_target, due\_date | Matches the Tips screen; add a tip\_templates table for the template library |
+| disputes          | report\_account\_id, reason, user\_note, status, bureau\_reference, resolved\_at                                                     | Prepared by the team, sent to the bureau                                     |
+| partners          | name, type, licence\_number, regulator, status                                                                                       | Lenders, stores, solar providers, MFBs                                       |
+| products          | partner\_id, category, name, deposit, monthly, term\_months, total\_cost, rules (JSON), active                                       | Shown as offers                                                              |
+| referrals         | user\_id, product\_id, consent\_id, status, partner\_reference, fee\_amount                                                          | Every hand-off to a partner needs its own consent                            |
+| notifications     | type, title, body, read\_at                                                                                                          | Shown in the app; later SMS or WhatsApp                                      |
+| audit\_log        | actor, action, target\_table, target\_id, at                                                                                         | Every admin view or change of personal data                                  |
 
 ## Integrations
 
 Each outside service sits behind its own adapter with a common interface, plus a **mock** that returns realistic sample data. The app uses the mock until the real contract is signed, then swaps it with one setting. No screen may call a provider directly.
 
-| Adapter | Does | Likely providers (not yet chosen) | Status |
-| --- | --- | --- | --- |
-| SMS sign-in codes | Sends one-time codes | A provider with reliable Nigerian delivery, such as Termii or Twilio | Choose before launch |
-| Identity check | Verifies the identity number (BVN or NIN, a setting) and matches name and phone | Dojah, Prembly or Smile ID; for NIN, a NIMC-licensed verification provider | Choose before launch; see **Identity number** |
-| Credit bureau | Pulls the report and score with consent, returns structured data | CRC first; FirstCentral and CreditRegistry later | Waiting on the CRC meeting |
-| AI wording | Optional, after launch: rewords tips or answers questions | Claude API | Later |
-| Partner offers | Sends a consented referral, receives status updates | One adapter per partner, or a shared format | Version 2 |
-| Messaging | In-app first; SMS or WhatsApp reminders later | WhatsApp Business API provider | Version 2 |
-| Payments | Takes premium subscription payments | A licensed Nigerian payment provider, such as Paystack or Flutterwave | Mock now |
-| Lender pre-approval | Asks a partner whether a user is likely to be approved | Each lender's own check, where offered | Mock now |
+| Adapter             | Does                                                                            | Likely providers (not yet chosen)                                          | Status                                        |
+| ------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
+| SMS sign-in codes   | Sends one-time codes                                                            | A provider with reliable Nigerian delivery, such as Termii or Twilio       | Choose before launch                          |
+| Identity check      | Verifies the identity number (BVN or NIN, a setting) and matches name and phone | Dojah, Prembly or Smile ID; for NIN, a NIMC-licensed verification provider | Choose before launch; see **Identity number** |
+| Credit bureau       | Pulls the report and score with consent, returns structured data                | CRC first; FirstCentral and CreditRegistry later                           | Waiting on the CRC meeting                    |
+| AI wording          | Optional, after launch: rewords tips or answers questions                       | Claude API                                                                 | Later                                         |
+| Partner offers      | Sends a consented referral, receives status updates                             | One adapter per partner, or a shared format                                | Version 2                                     |
+| Messaging           | In-app first; SMS or WhatsApp reminders later                                   | WhatsApp Business API provider                                             | Version 2                                     |
+| Payments            | Takes premium subscription payments                                             | A licensed Nigerian payment provider, such as Paystack or Flutterwave      | Mock now                                      |
+| Lender pre-approval | Asks a partner whether a user is likely to be approved                          | Each lender's own check, where offered                                     | Mock now                                      |
 
 **Bureau mock:** build three sample users. One with a thin file (one account), one with a mixed record (like Amaka in the designs: one late payment, one account that isn't hers), and one with no file at all. The no-file case matters most, because it's Cashara's main user.
 
-**Pilot import:** until the CRC agreement is live, the team needs a way to upload a report a user shared themselves (a PDF from CRC's self-enquiry) and enter its details by hand into the same tables.
+**Pilot import:** until the CRC agreement is live, a person can upload the report they got from CRC themselves (the PDF or photos of a self-enquiry), with a consent to share it. The team types its details in, a second team member checks it against the file and publishes it into the same tables a CRC pull uses (marked as a pilot import). The file is encrypted and kept until the person withdraws that consent or deletes their account. Which ways to get a report sign-up offers is a setting (`CASHARA_REPORT_ROUTES`: `bureau`, `upload`, or both). **Once the CRC agreement is live it is set to `bureau`: Cashara pulls the report with the details people enter, and nobody needs to upload their own report.**
 
 ## Tips engine
 
@@ -188,14 +188,14 @@ Cashara gives each user **personalised tips to improve their score**, generated 
 
 **2. Tip templates.** Each finding type has a pre-written tip, with blanks filled from the numbers. The team writes and approves the templates once (and the lawyer sees them), not each user's tips.
 
-| Finding | Example tip |
-| --- | --- |
+| Finding                            | Example tip                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Late payment in the last 12 months | Pay \[lender\] on time for the next \[3\] months. Recent late payments affect your score the most. |
-| Record that doesn't match you | Check the \[account type\] with \[lender\]. If it isn't yours, raise a dispute. |
-| No credit history | Start a record with a small credit builder or a phone payment plan. |
-| Many lender searches | Avoid applying to several lenders at once. You've had \[5\] searches in 6 months. |
-| Account in default | Contact \[lender\] to agree a way to repay. Settled accounts look better than unpaid ones. |
-| Goal needs a longer record | You need \[12\] months of on-time payments for \[car finance\]. You have \[8\]. |
+| Record that doesn't match you      | Check the \[account type\] with \[lender\]. If it isn't yours, raise a dispute.                    |
+| No credit history                  | Start a record with a small credit builder or a phone payment plan.                                |
+| Many lender searches               | Avoid applying to several lenders at once. You've had \[5\] searches in 6 months.                  |
+| Account in default                 | Contact \[lender\] to agree a way to repay. Settled accounts look better than unpaid ones.         |
+| Goal needs a longer record         | You need \[12\] months of on-time payments for \[car finance\]. You have \[8\].                    |
 
 Tips are ordered by impact. Each has a state (to do, in progress, done) and, where it can, updates itself after each report refresh, for example counting on-time months.
 
@@ -218,11 +218,11 @@ Tips are ordered by impact. Each has a state (to do, in progress, done) and, whe
 
 **Fit labels.** Compare the user's findings with each product's rules:
 
-| Label | Meaning |
-| --- | --- |
-| Likely approval | Meets every rule with room to spare |
-| Good chance | Meets every rule, but close on one or more |
-| Not yet | Fails a rule. Show which one, in plain words, and how far away they are ("You have 8 of 12 months") |
+| Label           | Meaning                                                                                             |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| Likely approval | Meets every rule with room to spare                                                                 |
+| Good chance     | Meets every rule, but close on one or more                                                          |
+| Not yet         | Fails a rule. Show which one, in plain words, and how far away they are ("You have 8 of 12 months") |
 
 The label is Cashara's estimate, never a decision. Show "The lender makes the final decision" on every offer's detail screen. In phase 4, replace the estimate with the lender's own check where partners offer one.
 
@@ -281,22 +281,22 @@ The lawyer's advice overrides anything here. Build so these can be changed easil
 
 Each milestone ends with something the founders can click through and check on a phone.
 
-| # | Milestone | Done when |
-| --- | --- | --- |
-| 1 | **Foundations** | Project set up, deployed to a test address, design colours and fonts in place, the three sample users load from the mocks |
-| 2 | **Sign-in and consent** | A user signs in with a phone code (mock), enters their identity number, BVN or NIN as set (mock check), sees and accepts consent; the consent is recorded with its wording |
-| 3 | **Report and home** | The bureau mock returns a report; Home and Report screens match the designs for all three sample users, including the no-file user |
-| 4 | **Tips engine** | Rules produce findings; templates turn them into tips; tests pass for every finding type; the Tips screen matches the designs for all three sample users |
-| 5 | **Disputes** | A user flags a record; the team sees it in admin, updates its status, and the user sees the change |
-| 6 | **Settings and privacy** | Users can view consents, withdraw one, download their data and delete their account |
-| 7 | **Pilot import** | The team can upload a self-enquiry report and enter it so pilot users appear in the app |
-| 8 | **Launch readiness** | Every item under **Must be confirmed before launch** is answered and applied (including which identity number to use); real SMS, identity and bureau adapters switched on; security checklist passed; lawyer's points applied |
-| 9 | **Offers (version 2)** | Partners and products editable in admin; category screens show fit labels and full costs; referrals need consent and are tracked |
-| 10 | **Credit builder (version 2)** | The partner product is shown, and sign-up hands off to the partner with consent |
-| 11 | Pre-approval and alerts | The pre-approval mock returns a result that replaces the fit label; report changes and reminders appear as notifications |
-| 12 | Money guides and calculators | Guides can be edited in admin; the loan cost and budget calculators give correct totals in tests |
-| 13 | Premium and payments | A user can subscribe through the payment mock, premium features switch on, and they can cancel |
-| 14 | Feature switches | Every partner-dependent feature can be turned on or off in admin without new code |
+| #   | Milestone                      | Done when                                                                                                                                                                                                                                                                                         |
+| --- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Foundations**                | Project set up, deployed to a test address, design colours and fonts in place, the three sample users load from the mocks                                                                                                                                                                         |
+| 2   | **Sign-in and consent**        | A user signs in with a phone code (mock), enters their identity number, BVN or NIN as set (mock check), sees and accepts consent; the consent is recorded with its wording                                                                                                                        |
+| 3   | **Report and home**            | The bureau mock returns a report; Home and Report screens match the designs for all three sample users, including the no-file user                                                                                                                                                                |
+| 4   | **Tips engine**                | Rules produce findings; templates turn them into tips; tests pass for every finding type; the Tips screen matches the designs for all three sample users                                                                                                                                          |
+| 5   | **Disputes**                   | A user flags a record; the team sees it in admin, updates its status, and the user sees the change                                                                                                                                                                                                |
+| 6   | **Settings and privacy**       | Users can view consents, withdraw one, download their data and delete their account                                                                                                                                                                                                               |
+| 7   | **Pilot import**               | The team can upload a self-enquiry report and enter it so pilot users appear in the app                                                                                                                                                                                                           |
+| 8   | **Launch readiness**           | Every item under **Must be confirmed before launch** is answered and applied (including which identity number to use); real SMS, identity and bureau adapters switched on; `CASHARA_REPORT_ROUTES` set to `bureau` so the upload route is off; security checklist passed; lawyer's points applied |
+| 9   | **Offers (version 2)**         | Partners and products editable in admin; category screens show fit labels and full costs; referrals need consent and are tracked                                                                                                                                                                  |
+| 10  | **Credit builder (version 2)** | The partner product is shown, and sign-up hands off to the partner with consent                                                                                                                                                                                                                   |
+| 11  | Pre-approval and alerts        | The pre-approval mock returns a result that replaces the fit label; report changes and reminders appear as notifications                                                                                                                                                                          |
+| 12  | Money guides and calculators   | Guides can be edited in admin; the loan cost and budget calculators give correct totals in tests                                                                                                                                                                                                  |
+| 13  | Premium and payments           | A user can subscribe through the payment mock, premium features switch on, and they can cancel                                                                                                                                                                                                    |
+| 14  | Feature switches               | Every partner-dependent feature can be turned on or off in admin without new code                                                                                                                                                                                                                 |
 
 Every milestone can be built now using mocks. Only switching a partner feature on for real users waits on that partner's signed contract and the lawyer's sign-off.
 

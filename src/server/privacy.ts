@@ -64,7 +64,7 @@ export async function hasCurrentReportConsent(client: Client): Promise<boolean> 
   const { count } = await client
     .from("consents")
     .select("id", { count: "exact", head: true })
-    .eq("type", "credit_report_pull")
+    .in("type", ["credit_report_pull", "pilot_report_share"])
     .is("withdrawn_at", null);
   return (count ?? 0) > 0;
 }

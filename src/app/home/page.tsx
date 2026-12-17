@@ -10,6 +10,7 @@ import { TabBar, type TabId } from "@/components/TabBar";
 import { getConfig } from "@/server/adapters";
 import { StoppedUpdating } from "@/components/StoppedUpdating";
 import { unreadDisputeUpdates } from "@/server/disputes";
+import { isInProgress, loadLatestUpload } from "@/server/pilot";
 import { hasCurrentReportConsent } from "@/server/privacy";
 import { loadLatestReport } from "@/server/reports";
 import { requireUser } from "@/server/session";
@@ -26,11 +27,12 @@ export const metadata: Metadata = { title: "Home" };
 export default async function HomePage() {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const [stored, profile, disputeUpdates, reportConsent] = await Promise.all([
+  const [stored, profile, disputeUpdates, reportConsent, upload] = await Promise.all([
     loadLatestReport(supabase, user.id),
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
     unreadDisputeUpdates(supabase),
     hasCurrentReportConsent(supabase),
+    loadLatestUpload(supabase),
   ]);
   if (!stored) redirect("/welcome/identity");
   if (!(await tipsAreCurrent(supabase, user.id))) {
@@ -80,6 +82,25 @@ export default async function HomePage() {
         </header>
 
         {!reportConsent && <StoppedUpdating />}
+
+        {upload && (isInProgress(upload.status) || upload.status === "needs_new_file") && (
+          <Link
+            href={upload.status === "needs_new_file" ? "/welcome/waiting" : "/settings"}
+            prefetch={false}
+            className={`flex min-h-16 flex-col justify-center rounded-[22px] px-4 py-3 ${upload.status === "needs_new_file" ? "bg-peach" : "bg-sky"}`}
+          >
+            <span className="text-[15px] font-extrabold">
+              {upload.status === "needs_new_file"
+                ? "We need a new copy of the report you shared"
+                : "We're reading the newer report you shared"}
+            </span>
+            <span className="text-[13px]">
+              {upload.status === "needs_new_file"
+                ? "Tap to see why"
+                : "Your report here updates once our team has checked it."}
+            </span>
+          </Link>
+        )}
 
         {disputeUpdates > 0 && (
           <Link

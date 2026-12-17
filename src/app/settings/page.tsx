@@ -3,6 +3,7 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { GOALS } from "@/domain/tips/goals";
 import { formatPhone, normalisePhone } from "@/lib/format";
 import { identityNumberInfo } from "@/lib/identity-number";
+import { getConfig } from "@/server/adapters";
 import { loadIdType } from "@/server/disputes";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
@@ -42,10 +43,8 @@ export default async function SettingsPage() {
           {[
             ["Name", profile.data?.full_name ?? "Not added yet"],
             ["Phone", phone ? formatPhone(phone) : "Not added yet"],
-            [
-              id.short,
-              identity.data?.id_last4 ? `Ends in ${identity.data.id_last4}` : "Not checked yet",
-            ],
+            // People in the pilot shared a report instead of giving an identity number.
+            ...(identity.data?.id_last4 ? [[id.short, `Ends in ${identity.data.id_last4}`]] : []),
           ].map(([label, value]) => (
             <div key={label} className="flex flex-col border-b border-divider py-2.5">
               <dt className="text-xs text-muted">{label}</dt>
@@ -78,6 +77,13 @@ export default async function SettingsPage() {
           title="Your data"
           sub="See or download everything we hold about you"
         />
+        {getConfig().reportRoutes.includes("upload") && (
+          <LinkRow
+            href="/welcome/upload"
+            title="Share a newer report from CRC"
+            sub="Upload the latest report CRC gave you"
+          />
+        )}
         <LinkRow href="/privacy" title="Privacy notice" sub="How Cashara uses your data" />
         <LinkRow
           href="/settings/delete"
