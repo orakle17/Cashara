@@ -320,7 +320,7 @@ These sit with the lawyer (legal questions) and the CRC meeting (what CRC accept
 
 **For the founders**
 
-- Which company sits behind Cashara: Tamora Industries Nigeria Ltd or the new company? This goes on the consent screens and privacy notice.
+- ~~Which company sits behind Cashara~~ **Decided: Cardozer Global Ltd (RC 1882957).** It's named on the consent screens, privacy notice and the letter to CRC. The lawyer still approves the final wording. Cashara's live database goes in the Cardozer organisation on Supabase.
 - Whether cashara.ng and the social handles are secured.
 - Team admin accounts on work emails: once the domain exists, create each team member's account on their work email and switch off the test accounts made with personal emails (`staff_members.active = false`). Turn on leaked-password protection in Supabase Auth.
 - A second team account before any pilot report is published: a report a person shares must be typed in by one team member and checked and published by a different one. The full pilot flow (upload → type in → second-person publish) still needs testing on a phone once that account exists.

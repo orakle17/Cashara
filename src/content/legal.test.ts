@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   CURRENT_REPORT_PULL_CONSENT,
+  disputeConsentText,
+  pilotShareConsentText,
   privacyNotice,
   REPORT_PULL_CONSENTS,
   reportPullConsentText,
+  SHARED_REPORT_DISPUTE_CONSENT,
 } from "./legal";
 
 describe("report-pull consent wording", () => {
@@ -27,12 +30,30 @@ describe("report-pull consent wording", () => {
   it("refuses an unknown version", () => {
     expect(() => reportPullConsentText("bvn", "made-up")).toThrow();
   });
-  it("keeps every version", () => {
+  it("keeps every version, word for word as people saw it", () => {
     expect(Object.keys(REPORT_PULL_CONSENTS)).toContain("report-pull-v0-draft");
+    expect(reportPullConsentText("bvn", "report-pull-v0-draft")).toMatch(
+      /^I agree that \[Company name\]/,
+    );
+  });
+  it("names Cardozer Global Ltd in every current consent", () => {
+    expect(reportPullConsentText("nin")).toMatch(
+      /^I agree that Cardozer Global Ltd, which runs Cashara/,
+    );
+    expect(disputeConsentText("nin")).toContain("Cardozer Global Ltd");
+    expect(disputeConsentText("nin", SHARED_REPORT_DISPUTE_CONSENT)).toContain(
+      "Cardozer Global Ltd",
+    );
+    expect(pilotShareConsentText()).toContain("Cardozer Global Ltd");
+    expect(disputeConsentText("nin", "dispute-v0-draft")).toContain("[Company name]");
+    expect(pilotShareConsentText("pilot-share-v0-draft")).toContain("[Company name]");
   });
 });
 
 describe("privacy notice", () => {
+  it("names the company and its RC number", () => {
+    expect(JSON.stringify(privacyNotice("bvn"))).toContain("Cardozer Global Ltd (RC 1882957)");
+  });
   it("says we keep only a fingerprint and last 4 digits", () => {
     const text = JSON.stringify(privacyNotice("nin"));
     expect(text).toContain("last 4 digits of your NIN");

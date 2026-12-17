@@ -5,7 +5,7 @@
 import { identityNumberInfo, type IdentityNumberType } from "@/lib/identity-number";
 import { reasonLabel, type DisputeReason, type RecordKind } from "./reasons";
 
-export const LETTER_TEMPLATE_VERSION = "dispute-letter-v0-draft";
+export const LETTER_TEMPLATE_VERSION = "dispute-letter-v1-draft";
 
 const LETTER = `{date}
 

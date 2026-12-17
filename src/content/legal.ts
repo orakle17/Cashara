@@ -7,8 +7,12 @@
  */
 import { identityNumberInfo, type IdentityNumberType } from "@/lib/identity-number";
 
-/** Placeholder until the founders decide which company sits behind Cashara. */
-export const COMPANY_NAME = "[Company name]";
+/** The company behind Cashara, as registered with the Corporate Affairs Commission. */
+export const COMPANY_NAME = "Cardozer Global Ltd";
+export const COMPANY_RC_NUMBER = "1882957";
+
+/** Shown in v0 wording, before the company was named. Kept so old consents read as agreed. */
+const PLACEHOLDER_COMPANY = "[Company name]";
 
 export const DRAFT_LABEL = "Draft wording: waiting for legal review";
 
@@ -16,10 +20,12 @@ type ReportPullWording = (ctx: { idType: IdentityNumberType }) => string;
 
 export const REPORT_PULL_CONSENTS: Record<string, ReportPullWording> = {
   "report-pull-v0-draft": ({ idType }) =>
+    `I agree that ${PLACEHOLDER_COMPANY}, which runs Cashara, may use my ${identityNumberInfo(idType).short} to ask CRC Credit Bureau for my credit report, to show me my credit health and tips. Cashara may ask CRC for an updated report from time to time, up to once a month, while I use the app. I can withdraw this at any time in Settings, and Cashara will stop asking for my report.`,
+  "report-pull-v1-draft": ({ idType }) =>
     `I agree that ${COMPANY_NAME}, which runs Cashara, may use my ${identityNumberInfo(idType).short} to ask CRC Credit Bureau for my credit report, to show me my credit health and tips. Cashara may ask CRC for an updated report from time to time, up to once a month, while I use the app. I can withdraw this at any time in Settings, and Cashara will stop asking for my report.`,
 };
 
-export const CURRENT_REPORT_PULL_CONSENT = "report-pull-v0-draft";
+export const CURRENT_REPORT_PULL_CONSENT = "report-pull-v1-draft";
 
 /** The exact consent text shown on screen and stored with the consent. */
 export function reportPullConsentText(
@@ -36,13 +42,17 @@ type DisputeWording = (ctx: { idType: IdentityNumberType }) => string;
 /** Shown above the "Send" button on the dispute form; tapping it records this consent. */
 export const DISPUTE_CONSENTS: Record<string, DisputeWording> = {
   "dispute-v0-draft": ({ idType }) =>
+    `I ask ${PLACEHOLDER_COMPANY}, which runs Cashara, to send this dispute to CRC Credit Bureau for me. Cashara will share the record, the reason I picked, my note, my name and the last 4 digits of my ${identityNumberInfo(idType).short} with CRC, so CRC can check the record with the lender. I can withdraw the dispute until it is sent.`,
+  "dispute-v1-draft": ({ idType }) =>
     `I ask ${COMPANY_NAME}, which runs Cashara, to send this dispute to CRC Credit Bureau for me. Cashara will share the record, the reason I picked, my note, my name and the last 4 digits of my ${identityNumberInfo(idType).short} with CRC, so CRC can check the record with the lender. I can withdraw the dispute until it is sent.`,
 };
 
-export const CURRENT_DISPUTE_CONSENT = "dispute-v0-draft";
+export const CURRENT_DISPUTE_CONSENT = "dispute-v1-draft";
 
 /** For people in the pilot, who shared their own CRC report instead of an identity number. */
-export const SHARED_REPORT_DISPUTE_CONSENT = "dispute-shared-v0-draft";
+export const SHARED_REPORT_DISPUTE_CONSENT = "dispute-shared-v1-draft";
+DISPUTE_CONSENTS["dispute-shared-v0-draft"] = () =>
+  `I ask ${PLACEHOLDER_COMPANY}, which runs Cashara, to send this dispute to CRC Credit Bureau for me. Cashara will share the record, the reason I picked, my note, my name and the date of the CRC report I shared with CRC, so CRC can check the record with the lender. I can withdraw the dispute until it is sent.`;
 DISPUTE_CONSENTS[SHARED_REPORT_DISPUTE_CONSENT] = () =>
   `I ask ${COMPANY_NAME}, which runs Cashara, to send this dispute to CRC Credit Bureau for me. Cashara will share the record, the reason I picked, my note, my name and the date of the CRC report I shared with CRC, so CRC can check the record with the lender. I can withdraw the dispute until it is sent.`;
 
@@ -62,10 +72,11 @@ export function disputeConsentText(
 
 /** Shown before someone uploads the self-enquiry report they got from CRC (the pilot). */
 export const PILOT_SHARE_CONSENTS: Record<string, string> = {
-  "pilot-share-v0-draft": `I share with ${COMPANY_NAME}, which runs Cashara, the credit report I got from CRC Credit Bureau. Cashara may read it, type its details into the app, and keep a locked copy, to show me my credit health and tips. Cashara's team will see the report. I can withdraw this at any time in Settings: Cashara will then delete the copy and won't use it any more.`,
+  "pilot-share-v0-draft": `I share with ${PLACEHOLDER_COMPANY}, which runs Cashara, the credit report I got from CRC Credit Bureau. Cashara may read it, type its details into the app, and keep a locked copy, to show me my credit health and tips. Cashara's team will see the report. I can withdraw this at any time in Settings: Cashara will then delete the copy and won't use it any more.`,
+  "pilot-share-v1-draft": `I share with ${COMPANY_NAME}, which runs Cashara, the credit report I got from CRC Credit Bureau. Cashara may read it, type its details into the app, and keep a locked copy, to show me my credit health and tips. Cashara's team will see the report. I can withdraw this at any time in Settings: Cashara will then delete the copy and won't use it any more.`,
 };
 
-export const CURRENT_PILOT_SHARE_CONSENT = "pilot-share-v0-draft";
+export const CURRENT_PILOT_SHARE_CONSENT = "pilot-share-v1-draft";
 
 export function pilotShareConsentText(version = CURRENT_PILOT_SHARE_CONSENT): string {
   const wording = PILOT_SHARE_CONSENTS[version];
@@ -73,7 +84,7 @@ export function pilotShareConsentText(version = CURRENT_PILOT_SHARE_CONSENT): st
   return wording;
 }
 
-export const PRIVACY_NOTICE_VERSION = "privacy-v1-draft";
+export const PRIVACY_NOTICE_VERSION = "privacy-v2-draft";
 
 export interface NoticeSection {
   heading: string;
@@ -86,7 +97,7 @@ export function privacyNotice(idType: IdentityNumberType): NoticeSection[] {
     {
       heading: "Who we are",
       body: [
-        `Cashara is run by ${COMPANY_NAME}. Cashara helps you understand your credit report. We don't lend money, and we never sell your data.`,
+        `Cashara is run by ${COMPANY_NAME} (RC ${COMPANY_RC_NUMBER}), a company registered in Nigeria. Cashara helps you understand your credit report. We don't lend money, and we never sell your data.`,
       ],
     },
     {

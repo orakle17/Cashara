@@ -13,23 +13,25 @@ All illustrations share one style so the app looks like a set. They are made wit
 
 ## Current set
 
-| File | Screen | Background | Alt text |
-| --- | --- | --- | --- |
-| `tips-climb.webp` | Tips header | mint `#C9F5DE` | A smiling woman climbing steps towards a green flag |
-| `build-jar.webp` | Build credit header | lilac `#E2DBFF` | A smiling man dropping a coin into a savings jar with a plant growing from it |
-| `offers-gift.webp` | Your offers header | peach `#FFDCC7` | A smiling woman unlocking a gift box with a key |
-| `disputes-check.webp` | Report → Disputes, "No disputes yet" (landscape 4:3, 360×270) | white `#FFFFFF` | A woman checking a document with a magnifying glass |
+| File                  | Screen                                                        | Background      | Alt text                                                                      |
+| --------------------- | ------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------- |
+| `tips-climb.webp`     | Tips header                                                   | mint `#C9F5DE`  | A smiling woman climbing steps towards a green flag                           |
+| `build-jar.webp`      | Build credit header                                           | lilac `#E2DBFF` | A smiling man dropping a coin into a savings jar with a plant growing from it |
+| `offers-gift.webp`    | Your offers header                                            | peach `#FFDCC7` | A smiling woman unlocking a gift box with a key                               |
+| `disputes-check.webp` | Report → Disputes, "No disputes yet" (landscape 4:3, 360×270) | white `#FFFFFF` | A woman checking a document with a magnifying glass                           |
 
 ## Still to make
 
 Paste each prompt as it is. If the tool accepts a reference image, attach `tips-climb.webp` to keep the style consistent.
 
 **Sign-up header** (violet, square)
+
 ```
 Flat 2D vector illustration, thick dark navy outlines, clean rounded shapes, no gradients. A smiling young Nigerian woman with long braids, wearing a gold top with lilac geometric embroidery. Colours: warm gold, lilac, bright green, white, dark navy outlines. Scene: she holds a smartphone in one hand; beside her floats a large green shield with a white tick mark, showing her details are safe. A few small white sparkles. Plain solid violet background, colour #5B3DF5, no other scenery. No text, no numbers, no logos. Square 1:1, centred with space around.
 ```
 
 **Report: Searches card** (light blue, square, optional)
+
 ```
 Flat 2D vector illustration, thick dark navy outlines, clean rounded shapes, no gradients. A smiling young Nigerian woman with long braids, wearing a lilac top with gold geometric embroidery. Colours: lilac purple, warm gold, deep green, light blue, dark navy outlines. Scene: she sits relaxed, looking at her phone, while two small bank buildings in the background each hold up a small magnifying glass towards her. Calm and friendly. Plain solid light blue background, colour #CFE6FF, no other scenery. No text, no numbers, no logos. Square 1:1, centred with space around.
 ```

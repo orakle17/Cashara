@@ -99,4 +99,4 @@ Visual reference: the **"Redesign" page** of the Cashara App Screens design canv
 
 **Must be confirmed before launch** (see `docs/SPEC.md`): whether Cashara may use the BVN at all under the CBN's March 2026 circular, NIBSS iGree consent, whether CRC accepts a NIN or other identifiers, and whether the hash and last 4 digits must be stored in Nigeria. No real user signs up until these are answered.
 
-Legal entity on consent screens (Tamora Industries Nigeria Ltd vs a new company); final consent wording (lawyer); data-location safeguards; retention periods; SMS, identity and bureau providers; partner terms. Put placeholder consent wording behind a version number so the approved text can be swapped in.
+Company behind Cashara: **Cardozer Global Ltd (RC 1882957)**, set in `src/content/legal.ts` (decided). Still open: final consent wording (lawyer); data-location safeguards; retention periods; SMS, identity and bureau providers; partner terms. Put placeholder consent wording behind a version number so the approved text can be swapped in.

@@ -201,6 +201,6 @@ describe("dispute consent wording", () => {
     const text = disputeConsentText("bvn", disputeConsentVersion(false));
     expect(text).toMatch(/date of the CRC report I shared/);
     expect(text).not.toMatch(/BVN|NIN/);
-    expect(disputeConsentVersion(true)).toBe("dispute-v0-draft");
+    expect(disputeConsentVersion(true)).toBe("dispute-v1-draft");
   });
 });
