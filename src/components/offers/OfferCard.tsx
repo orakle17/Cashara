@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ExampleBadge } from "@/components/ExampleBadge";
 import { avatarTint } from "@/components/report/tones";
 import { FIT_TEXT } from "@/domain/offers/eligibility";
+import { checkLabel } from "@/domain/offers/preapproval";
 import type { Offer } from "@/domain/offers/match";
 import { termLabel } from "@/domain/offers/search";
 import { initials } from "@/domain/report-view";
@@ -24,6 +25,11 @@ export function OfferCard({
   const { product, cost, fit } = offer;
   const partner = product.partner.name.replace(/\s*\(example\)$/, "");
   const style = FIT_STYLE[fit.label];
+  // The lender's own answer, when there is one, decides whether to suggest working towards it.
+  const notYet =
+    offer.check && offer.check.outcome !== "not_available"
+      ? offer.check.outcome === "unlikely"
+      : fit.label === "not_yet";
   return (
     <article
       className="flex flex-col gap-3 rounded-[26px] bg-card p-4"
@@ -43,16 +49,38 @@ export function OfferCard({
         {product.isExample && <ExampleBadge />}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-extrabold ${style.pill}`}
-        >
-          <span aria-hidden="true" className={`size-2 rounded-full ${style.dot}`} />
-          {FIT_TEXT[fit.label]}
-        </span>
-        <span className="text-xs text-muted">Our estimate</span>
-      </div>
-      {fit.reason && <p className="text-sm leading-snug text-[#3a3d47]">{fit.reason}.</p>}
+      {offer.check ? (
+        <div className="flex flex-col gap-0.5">
+          <span
+            className={`inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-[13px] font-extrabold ${
+              offer.check.outcome === "likely"
+                ? FIT_STYLE.likely.pill
+                : offer.check.outcome === "unlikely"
+                  ? FIT_STYLE.not_yet.pill
+                  : FIT_STYLE.good_chance.pill
+            }`}
+          >
+            {checkLabel(offer.check.outcome, partner).label}
+          </span>
+          {offer.check.isExample && (
+            <span className="text-xs text-muted">Example answer from a test lender</span>
+          )}
+        </div>
+      ) : null}
+      {(!offer.check || offer.check.outcome === "not_available") && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-extrabold ${style.pill}`}
+            >
+              <span aria-hidden="true" className={`size-2 rounded-full ${style.dot}`} />
+              {FIT_TEXT[fit.label]}
+            </span>
+            <span className="text-xs text-muted">Our estimate</span>
+          </div>
+          {fit.reason && <p className="text-sm leading-snug text-[#3a3d47]">{fit.reason}.</p>}
+        </>
+      )}
 
       <div className="flex flex-col rounded-2xl bg-page p-3">
         <span className="text-xs font-semibold text-muted">Total you&apos;ll pay</span>
@@ -97,7 +125,7 @@ export function OfferCard({
         >
           More details
         </Link>
-        {fit.label === "not_yet" && goalAction ? (
+        {notYet && goalAction ? (
           goalAction
         ) : (
           <Link

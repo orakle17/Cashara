@@ -11,7 +11,8 @@ import { lastFour } from "@/lib/identity-number";
 import { normalisePhone } from "@/lib/format";
 import { getAdapters, getConfig } from "@/server/adapters";
 import type { ConsentRecord } from "@/server/consent";
-import { saveBureauResult } from "@/server/reports";
+import { notifyReportChange } from "@/server/notifications";
+import { loadLatestReport, saveBureauResult } from "@/server/reports";
 import { consentContext } from "@/server/request-info";
 import { rebuildTips } from "@/server/tips";
 import { hashIdentityNumber } from "@/server/security/identity-hash";
@@ -156,7 +157,17 @@ export async function completeIdentity(
       },
       consent,
     });
+    const before = await loadLatestReport(admin, user.id);
     await saveBureauResult(admin, user.id, pulled, env.reportEncryptionKey);
+    // A report replacing an earlier one (after turning the consent back on): say what changed.
+    if (before) {
+      await notifyReportChange(
+        admin,
+        user.id,
+        before.status === "found" ? before.report : null,
+        pulled.status === "found" ? pulled.report : null,
+      ).catch(() => undefined);
+    }
     // Tips are rebuilt on the Tips page too, so a hiccup here shouldn't block sign-up.
     await rebuildTips(admin, user.id).catch(() => undefined);
   } catch {

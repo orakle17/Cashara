@@ -5,6 +5,7 @@ import { BROKER_LINE } from "@/content/legal";
 import { fitProfile } from "@/domain/offers/eligibility";
 import { getConfig } from "@/server/adapters";
 import { productFor } from "@/server/offer-pages";
+import { loadChecks } from "@/server/preapproval";
 import { loadLatestReport } from "@/server/reports";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
@@ -31,6 +32,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
   );
   if (!found) notFound();
   const qs = `?amount=${found.amount}${found.term ? `&term=${found.term}` : ""}`;
+  const canCheck = !!found.product.preapproval && getConfig().features.preapproval;
+  const check = canCheck ? ((await loadChecks(supabase)).get(id) ?? null) : null;
   return (
     <ProductView
       product={found.product}
@@ -41,6 +44,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
       }
       applyHref={found.product.applyUrl ? `/offers/product/${id}/leave${qs}` : null}
       brokerLine={BROKER_LINE}
+      check={check}
+      checkHref={canCheck ? `/offers/product/${id}/check${qs}` : null}
     />
   );
 }

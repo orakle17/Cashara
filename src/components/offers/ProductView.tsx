@@ -4,8 +4,9 @@ import { Icon } from "@/components/Icon";
 import { FIT_TEXT, type Fit } from "@/domain/offers/eligibility";
 import type { OfferProduct } from "@/domain/offers/match";
 import type { OfferCost } from "@/domain/offers/cost";
+import { checkLabel, type CheckOutcome } from "@/domain/offers/preapproval";
 import { termLabel } from "@/domain/offers/search";
-import { formatNaira } from "@/lib/format";
+import { formatDate, formatNaira } from "@/lib/format";
 import { FIT_STYLE } from "./fit";
 
 /** "More details": the full cost, the partner, and each rule in plain words. */
@@ -16,6 +17,8 @@ export function ProductView({
   back,
   applyHref,
   brokerLine,
+  check = null,
+  checkHref = null,
 }: {
   product: OfferProduct;
   cost: OfferCost;
@@ -23,8 +26,16 @@ export function ProductView({
   back: string;
   applyHref: string | null;
   brokerLine: string;
+  /** The lender's own answer from the last 30 days, if any. */
+  check?: { outcome: CheckOutcome; checkedAt: string; isExample: boolean } | null;
+  /** Where to ask the lender for its own check, when it offers one. */
+  checkHref?: string | null;
 }) {
   const partner = product.partner.name.replace(/\s*\(example\)$/, "");
+  const notYet =
+    check && check.outcome !== "not_available"
+      ? check.outcome === "unlikely"
+      : fit.label === "not_yet";
   const total: [string, string] = ["Total you'll pay", formatNaira(cost.total)];
   const rows: Array<[string, string]> =
     product.pricing.kind === "builder"
@@ -108,9 +119,36 @@ export function ProductView({
         </p>
       </section>
 
+      {check && (
+        <section
+          className={`flex flex-col gap-1.5 rounded-3xl p-4 ${check.outcome === "likely" ? "bg-mint-light" : check.outcome === "unlikely" ? "bg-peach" : "bg-lemon"}`}
+        >
+          <h2 className="text-[17px] font-extrabold">{checkLabel(check.outcome, partner).label}</h2>
+          <p className="text-sm leading-relaxed">{checkLabel(check.outcome, partner).explain}</p>
+          <p className="text-xs text-muted">
+            Checked {formatDate(check.checkedAt)}. Used for 30 days.
+            {check.isExample ? " Example answer from a test lender." : ""}
+          </p>
+        </section>
+      )}
+      {checkHref && !check && (
+        <Link
+          href={checkHref}
+          prefetch={false}
+          className="flex flex-col gap-0.5 rounded-3xl bg-lilac p-4"
+        >
+          <span className="text-[17px] font-extrabold">Check with {partner}</span>
+          <span className="text-sm leading-snug text-[#3a2a8c]">
+            {partner} can tell you if they&apos;re likely to accept you, before you apply.
+          </span>
+        </Link>
+      )}
+
       <section className="flex flex-col gap-2 rounded-3xl bg-card p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[17px] font-extrabold">How you fit</h2>
+          <h2 className="text-[17px] font-extrabold">
+            {check && check.outcome !== "not_available" ? "Our estimate" : "How you fit"}
+          </h2>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-extrabold ${FIT_STYLE[fit.label].pill}`}
           >
@@ -160,7 +198,7 @@ export function ProductView({
       </section>
 
       <p className="text-center text-[13px] leading-relaxed text-muted">{brokerLine}</p>
-      {applyHref && fit.label !== "not_yet" && (
+      {applyHref && !notYet && (
         <Link
           href={applyHref}
           prefetch={false}
@@ -169,12 +207,12 @@ export function ProductView({
           Apply on {partner}&apos;s website <span aria-hidden="true">↗</span>
         </Link>
       )}
-      {fit.label === "not_yet" && (
+      {notYet && (
         <p className="text-center text-sm text-muted">
           You can still apply, but it&apos;s unlikely to work yet. Your tips show what to work on.
         </p>
       )}
-      {applyHref && fit.label === "not_yet" && (
+      {applyHref && notYet && (
         <Link
           href={applyHref}
           prefetch={false}

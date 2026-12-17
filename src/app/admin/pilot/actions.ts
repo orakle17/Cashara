@@ -5,7 +5,8 @@ import { checkEntry, lagosToday, normaliseEntry, type EntryErrors } from "@/doma
 import type { BureauResult } from "@/server/adapters/bureau/types";
 import { loadUploadDetail, staffMemberId } from "@/server/admin/pilot";
 import { canEditDisputes, requireStaff } from "@/server/admin/staff";
-import { saveBureauResult } from "@/server/reports";
+import { notifyReportChange } from "@/server/notifications";
+import { loadLatestReport, saveBureauResult } from "@/server/reports";
 import { createAdminClient } from "@/server/supabase/admin";
 import { authEnvOrThrow } from "@/server/supabase/env";
 import { rebuildTips } from "@/server/tips";
@@ -87,6 +88,7 @@ export async function publishEntry(uploadId: string): Promise<PilotActionState> 
           consentId: detail.consentId,
         };
   const admin = createAdminClient();
+  const before = await loadLatestReport(admin, detail.userId);
   let reportId: string;
   try {
     reportId = await saveBureauResult(
@@ -109,6 +111,12 @@ export async function publishEntry(uploadId: string): Promise<PilotActionState> 
     return { error: "We couldn't publish it. Nothing was published: refresh and try again." };
   }
   await rebuildTips(admin, detail.userId).catch(() => undefined);
+  // A newer shared report: say what changed. (The first one already says "Your report is ready".)
+  if (before?.status === "found" && result.status === "found") {
+    await notifyReportChange(admin, detail.userId, before.report, result.report).catch(
+      () => undefined,
+    );
+  }
   revalidatePath(`/admin/pilot/${uploadId}`);
   return { done: "Published. The person can now see their report and tips." };
 }

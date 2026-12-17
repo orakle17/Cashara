@@ -48,7 +48,7 @@ export default async function HomePage({ params }: Props) {
             <ExampleBadge />
           </div>
           <Link
-            href={`/soon?screen=notifications&from=${user.slug}`}
+            href={`/examples/${user.slug}/notifications`}
             prefetch={false}
             aria-label="Notifications"
             className="flex size-11 items-center justify-center rounded-full bg-card"

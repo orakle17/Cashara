@@ -54,6 +54,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
       interest_method: p.interest_method,
       fee_amount: str(p.fee_amount),
       reports_to_crc: p.reports_to_crc ? "on" : "",
+      preapproval: p.preapproval ? "on" : "",
+      preapproval_needs_id: p.preapproval_needs_id ? "on" : "",
+      check_shows_on_report: p.check_shows_on_report,
       rule_minOnTimeMonths: str(rules.minOnTimeMonths),
       rule_maxLate12m: str(rules.maxLate12m),
       rule_minScore: str(rules.minScore),
@@ -235,6 +238,27 @@ export default async function ProductPage({ params, searchParams }: Props) {
               label: "They ask about the person's job themselves",
             },
             { kind: "check", name: "ask_address", label: "They check the address themselves" },
+            {
+              kind: "heading",
+              label: "The lender's own check",
+              hint: "Only if the lender offers a quick check of whether they'd likely accept someone.",
+            },
+            { kind: "check", name: "preapproval", label: "The lender offers its own check" },
+            {
+              kind: "check",
+              name: "preapproval_needs_id",
+              label: "Their check needs the person's BVN or NIN (typed in, not kept)",
+            },
+            {
+              kind: "select",
+              name: "check_shows_on_report",
+              label: "Does their check show on the person's credit report?",
+              options: [
+                { value: "unknown", label: "We don't know yet" },
+                { value: "no", label: "No (the lender confirmed)" },
+                { value: "yes", label: "Yes, as a search" },
+              ],
+            },
             { kind: "heading", label: "Applying" },
             {
               kind: "text",

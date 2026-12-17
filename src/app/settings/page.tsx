@@ -92,6 +92,7 @@ export default async function SettingsPage() {
             sub="You're on it. Open Build to leave it."
           />
         )}
+        <LinkRow href="/notifications" title="Notifications" sub="Updates and monthly reminders" />
         <LinkRow href="/privacy" title="Privacy notice" sub="How Cashara uses your data" />
         <LinkRow
           href="/settings/delete"

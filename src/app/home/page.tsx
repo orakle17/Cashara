@@ -11,6 +11,7 @@ import { appTabHref } from "@/lib/tabs";
 import { getConfig } from "@/server/adapters";
 import { StoppedUpdating } from "@/components/StoppedUpdating";
 import { unreadDisputeUpdates } from "@/server/disputes";
+import { unreadCount } from "@/server/notifications";
 import { isInProgress, loadLatestUpload } from "@/server/pilot";
 import { hasCurrentReportConsent } from "@/server/privacy";
 import { loadLatestReport } from "@/server/reports";
@@ -28,12 +29,13 @@ export const metadata: Metadata = { title: "Home" };
 export default async function HomePage() {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const [stored, profile, disputeUpdates, reportConsent, upload] = await Promise.all([
+  const [stored, profile, disputeUpdates, reportConsent, upload, unread] = await Promise.all([
     loadLatestReport(supabase, user.id),
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
     unreadDisputeUpdates(supabase),
     hasCurrentReportConsent(supabase),
     loadLatestUpload(supabase),
+    unreadCount(supabase),
   ]);
   if (!stored) redirect("/welcome/identity");
   if (!(await tipsAreCurrent(supabase, user.id))) {
@@ -69,12 +71,20 @@ export default async function HomePage() {
             </span>
           </Link>
           <Link
-            href="/soon?screen=notifications&from=me"
+            href="/notifications"
             prefetch={false}
-            aria-label="Notifications"
-            className="flex size-11 items-center justify-center rounded-full bg-card"
+            aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
+            className="relative flex size-11 items-center justify-center rounded-full bg-card"
           >
             <Icon name="bell" size={20} />
+            {unread > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-status-action px-1 text-[11px] font-extrabold text-white"
+              >
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
           </Link>
         </header>
 
