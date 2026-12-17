@@ -123,8 +123,8 @@ do $$ begin
   if (select count(*) from public.report_accounts) <> 1 then
     raise exception 'A should see their own account' using errcode = 'TFAIL';
   end if;
-  -- 2 test products plus the 9 seeded example products.
-  if (select count(*) from public.products) <> 11 then
+  -- 2 test products plus the 10 seeded example products.
+  if (select count(*) from public.products) <> 12 then
     raise exception 'A should see the active products' using errcode = 'TFAIL';
   end if;
 end $$;
@@ -769,6 +769,68 @@ do $$ begin
     raise exception 'an unknown interest method was saved' using errcode = 'TFAIL';
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
 end $$;
+
+-- ---------------------------------------------------------------- credit builder
+reset role;
+do $$ begin
+  if (select total_cost from public.products where id = 'b0000000-0000-4000-8000-000000000010') <> 66000 then
+    raise exception 'a credit builder''s total is monthly × term + fee' using errcode = 'TFAIL';
+  end if;
+  begin
+    insert into public.products (partner_id, category, name, pricing, amount, monthly, term_months, reports_to_crc)
+      values ('a0000000-0000-4000-8000-00000000000a', 'credit_builder', 'Quiet builder', 'builder', 60000, 5500, 12, false);
+    raise exception 'a credit builder that doesn''t report to CRC was saved' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    insert into public.products (partner_id, category, name, pricing, amount, monthly, term_months, reports_to_crc)
+      values ('a0000000-0000-4000-8000-00000000000a', 'loans_rent', 'Builder in loans', 'builder', 60000, 5500, 12, true);
+    raise exception 'a credit builder was saved outside its category' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+insert into public.credit_builder_waitlist (user_id) values ('00000000-0000-0000-0000-00000000000b');
+do $$ begin
+  begin
+    insert into public.credit_builder_waitlist (user_id) values ('00000000-0000-0000-0000-00000000000e');
+    raise exception 'B put E on the waiting list' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    update public.credit_builder_waitlist set notified_at = now();
+    if found then raise exception 'B marked themselves as told' using errcode = 'TFAIL'; end if;
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000e"}', false) \g /dev/null
+do $$ begin
+  if (select count(*) from public.credit_builder_waitlist) <> 0 then
+    raise exception 'E could see who is on the waiting list' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+set role service_role;
+do $$ begin
+  begin
+    perform public.staff_notify_waitlist('00000000-0000-0000-0000-00000000000c');
+    raise exception 'support told the waiting list' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_notify_waitlist('00000000-0000-0000-0000-00000000000f');
+    raise exception 'the waiting list was told while only an example credit builder exists' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
+insert into public.partners (id, name, type, licence_number, regulator, status) values
+  ('a0000000-0000-4000-8000-0000000000ff', 'Real Builder MFB', 'mfb', 'MFB/123', 'CBN', 'active');
+insert into public.products (partner_id, category, name, pricing, amount, monthly, term_months, reports_to_crc, active)
+  values ('a0000000-0000-4000-8000-0000000000ff', 'credit_builder', 'Builder', 'builder', 60000, 5500, 12, true, true);
+set role service_role;
+do $$ begin
+  if public.staff_notify_waitlist('00000000-0000-0000-0000-00000000000f') <> 1
+     or public.staff_notify_waitlist('00000000-0000-0000-0000-00000000000f') <> 0 then
+    raise exception 'everyone on the list should be told once' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
 
 -- ---------------------------------------------------------------- signed out
 reset role;

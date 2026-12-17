@@ -674,6 +674,8 @@ export type Database = {
           monthly_rate_pct: number | null;
           upfront_fee_pct: number;
           interest_method: string;
+          reports_to_crc: boolean;
+          fee_amount: number;
           total_cost: number | null;
           rules: Json;
           apply_url: string | null;
@@ -721,6 +723,16 @@ export type Database = {
           updated_at: string;
         },
         "actor" | "action" | "target_table"
+      >;
+      credit_builder_waitlist: Table<
+        {
+          id: string;
+          user_id: string;
+          notified_at: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "user_id"
       >;
       notifications: Table<
         {
@@ -825,6 +837,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      staff_notify_waitlist: { Args: { p_staff_user_id: string }; Returns: number };
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
       prepare_account_deletion: { Args: { p_user_id: string }; Returns: undefined };
       log_data_download: { Args: Record<string, never>; Returns: undefined };
