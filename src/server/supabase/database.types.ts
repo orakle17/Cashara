@@ -613,6 +613,29 @@ export type Database = {
         },
         "user_id" | "consent_id" | "full_name" | "files"
       >;
+      launch_confirmations: Table<
+        {
+          id: string;
+          key: string;
+          confirmed_by: string;
+          note: string;
+          confirmed_at: string;
+          created_at: string;
+          updated_at: string;
+        },
+        "key" | "confirmed_by" | "note"
+      >;
+      app_settings: Table<
+        {
+          id: string;
+          key: string;
+          value: Json | null;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "key"
+      >;
       notifications: Table<
         {
           id: string;
@@ -687,6 +710,11 @@ export type Database = {
         Args: { p_staff_user_id: string; p_upload_id: string; p_report_id: string };
         Returns: undefined;
       };
+      staff_set_launch_item: {
+        Args: { p_staff_user_id: string; p_key: string; p_confirmed: boolean; p_note: string };
+        Returns: undefined;
+      };
+      apply_retention: { Args: Record<string, never>; Returns: Json };
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
       prepare_account_deletion: { Args: { p_user_id: string }; Returns: undefined };
       log_data_download: { Args: Record<string, never>; Returns: undefined };

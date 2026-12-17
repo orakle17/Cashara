@@ -583,6 +583,92 @@ do $$ begin
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------- launch readiness
+reset role;
+set role service_role;
+do $$ begin
+  begin
+    perform public.staff_set_launch_item('00000000-0000-0000-0000-00000000000c', 'lawyer.igree', true, 'Lawyer emailed');
+    raise exception 'a support member confirmed a launch item' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.staff_set_launch_item('00000000-0000-0000-0000-00000000000f', 'lawyer.igree', true, 'Lawyer emailed on 2 January');
+  perform public.staff_set_launch_item('00000000-0000-0000-0000-00000000000f', 'crc.agreement', true, 'Signed');
+  perform public.staff_set_launch_item('00000000-0000-0000-0000-00000000000f', 'crc.agreement', false, 'Not yet');
+  if (select count(*) from public.launch_confirmations) <> 1
+     or (select count(*) from public.audit_log where target_table = 'launch_confirmations') <> 3 then
+    raise exception 'confirming and unconfirming should be saved and logged' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$ begin
+  begin
+    perform 1 from public.launch_confirmations;
+    raise exception 'a person could read launch confirmations' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.apply_retention();
+    raise exception 'a person ran the retention job' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  -- At most 10 downloads an hour.
+  for i in 1..10 loop perform public.log_data_download(); end loop;
+  begin
+    perform public.log_data_download();
+    raise exception 'an 11th download in an hour was allowed' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  -- At most 5 disputes a day.
+  for i in 1..5 loop
+    perform public.withdraw_dispute(public.raise_dispute('70000000-0000-0000-0000-00000000000b', null, 'not_mine', null, 'v0', 'Draft', null, null));
+  end loop;
+  begin
+    perform public.raise_dispute('70000000-0000-0000-0000-00000000000b', null, 'not_mine', null, 'v0', 'Draft', null, null);
+    raise exception 'a 6th dispute in a day was allowed' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+
+-- Retention: nothing goes until a period is set; each person's newest report always stays.
+reset role;
+insert into public.example_sms_inbox (phone, body, created_at) values ('+2348000000000', 'old', now() - interval '3 days');
+insert into public.credit_reports (id, user_id, bureau, file_status, pulled_at, score, score_band, consent_id, source)
+  values ('40000000-0000-0000-0000-0000000000e0', '00000000-0000-0000-0000-00000000000e', 'CRC', 'found', '2025-06-01T11:00:00Z', 580, 'fair',
+          (select consent_id from public.pilot_uploads where user_id = '00000000-0000-0000-0000-00000000000e' and status = 'published'), 'pilot_import');
+insert into public.audit_log (actor, actor_role, action, target_table, at) values ('test', 'system', 'old', 'profiles', '2020-01-01');
+set role service_role;
+select public.apply_retention() \g /dev/null
+reset role;
+do $$ begin
+  if (select count(*) from public.example_sms_inbox where body = 'old') <> 0 then
+    raise exception 'old test texts should go' using errcode = 'TFAIL';
+  end if;
+  if (select count(*) from public.credit_reports where id = '40000000-0000-0000-0000-0000000000e0') <> 1
+     or (select count(*) from public.audit_log where action = 'old') <> 1 then
+    raise exception 'nothing should go before its retention period is set' using errcode = 'TFAIL';
+  end if;
+  begin
+    delete from public.audit_log where action = 'old';
+    raise exception 'the audit log was deleted by hand' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+update public.app_settings set value = '1' where key = 'retention.credit_reports_months';
+update public.app_settings set value = '1' where key = 'retention.audit_log_years';
+set role service_role;
+select public.apply_retention() \g /dev/null
+reset role;
+do $$ begin
+  if (select count(*) from public.credit_reports where id = '40000000-0000-0000-0000-0000000000e0') <> 0 then
+    raise exception 'a report past its retention period should go' using errcode = 'TFAIL';
+  end if;
+  if (select count(*) from public.credit_reports where user_id = '00000000-0000-0000-0000-00000000000e') <> 1 then
+    raise exception 'each person''s newest report should stay' using errcode = 'TFAIL';
+  end if;
+  if (select count(*) from public.audit_log where action = 'old') <> 0
+     or (select count(*) from public.audit_log where action = 'apply_retention') <> 2 then
+    raise exception 'old audit rows should go, and each run be logged' using errcode = 'TFAIL';
+  end if;
+end $$;
+update public.app_settings set value = null where key in ('retention.credit_reports_months', 'retention.audit_log_years');
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;
@@ -625,7 +711,8 @@ do $$ begin
     raise exception 'consents should stay after an account is deleted' using errcode = 'TFAIL';
   end if;
   if (select count(*) from public.profiles) <> 0 or (select count(*) from public.goals) <> 0
-     or (select count(*) from public.disputes) <> 0 or (select count(*) from public.dispute_events) <> 0
+     or (select count(*) from public.disputes where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
+     or (select count(*) from public.dispute_events where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.credit_reports where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.report_accounts where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.referrals) <> 0 or (select count(*) from public.tips) <> 0
