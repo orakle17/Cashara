@@ -410,3 +410,15 @@ describe("goal preview", () => {
     });
   });
 });
+
+describe("repayment terms", () => {
+  it("go beyond a year wherever lenders lend for longer", () => {
+    expect(Math.max(...CATEGORY_SEARCH.loans_rent.terms)).toBe(36);
+    expect(Math.max(...CATEGORY_SEARCH.business.terms)).toBe(60);
+    expect(Math.max(...CATEGORY_SEARCH.cars.terms)).toBe(72);
+    expect(Math.max(...CATEGORY_SEARCH.homes.terms)).toBe(300);
+    expect(termLabel(300)).toBe("25 years");
+    const r = readSearch("loans_rent", { purpose: "rent", amount: "250000", term: "24" });
+    expect(r.ok && r.search.termMonths).toBe(24);
+  });
+});

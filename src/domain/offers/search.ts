@@ -48,7 +48,7 @@ export const CATEGORY_SEARCH: Record<OfferCategory, CategorySearch> = {
     ],
     amountQuestion: "How much would you like to borrow?",
     amounts: [100000, 250000, 500000, 1000000],
-    terms: [3, 6, 9, 12],
+    terms: [3, 6, 9, 12, 18, 24, 36],
     plans: false,
   },
   phones_laptops: {
@@ -90,7 +90,7 @@ export const CATEGORY_SEARCH: Record<OfferCategory, CategorySearch> = {
     ],
     amountQuestion: "How much would you like to borrow?",
     amounts: [2000000, 4000000, 6000000, 10000000],
-    terms: [12, 24, 36, 48],
+    terms: [12, 24, 36, 48, 60, 72],
     plans: false,
   },
   homes: {
@@ -104,7 +104,7 @@ export const CATEGORY_SEARCH: Record<OfferCategory, CategorySearch> = {
     ],
     amountQuestion: "How much would you like to borrow?",
     amounts: [5000000, 10000000, 20000000, 40000000],
-    terms: [12, 24, 36, 60],
+    terms: [12, 24, 36, 60, 120, 180, 240, 300],
     plans: false,
   },
   business: {
@@ -119,7 +119,7 @@ export const CATEGORY_SEARCH: Record<OfferCategory, CategorySearch> = {
     ],
     amountQuestion: "How much would you like to borrow?",
     amounts: [200000, 500000, 1000000, 3000000],
-    terms: [3, 6, 9, 12],
+    terms: [3, 6, 9, 12, 18, 24, 36, 48, 60],
     plans: false,
   },
 };
