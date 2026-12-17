@@ -52,6 +52,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
       monthly_rate_pct: str(p.monthly_rate_pct),
       upfront_fee_pct: str(p.upfront_fee_pct),
       interest_method: p.interest_method,
+      fee_amount: str(p.fee_amount),
+      reports_to_crc: p.reports_to_crc ? "on" : "",
       rule_minOnTimeMonths: str(rules.minOnTimeMonths),
       rule_maxLate12m: str(rules.maxLate12m),
       rule_minScore: str(rules.minScore),
@@ -116,7 +118,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
               kind: "select",
               name: "category",
               label: "Category",
-              options: OFFER_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_SEARCH[c].label })),
+              options: [
+                ...OFFER_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_SEARCH[c].label })),
+                { value: "credit_builder", label: "Credit builder (shown on Build)" },
+              ],
             },
             { kind: "text", name: "name", label: "Product name" },
             { kind: "textarea", name: "description", label: "One line about it (optional)" },
@@ -127,6 +132,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
               options: [
                 { value: "loan", label: "Loan: amount and term chosen by the person" },
                 { value: "plan", label: "Plan: fixed price, deposit and monthly payments" },
+                {
+                  value: "builder",
+                  label: "Credit builder: amount held, paid monthly, given back",
+                },
               ],
             },
             { kind: "heading", label: "For a loan", hint: "Leave empty for a plan." },
@@ -172,13 +181,29 @@ export default async function ProductPage({ params, searchParams }: Props) {
             },
             {
               kind: "heading",
-              label: "For a plan",
+              label: "For a plan or credit builder",
               hint: "Leave empty for a loan. The total is worked out for you.",
             },
-            { kind: "text", name: "amount", label: "Price (₦)", inputMode: "numeric" },
+            {
+              kind: "text",
+              name: "amount",
+              label: "Price, or amount held for a credit builder (₦)",
+              inputMode: "numeric",
+            },
             { kind: "text", name: "deposit", label: "Deposit (₦)", inputMode: "numeric" },
             { kind: "text", name: "monthly", label: "Monthly payment (₦)", inputMode: "numeric" },
             { kind: "text", name: "term_months", label: "Number of months", inputMode: "numeric" },
+            {
+              kind: "text",
+              name: "fee_amount",
+              label: "Credit builder fee (₦), if any",
+              inputMode: "numeric",
+            },
+            {
+              kind: "check",
+              name: "reports_to_crc",
+              label: "Reports every payment to CRC (the partner confirmed it)",
+            },
             {
               kind: "heading",
               label: "Who it suits",

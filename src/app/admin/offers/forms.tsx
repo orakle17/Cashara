@@ -63,6 +63,11 @@ export function AdminForm({
                 className="size-5 accent-ink"
               />
               {f.label}
+              {err && (
+                <span role="alert" className="text-xs font-semibold text-[#a13b00]">
+                  {err}
+                </span>
+              )}
             </label>
           );
         }
@@ -162,6 +167,25 @@ export function HandoffForm({
         />
       </label>
       <SubmitButton pendingText="Saving…">Save</SubmitButton>
+    </form>
+  );
+}
+
+export function NotifyWaitlistForm({
+  action,
+}: {
+  action: (prev: FormState) => Promise<FormState>;
+}) {
+  const [state, formAction] = useActionState<FormState, FormData>((prev) => action(prev), {});
+  return (
+    <form action={formAction} className="flex flex-col gap-2">
+      <FormAlert message={state.error} />
+      {state.done && (
+        <p role="status" className="text-sm font-semibold text-brand-text">
+          {state.done}
+        </p>
+      )}
+      <SubmitButton pendingText="Telling everyone…">Tell everyone on the list</SubmitButton>
     </form>
   );
 }

@@ -119,3 +119,20 @@ export async function updateHandoff(
   revalidatePath("/admin/offers/handoffs");
   return { done: "Saved. The person can see it under Offers." };
 }
+
+/** Tells everyone on the credit builder waiting list, once a real partner's builder is live. */
+export async function notifyWaitlist(): Promise<FormState> {
+  const staff = await requireStaff();
+  if (staff.role !== "administrator") return { error: "Only administrators can do this." };
+  const { data, error } = await createAdminClient().rpc("staff_notify_waitlist", {
+    p_staff_user_id: staff.userId,
+  });
+  if (error) {
+    return {
+      error:
+        "There's no credit builder from a real (active) partner yet. Add one, switch it on, then try again.",
+    };
+  }
+  revalidatePath("/admin/offers");
+  return { done: `Done. ${data} ${data === 1 ? "person was" : "people were"} told in the app.` };
+}

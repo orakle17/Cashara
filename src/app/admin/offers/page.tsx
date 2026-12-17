@@ -5,6 +5,8 @@ import { formatNaira } from "@/lib/format";
 import { logView, requireStaff } from "@/server/admin/staff";
 import { createAdminClient } from "@/server/supabase/admin";
 import { AdminHeader } from "../AdminHeader";
+import { notifyWaitlist } from "./actions";
+import { NotifyWaitlistForm } from "./forms";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Offers" };
@@ -14,9 +16,13 @@ type Props = { searchParams: Promise<{ saved?: string }> };
 export default async function AdminOffersPage({ searchParams }: Props) {
   const staff = await requireStaff();
   const admin = createAdminClient();
-  const [{ data: partners }, { data: products }, { saved }] = await Promise.all([
+  const [{ data: partners }, { data: products }, waiting, { saved }] = await Promise.all([
     admin.from("partners").select("*").order("name"),
     admin.from("products").select("*").order("category").order("name"),
+    admin
+      .from("credit_builder_waitlist")
+      .select("id", { count: "exact", head: true })
+      .is("notified_at", null),
     searchParams,
   ]);
   await logView(staff, "products", null);
@@ -38,6 +44,15 @@ export default async function AdminOffersPage({ searchParams }: Props) {
         >
           Hand-offs to partners <span aria-hidden="true">→</span>
         </Link>
+
+        <section className="flex flex-col gap-2 rounded-3xl bg-card p-4">
+          <h2 className="text-[17px] font-extrabold">Credit builder waiting list</h2>
+          <p className="text-sm text-muted">
+            {waiting.count ?? 0} {waiting.count === 1 ? "person is" : "people are"} waiting to hear
+            when a credit builder is ready.
+          </p>
+          {isAdmin && <NotifyWaitlistForm action={notifyWaitlist} />}
+        </section>
 
         <section className="flex flex-col gap-2 rounded-3xl bg-card p-4">
           <div className="flex items-center justify-between">
@@ -86,11 +101,17 @@ export default async function AdminOffersPage({ searchParams }: Props) {
                     {p.name} · {partnerName.get(p.partner_id)}
                   </span>
                   <span className="text-[13px] text-muted">
-                    {isOfferCategory(p.category) ? CATEGORY_SEARCH[p.category].label : p.category} ·{" "}
-                    {p.pricing === "plan"
-                      ? `Plan, total ${formatNaira(Number(p.total_cost))}`
-                      : `Loan ${formatNaira(Number(p.min_amount))}–${formatNaira(Number(p.max_amount))}, ${p.monthly_rate_pct}% a month`}{" "}
+                    {isOfferCategory(p.category)
+                      ? CATEGORY_SEARCH[p.category].label
+                      : "Credit builder"}{" "}
+                    ·{" "}
+                    {p.pricing === "builder"
+                      ? `Holds ${formatNaira(Number(p.amount))}, total ${formatNaira(Number(p.total_cost))}`
+                      : p.pricing === "plan"
+                        ? `Plan, total ${formatNaira(Number(p.total_cost))}`
+                        : `Loan ${formatNaira(Number(p.min_amount))}–${formatNaira(Number(p.max_amount))}, ${p.monthly_rate_pct}% a month`}{" "}
                     · {p.active ? "Active" : "Off"}
+                    {p.reports_to_crc ? " · Reports to CRC" : ""}
                   </span>
                 </Link>
               </li>
