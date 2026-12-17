@@ -123,7 +123,8 @@ do $$ begin
   if (select count(*) from public.report_accounts) <> 1 then
     raise exception 'A should see their own account' using errcode = 'TFAIL';
   end if;
-  if (select count(*) from public.products) <> 2 then
+  -- 2 test products plus the 9 seeded example products.
+  if (select count(*) from public.products) <> 11 then
     raise exception 'A should see the active products' using errcode = 'TFAIL';
   end if;
 end $$;
@@ -669,6 +670,94 @@ do $$ begin
 end $$;
 update public.app_settings set value = null where key in ('retention.credit_reports_months', 'retention.audit_log_years');
 
+-- ---------------------------------------------------------------- offers
+reset role;
+do $$ begin
+  if (select total_cost from public.products where id = 'b0000000-0000-4000-8000-000000000004') <> 278000
+     or (select total_cost from public.products where id = 'b0000000-0000-4000-8000-000000000001') is not null then
+    raise exception 'a plan''s total is calculated; a loan''s depends on the search' using errcode = 'TFAIL';
+  end if;
+  begin
+    insert into public.products (partner_id, category, name, pricing) values ('a0000000-0000-4000-8000-00000000000a', 'loans_rent', 'No price', 'loan');
+    raise exception 'a product without a price was saved' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    update public.products set apply_url = 'http://insecure.example.com' where id = 'b0000000-0000-4000-8000-000000000001';
+    raise exception 'an apply link without https was saved' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$
+declare
+  ref text;
+begin
+  begin
+    insert into public.referrals (user_id, product_id, consent_id) values ('00000000-0000-0000-0000-00000000000b', 'b0000000-0000-4000-8000-000000000001', '30000000-0000-0000-0000-00000000000b');
+    raise exception 'B wrote a hand-off directly' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  ref := public.start_handoff('b0000000-0000-4000-8000-000000000001', 200000, 6, 41700, 252000, 'handoff-v0-draft', 'Draft', null, null);
+  if ref !~ '^CSH-[A-Z0-9]{10}$'
+     or (select count(*) from public.referrals where reference = ref and status = 'sent') <> 1
+     or (select count(*) from public.referral_events) <> 1
+     or (select partner_id from public.consents where type = 'partner_referral' order by granted_at desc limit 1) <> 'a0000000-0000-4000-8000-00000000000a' then
+    raise exception 'going to a partner should record the hand-off with a consent naming that partner' using errcode = 'TFAIL';
+  end if;
+  begin
+    update public.referrals set status = 'funded';
+    if found then raise exception 'B changed a hand-off''s status' using errcode = 'TFAIL'; end if;
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  insert into public.offer_searches (user_id, category, purpose, amount, term_months) values ('00000000-0000-0000-0000-00000000000b', 'loans_rent', 'rent', 300000, 6);
+  begin
+    insert into public.offer_searches (user_id, category, purpose) values ('00000000-0000-0000-0000-00000000000e', 'loans_rent', 'rent');
+    raise exception 'B saved a search for E' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000e"}', false) \g /dev/null
+do $$ begin
+  if (select count(*) from public.referrals) <> 0 or (select count(*) from public.offer_searches) <> 0
+     or (select count(*) from public.referral_events) <> 0 then
+    raise exception 'E could see B''s hand-offs or searches' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+set role service_role;
+do $$
+declare
+  r uuid := (select id from public.referrals where user_id = '00000000-0000-0000-0000-00000000000b');
+begin
+  begin
+    perform public.staff_update_handoff('00000000-0000-0000-0000-00000000000d', r, 'approved', null, null);
+    raise exception 'a reviewer updated a hand-off' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_update_handoff('00000000-0000-0000-0000-00000000000c', r, 'funded', null, null);
+    raise exception 'a hand-off skipped a step' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.staff_update_handoff('00000000-0000-0000-0000-00000000000c', r, 'approved', 'FC-123', 5000);
+  perform public.staff_update_handoff('00000000-0000-0000-0000-00000000000c', r, 'funded', null, null);
+  if (select status from public.referrals where id = r) <> 'funded'
+     or (select fee_amount from public.referrals where id = r) <> 5000
+     or (select count(*) from public.referral_events where referral_id = r) <> 3
+     or (select count(*) from public.notifications where type = 'offer_update') <> 2 then
+    raise exception 'each step should be recorded and the person told' using errcode = 'TFAIL';
+  end if;
+end $$;
+-- Withdrawing a hand-off consent marks a hand-off still with the partner as withdrawn.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$
+declare
+  ref text := public.start_handoff('b0000000-0000-4000-8000-000000000004', 250000, 6, 38000, 278000, 'v0', 'Draft', null, null);
+begin
+  perform public.withdraw_consent((select consent_id from public.referrals where reference = ref));
+  if (select status from public.referrals where reference = ref) <> 'withdrawn' then
+    raise exception 'withdrawing the consent should withdraw the hand-off' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+
 -- ---------------------------------------------------------------- signed out
 reset role;
 set role anon;
@@ -715,7 +804,7 @@ do $$ begin
      or (select count(*) from public.dispute_events where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.credit_reports where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
      or (select count(*) from public.report_accounts where user_id = '00000000-0000-0000-0000-00000000000a') <> 0
-     or (select count(*) from public.referrals) <> 0 or (select count(*) from public.tips) <> 0
+     or (select count(*) from public.referrals where user_id = '00000000-0000-0000-0000-00000000000a') <> 0 or (select count(*) from public.tips) <> 0
      or (select count(*) from public.identity_checks where user_id = '00000000-0000-0000-0000-00000000000a') <> 0 then
     raise exception 'personal data should go when an account is deleted' using errcode = 'TFAIL';
   end if;

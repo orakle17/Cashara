@@ -589,6 +589,11 @@ export type Database = {
           status: string;
           partner_reference: string | null;
           fee_amount: number | null;
+          reference: string | null;
+          amount: number | null;
+          term_months: number | null;
+          monthly: number | null;
+          total_cost: number | null;
           created_at: string;
           updated_at: string;
         },
@@ -635,6 +640,86 @@ export type Database = {
           updated_at: string;
         },
         "key"
+      >;
+      partners: Table<
+        {
+          id: string;
+          name: string;
+          type: string;
+          licence_number: string | null;
+          regulator: string | null;
+          status: string;
+          is_example: boolean;
+          created_at: string;
+          updated_at: string;
+        },
+        "name" | "type"
+      >;
+      products: Table<
+        {
+          id: string;
+          partner_id: string;
+          category: string;
+          name: string;
+          description: string | null;
+          pricing: string;
+          amount: number | null;
+          deposit: number;
+          monthly: number | null;
+          term_months: number | null;
+          min_amount: number | null;
+          max_amount: number | null;
+          min_term: number | null;
+          max_term: number | null;
+          monthly_rate_pct: number | null;
+          upfront_fee_pct: number;
+          total_cost: number | null;
+          rules: Json;
+          apply_url: string | null;
+          active: boolean;
+          is_example: boolean;
+          created_at: string;
+          updated_at: string;
+        },
+        "partner_id" | "category" | "name"
+      >;
+      referral_events: Table<
+        {
+          id: string;
+          referral_id: string;
+          user_id: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        },
+        "referral_id" | "user_id" | "status"
+      >;
+      offer_searches: Table<
+        {
+          id: string;
+          user_id: string;
+          category: string;
+          purpose: string;
+          amount: number | null;
+          term_months: number | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "user_id" | "category" | "purpose"
+      >;
+      audit_log: Table<
+        {
+          id: string;
+          actor: string;
+          actor_role: string | null;
+          action: string;
+          target_table: string;
+          target_id: string | null;
+          at: string;
+          created_at: string;
+          updated_at: string;
+        },
+        "actor" | "action" | "target_table"
       >;
       notifications: Table<
         {
@@ -715,6 +800,30 @@ export type Database = {
         Returns: undefined;
       };
       apply_retention: { Args: Record<string, never>; Returns: Json };
+      start_handoff: {
+        Args: {
+          p_product_id: string;
+          p_amount: number;
+          p_term_months: number;
+          p_monthly: number;
+          p_total_cost: number;
+          p_wording_version: string;
+          p_wording_text: string;
+          p_ip: string | null;
+          p_device: string | null;
+        };
+        Returns: string;
+      };
+      staff_update_handoff: {
+        Args: {
+          p_staff_user_id: string;
+          p_referral_id: string;
+          p_status: string | null;
+          p_partner_reference: string | null;
+          p_fee_amount: number | null;
+        };
+        Returns: undefined;
+      };
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
       prepare_account_deletion: { Args: { p_user_id: string }; Returns: undefined };
       log_data_download: { Args: Record<string, never>; Returns: undefined };
