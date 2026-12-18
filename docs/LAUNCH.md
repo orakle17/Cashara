@@ -129,7 +129,16 @@ Until there's a signed agreement, don't add a real partner's name, logo or produ
 
 Offers, the credit builder and lender checks are switched on and off by an administrator in Team admin → Switches, with a reason each time. The live database starts with every switch off. On the live app a feature can't be switched on while its service is still the mock: connect the real partner first. Remove any old `CASHARA_FEATURE_*` settings from Vercel: the app no longer reads them.
 
-## 9. Premium (not built: decide later)
+## 9. Pidgin
+
+Pidgin is a draft until a fluent reader checks it (word list and where everything lives: `docs/design/pidgin.md`). Then:
+
+1. Tick "Pidgin checked by a fluent reader" on Team admin → Launch, naming them in the note.
+2. Switch Pidgin on in Team admin → Switches.
+
+Also ask the lawyer whether consents and the privacy notice need approved Pidgin versions. Until then they show in English, with a Pidgin note saying why, and each consent records the exact English wording shown.
+
+## 10. Premium (not built: decide later)
 
 Premium was put on hold in December 2026. Before planning it again, find out:
 
@@ -137,7 +146,7 @@ Premium was put on hold in December 2026. Before planning it again, find out:
 - From the lawyer: subscription terms, cancelling and refunds, and any consumer-protection rules for paid tiers.
 - From the founders: what stays free for everyone. Proposed: the report, tips, disputes, guides, consent rights and deleting your data always stay free; premium only adds convenience.
 
-## 10. Before the doors open
+## 11. Before the doors open
 
 - Outside security test (a firm or independent tester checks the live app), or a recorded
   decision not to.

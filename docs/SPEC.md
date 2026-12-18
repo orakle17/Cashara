@@ -278,6 +278,7 @@ The lawyer's advice overrides anything here. Build so these can be changed easil
 - **Small and light.** Keep each page's download small: no large images, a limited number of fonts and font weights.
 - **Patchy connections.** Show the last saved report and tips when offline, with a note saying when it was last updated. Retry failed requests rather than losing what the user typed.
 - **Local formats.** Naira with ₦ and commas (₦1,200,000), dates like 12 December 2026, West Africa Time, Nigerian phone numbers (+234).
+- **Languages.** English and Naijá (Pidgin). Every sentence lives in `src/i18n/en.ts` and `src/i18n/pcm.ts`; the Pidgin is checked by a fluent reader before launch (`docs/design/pidgin.md`). Hausa, Yorùbá and Igbo can be added later the same way (Hausa needs an extra font for ɓ, ɗ, ƙ, ƴ).
 - **Accessible.** Text contrast at least 4.5:1, buttons at least 44px tall, every control labelled for screen readers, works when the phone's text size is increased.
 - **Plain English** in every message, including errors, which say what went wrong and what to do next.
 - **Tests.** Automated tests for the tip rules and templates, eligibility rules, total-cost calculations and consent checks. These are where a mistake would hurt users most.
@@ -302,6 +303,7 @@ Each milestone ends with something the founders can click through and check on a
 | 12  | Money guides and calculators   | Guides can be edited in admin; the loan cost and budget calculators give correct totals in tests                                                                                                                                                                                                  |
 | 13  | Premium and payments           | **On hold** (December 2026) until CRC's price per pull and refresh limits are known, and the lawyer has seen the subscription terms (`docs/LAUNCH.md` → Premium). When planned: a user can subscribe through the payment mock, premium features switch on, and they can cancel                    |
 | 14  | Feature switches               | Every partner-dependent feature can be turned on or off in admin without new code                                                                                                                                                                                                                 |
+| 15  | English and Pidgin             | People can choose English or Naijá (Pidgin) on Welcome or in Settings; every user screen, tip, guide and notification has both; Pidgin is switched on in admin only once a fluent reader has checked it; consents stay in approved English until the lawyer approves Pidgin                       |
 
 Every milestone can be built now using mocks. Only switching a partner feature on for real users waits on that partner's signed contract and the lawyer's sign-off.
 
