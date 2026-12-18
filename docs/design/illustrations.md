@@ -24,6 +24,12 @@ All illustrations share one style so the app looks like a set. They are made wit
 
 Paste each prompt as it is. If the tool accepts a reference image, attach `tips-climb.webp` to keep the style consistent.
 
+**Money guides header** (light blue, portrait 3:4, `guides-book.webp`, alt: "A man reading a book next to a calculator and coins"). Until it's made, the Guides header shows the title only.
+
+```
+Flat 2D vector illustration, thick dark navy outlines, clean rounded shapes, no gradients. A smiling young Nigerian man with short hair, wearing a green shirt with lilac geometric pattern, sitting cross-legged and reading an open book. Beside him floats a simple calculator and a small stack of gold coins. Colours: lilac purple, warm gold, deep green, mint, dark navy outlines. Plain solid light blue background, colour #CFE6FF, no other scenery. No text, no numbers, no logos. Portrait 3:4, centred with space around.
+```
+
 **Sign-up header** (violet, square)
 
 ```

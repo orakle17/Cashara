@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExampleBadge } from "@/components/ExampleBadge";
+import { GuidesCard } from "@/components/guides/GuidesCard";
 import { NoFileSection, ScoreSection } from "@/components/home/HomeContent";
 import { NextMoves } from "@/components/home/NextMoves";
 import { Icon } from "@/components/Icon";
@@ -70,6 +71,8 @@ export default async function HomePage({ params }: Props) {
             <NextMoves tips={tips} tipsHref={tipsHref} />
           </>
         )}
+
+        <GuidesCard />
 
         <p className="px-1 text-[13px] leading-relaxed text-muted">
           Example data from the credit bureau mock. {user.firstName} isn&apos;t a real person.

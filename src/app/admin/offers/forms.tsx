@@ -9,7 +9,7 @@ type Action = (prev: FormState, form: FormData) => Promise<FormState>;
 
 export type FieldSpec =
   | { kind: "text"; name: string; label: string; hint?: string; inputMode?: "numeric" | "decimal" }
-  | { kind: "textarea"; name: string; label: string; hint?: string }
+  | { kind: "textarea"; name: string; label: string; hint?: string; rows?: number }
   | {
       kind: "select";
       name: string;
@@ -93,7 +93,7 @@ export function AdminForm({
               <textarea
                 id={id}
                 name={f.name}
-                rows={2}
+                rows={f.rows ?? 2}
                 defaultValue={values[f.name] ?? ""}
                 disabled={readOnly}
                 className="rounded-xl bg-page p-3 text-sm"

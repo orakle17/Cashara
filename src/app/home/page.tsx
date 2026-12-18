@@ -6,6 +6,7 @@ import { NextMoves } from "@/components/home/NextMoves";
 import { Icon } from "@/components/Icon";
 import { OfflineNotice } from "@/components/OfflineNotice";
 import { SignOutButton } from "@/components/SignOutButton";
+import { GuidesCard } from "@/components/guides/GuidesCard";
 import { TabBar, type TabId } from "@/components/TabBar";
 import { appTabHref } from "@/lib/tabs";
 import { getConfig } from "@/server/adapters";
@@ -134,6 +135,8 @@ export default async function HomePage() {
             <NextMoves tips={saved?.tips ?? []} tipsHref="/tips" />
           </>
         )}
+
+        <GuidesCard />
 
         {getConfig().providers.bureau === "mock" && (
           <p className="px-1 text-[13px] leading-relaxed text-muted">

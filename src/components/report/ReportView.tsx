@@ -294,6 +294,13 @@ export function ReportView({
                 If something on your report looks wrong, you can ask CRC to check it. It&apos;s
                 free.
               </p>
+              <Link
+                href="/guides/fix-a-mistake"
+                prefetch={false}
+                className="flex min-h-11 items-center text-sm font-extrabold text-brand-text"
+              >
+                How to fix a mistake on your report
+              </Link>
             </section>
           ) : (
             <>

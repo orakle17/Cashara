@@ -19,6 +19,10 @@ const PATHS = {
   building: "M4 21V8l8-5 8 5v13M3 21h18M9 21v-5h6v5M9 11h.01M15 11h.01",
   briefcase:
     "M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18",
+  calculator:
+    "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8.5 6h7v3.5h-7zM9 14h.01M12 14h.01M15 14h.01M9 18h.01M12 18h.01M15 18h.01",
+  wallet: "M19 8V6a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15v10H5a2 2 0 0 1-2-2V7M16 14h.01",
+  book: "M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6",
 } as const;
 
 export type IconName = keyof typeof PATHS;

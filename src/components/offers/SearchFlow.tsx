@@ -284,7 +284,16 @@ export function SearchFlow({
         </legend>
         <p className="text-sm leading-relaxed text-muted">
           Fill in both to see what each offer would leave you each month. We don&apos;t keep or
-          share these.
+          share these.{" "}
+          <a
+            href="/guides/budget-calculator"
+            target="_blank"
+            rel="noopener"
+            className="font-extrabold text-brand-text underline underline-offset-2"
+          >
+            Not sure? Use the budget calculator
+            <span className="sr-only"> (opens in a new tab, so you keep what you typed here)</span>
+          </a>
         </p>
         {(
           [

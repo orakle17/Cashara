@@ -93,6 +93,7 @@ export default async function SettingsPage() {
           />
         )}
         <LinkRow href="/notifications" title="Notifications" sub="Updates and monthly reminders" />
+        <LinkRow href="/guides" title="Money guides" sub="Short reads and calculators" />
         <LinkRow href="/privacy" title="Privacy notice" sub="How Cashara uses your data" />
         <LinkRow
           href="/settings/delete"

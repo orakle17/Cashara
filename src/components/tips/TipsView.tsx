@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { GuidesCard } from "@/components/guides/GuidesCard";
 import { sendTipFeedback } from "@/app/tips/actions";
 import { Icon } from "@/components/Icon";
 import { Illustration } from "@/components/Illustration";
@@ -380,6 +381,8 @@ export function TipsView({
             className="size-16 shrink-0 rounded-full object-cover object-[50%_35%]"
           />
         </Link>
+
+        <GuidesCard />
 
         {note}
       </div>

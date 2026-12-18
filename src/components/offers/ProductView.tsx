@@ -117,6 +117,15 @@ export function ProductView({
         <p className="text-[13px] text-muted">
           The lender will confirm the exact terms before you agree. Check them against these.
         </p>
+        {product.pricing.kind !== "builder" && (
+          <Link
+            href={`/guides/loan-calculator${product.pricing.kind === "plan" ? "?mode=plan" : ""}`}
+            prefetch={false}
+            className="flex min-h-11 items-center self-start text-sm font-extrabold text-brand-text"
+          >
+            Try other numbers in the loan cost calculator
+          </Link>
+        )}
       </section>
 
       {check && (

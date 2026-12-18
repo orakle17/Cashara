@@ -33,6 +33,7 @@ export function AdminHeader({
           ["/admin/disputes", "Disputes"],
           ["/admin/pilot", "Pilot reports"],
           ["/admin/offers", "Offers"],
+          ["/admin/guides", "Guides"],
           ["/admin/launch", "Launch"],
         ].map(([href, label]) => (
           <Link

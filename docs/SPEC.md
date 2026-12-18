@@ -116,7 +116,7 @@ Colour is never the only signal: every status also has words. All text meets 4.5
 | Your offers               | Category tiles, recent searches, your applications (hand-offs and what lenders reported), ways to get more offers; example partners marked "Example"                                                                                                                                                        | 2       |
 | Offers by category        | A short search (purpose, amount, term, optional pay and spending), then matched offers with full costs, fit label, "Not yet" reasons; Apply goes to the partner's website after a one-tap consent                                                                                                           | 2       |
 | Notifications             | Behind the bell on Home (with a count): report changes (what changed, in plain words), dispute and lender updates, pilot report status, the credit builder list, and monthly tip reminders (never nudges to borrow; can be switched off). In-app now; opt-in texts and WhatsApp for important updates later | 2       |
-| Money guides              | Short guides and two calculators: total cost of a loan, and a monthly budget                                                                                                                                                                                                                                | 1       |
+| Money guides              | Short guides (edited in admin, readable without signing in) and two calculators: total cost of a loan or pay-small-small plan, and a monthly budget. Calculators run on the phone; entries stay on the phone. The budget never suggests how much to borrow                                                  | 1       |
 | Premium                   | Optional paid tier: more frequent report refreshes and detailed alerts, paid in app                                                                                                                                                                                                                         | 2       |
 
 **Main flow:** sign in → identity and consent → report pulled → tips generated automatically → home shows score and next tip → user works through the tips → offers unlock.
@@ -128,6 +128,7 @@ Colour is never the only signal: every status also has words. All text meets 4.5
 - **Users:** search by phone, see consents and activity. Identity numbers (BVN or NIN) are never shown in full.
 - **Partners and products:** add or edit partners, products, eligibility rules and terms.
 - **Referrals:** which offers users chose, and status reported back by partners.
+- **Money guides:** add, edit, publish and order guides (plain text with simple marks, never HTML). Administrators only; changes go in the audit log.
 
 ## Data model
 
