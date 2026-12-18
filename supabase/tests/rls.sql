@@ -979,8 +979,8 @@ insert into public.guides (slug, topic, title, summary, body, published)
   values ('draft-guide', 'money', 'A draft', 'Not ready for people yet.', 'Draft body for testing only.', false);
 set role anon;
 do $$ begin
-  if (select count(*) from public.guides) <> 6 then
-    raise exception 'signed-out people should see the 6 published guides only' using errcode = 'TFAIL';
+  if (select count(*) from public.guides) <> 12 or (select count(*) from public.guides where language = 'pcm') <> 6 then
+    raise exception 'signed-out people should see the 12 published guides (6 English, 6 Pidgin) only' using errcode = 'TFAIL';
   end if;
   if exists (select 1 from public.guides where slug = 'draft-guide') then
     raise exception 'a draft guide was shown' using errcode = 'TFAIL';
@@ -994,11 +994,11 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
 do $$ begin
-  if (select count(*) from public.guides) <> 6 then
-    raise exception 'signed-in people should see the 6 published guides only' using errcode = 'TFAIL';
+  if (select count(*) from public.guides) <> 12 then
+    raise exception 'signed-in people should see the 12 published guides only' using errcode = 'TFAIL';
   end if;
   begin
-    update public.guides set title = 'Changed' where slug = 'make-a-budget';
+    update public.guides set title = 'Changed' where slug = 'make-a-budget' and language = 'en';
     if found then raise exception 'a person changed a guide' using errcode = 'TFAIL'; end if;
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
   begin
@@ -1008,7 +1008,7 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  if (select title from public.guides where slug = 'make-a-budget') <> 'Making a monthly budget' then
+  if (select title from public.guides where slug = 'make-a-budget' and language = 'en') <> 'Making a monthly budget' then
     raise exception 'a guide was changed by someone who shouldn''t' using errcode = 'TFAIL';
   end if;
   begin
@@ -1017,6 +1017,47 @@ do $$ begin
   exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
 end $$;
 delete from public.guides where slug = 'draft-guide';
+
+-- ---------------------------------------------------------------- languages
+-- People set their own language only; notifications the database writes come in Pidgin for
+-- people who chose it.
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$ begin
+  perform public.set_language('pcm');
+  begin
+    perform public.set_language('fr');
+    raise exception 'an unknown language was saved' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+  begin
+    perform public.set_language('pcm');
+    raise exception 'someone signed out set a language' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
+do $$ begin
+  if (select language from public.profiles where user_id = '00000000-0000-0000-0000-00000000000b') <> 'pcm' then
+    raise exception 'the language choice was not saved' using errcode = 'TFAIL';
+  end if;
+  insert into public.notifications (user_id, type, title, body)
+    values ('00000000-0000-0000-0000-00000000000b', 'system', 'Your dispute has an update', 'Open Report, then Disputes, to see it.'),
+           ('00000000-0000-0000-0000-00000000000b', 'reminder', 'You have 3 tips still to do', 'Each one you finish can make your record stronger.'),
+           ('00000000-0000-0000-0000-00000000000b', 'system', 'A message the team typed', 'Kept exactly as typed.');
+  if not exists (select 1 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000b' and title = 'Your dispute get update' and body = 'Open Report, then Disputes, make you see am.')
+     or not exists (select 1 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000b' and title = 'You get 3 tips wey you never do')
+     or not exists (select 1 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000b' and title = 'A message the team typed') then
+    raise exception 'notifications should come in Pidgin for people who chose it, and typed ones stay as typed' using errcode = 'TFAIL';
+  end if;
+  if (select count(*) from public.feature_switches where key = 'pidgin' and not enabled) <> 1 then
+    raise exception 'Pidgin should start switched off' using errcode = 'TFAIL';
+  end if;
+  delete from public.notifications where user_id = '00000000-0000-0000-0000-00000000000b' and type in ('system', 'reminder') and created_at > now() - interval '1 minute';
+  update public.profiles set language = 'en' where user_id = '00000000-0000-0000-0000-00000000000b';
+end $$;
 
 do $$ begin
   if (select full_name from public.profiles where user_id = '00000000-0000-0000-0000-00000000000a') <> 'Example A' then
