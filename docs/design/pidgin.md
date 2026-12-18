@@ -46,6 +46,10 @@ Words in `{curly brackets}` are blanks filled in by the app, like `{lender}` or 
 | Not yet                         | Never reach yet                                 |
 | please try again in a minute    | abeg try again after one minute                 |
 | we couldn't…                    | we no fit…                                      |
+| new here                        | new for here                                    |
+| it's common                     | na normal thing                                 |
+| looking good (status)           | e dey okay                                      |
+| even with no loans yet          | even if you never collect any loan before       |
 | your network/internet           | your network                                    |
 
 ## Not translated

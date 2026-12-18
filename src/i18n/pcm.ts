@@ -55,7 +55,7 @@ export const pcm: Messages = {
     step: "Step 1 of 2",
     title: "Make we sign you in",
     intro:
-      "Use the phone number wey you go keep. You new here? This one go also open your account.",
+      "Use the phone number wey you go keep. You new for here? This one go also open your account.",
     notOpen: "Cashara never open yet. We dey finish the last checks. You fit still",
     notSwitchedOn: "Sign-in never on for this test build. You fit still",
     beforeYouStart: "Before you start, read our",
@@ -373,7 +373,7 @@ export const pcm: Messages = {
     noFileAlt: "One man wey dey smile dey drop coin inside savings jar wey plant dey grow from am",
     noFileTitle: "No credit file yet",
     noFileBody:
-      "CRC no get credit history for you yet. E common, and e no be bad mark. Your tips go show you easy ways to start one.",
+      "CRC no get credit history for you yet. Na normal thing, and e no be bad mark. Your tips go show you easy ways to start one.",
     checked: "We check am {date}",
     seeHow: "See how to start",
     nextMoves: "Wetin you fit do next",
@@ -393,7 +393,7 @@ export const pcm: Messages = {
     tabs: { accounts: "Accounts", searches: "Searches", disputes: "Disputes" },
     noFileTitle: "CRC no get credit file for you yet",
     noFileBody:
-      "CRC no get record of any loan or payment for you. E common, and e no be bad mark. Your record go start with your first loan, phone plan or credit builder.",
+      "CRC no get record of any loan or payment for you. Na normal thing, and e no be bad mark. Your record go start with your first loan, phone plan or credit builder.",
     youDisputed: "You don dispute the {kind} with {lender}",
     seeDispute: "See your dispute",
     notYours: "1 {kind} no be like your own",
@@ -539,7 +539,7 @@ export const pcm: Messages = {
     statuses: {
       needs_action: "E need action",
       nearly_there: "E don almost reach",
-      looking_good: "E dey look good",
+      looking_good: "E dey okay",
     },
     names: {
       payments: "How you don dey pay",
@@ -1040,7 +1040,7 @@ export const pcm: Messages = {
     illustrationAlt: "One man dey drop coins inside jar wey plant dey grow from am",
     startTitle: "Start your credit record",
     startIntro:
-      "Lenders dey look for record of on-time payments. See how you fit start one, even if you never collect any loan.",
+      "Lenders dey look for record of on-time payments. See how you fit start one, even if you never collect any loan before.",
     rebuildTitle: "Build am back with on-time payments",
     rebuildIntro:
       "Every month wey you pay on time go enter your report. The recent months count pass.",
