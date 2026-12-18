@@ -132,6 +132,8 @@ const FEATURE_SERVICE: Record<Feature, Service> = {
 
 export interface LaunchInput {
   config: AppConfig;
+  /** Partner features switched on in Team admin → Switches. */
+  features: Record<Feature, boolean>;
   companyName: string;
   /** Wording now shown to people: name → version (draft versions end in "-draft"). */
   wordingVersions: Record<string, string>;
@@ -162,7 +164,7 @@ export function launchChecks(input: LaunchInput): LaunchCheck[] {
   });
   const mockCore = CORE_SERVICES.filter((s) => config.providers[s] === "mock");
   const mockFeatures = (Object.keys(FEATURE_SERVICE) as Feature[]).filter(
-    (f) => config.features[f] && config.providers[FEATURE_SERVICE[f]] === "mock",
+    (f) => input.features[f] && config.providers[FEATURE_SERVICE[f]] === "mock",
   );
   const drafts = Object.entries(input.wordingVersions).filter(([, v]) => v.endsWith("-draft"));
   const unsetRetention = Object.entries(input.retention).filter(
@@ -186,7 +188,7 @@ export function launchChecks(input: LaunchInput): LaunchCheck[] {
       "settings.partner_features",
       "No partner feature shows example data to real people",
       mockFeatures.length === 0,
-      `Switch these off until their partner signs: ${mockFeatures.join(", ")}.`,
+      `Switch these off in Team admin → Switches until their partner signs: ${mockFeatures.join(", ")}.`,
     ),
     auto(
       "settings.report_routes",

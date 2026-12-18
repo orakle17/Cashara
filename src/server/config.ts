@@ -1,7 +1,8 @@
 import { IDENTITY_NUMBER_TYPES, type IdentityNumberType } from "@/lib/identity-number";
 
 /**
- * Which provider each outside service uses, and which partner features are switched on.
+ * Which provider each outside service uses, and other set-up for this copy of the app.
+ * Partner features are switched on and off in Team admin → Switches (src/server/features.ts).
  * Read from environment variables (see .env.example). Every service runs on "mock" until
  * its contract is signed; a real provider is added as a new option here, never in screens.
  */
@@ -29,14 +30,9 @@ export const PROVIDERS: Record<Service, readonly string[]> = {
   ai: ["mock"],
 };
 
+/** Partner features, switched in Team admin (feature_switches), not here. */
 export const FEATURES = ["credit_builder", "offers", "preapproval", "payments"] as const;
 export type Feature = (typeof FEATURES)[number];
-
-/**
- * Features that stay off unless switched on. The lender's own check is an optional extra for
- * a partner that offers one; the usual way to apply is straight to the lender's site.
- */
-const OFF_UNLESS_SET: readonly Feature[] = ["preapproval"];
 
 /**
  * How people can get their report into Cashara. "bureau": Cashara pulls it from CRC with
@@ -48,7 +44,6 @@ export type ReportRoute = (typeof REPORT_ROUTES)[number];
 
 export interface AppConfig {
   providers: Record<Service, string>;
-  features: Record<Feature, boolean>;
   /** BVN or NIN. Must be confirmed before launch (docs/SPEC.md → Must be confirmed before launch). */
   identityNumber: IdentityNumberType;
   /** Which ways to get a report sign-up offers (CASHARA_REPORT_ROUTES, comma-separated). */
@@ -79,17 +74,6 @@ export function readConfig(env: Env): AppConfig {
     providers[service] = value;
   }
 
-  const features = {} as Record<Feature, boolean>;
-  for (const feature of FEATURES) {
-    const key = `CASHARA_FEATURE_${feature.toUpperCase()}`;
-    const fallback = OFF_UNLESS_SET.includes(feature) ? "off" : "on";
-    const value = (env[key] ?? fallback).trim().toLowerCase();
-    if (value !== "on" && value !== "off") {
-      throw new ConfigError(`${key} must be "on" or "off", not "${value}".`);
-    }
-    features[feature] = value === "on";
-  }
-
   const identityNumber = (env.CASHARA_IDENTITY_NUMBER ?? "bvn").trim().toLowerCase();
   if (!(IDENTITY_NUMBER_TYPES as readonly string[]).includes(identityNumber)) {
     throw new ConfigError(
@@ -115,7 +99,6 @@ export function readConfig(env: Env): AppConfig {
 
   return {
     providers,
-    features,
     identityNumber: identityNumber as IdentityNumberType,
     reportRoutes: [...new Set(routes)] as ReportRoute[],
     environment,

@@ -5,6 +5,7 @@ import { CONFIRMATIONS, isOpenForPeople, launchChecks, type LaunchInput } from "
 function input(overrides: Partial<LaunchInput> = {}): LaunchInput {
   return {
     config: readConfig({}),
+    features: { offers: true, credit_builder: true, preapproval: false, payments: false },
     companyName: "Cardozer Global Ltd",
     wordingVersions: { report_pull: "report-pull-v1-draft", privacy: "privacy-v2-draft" },
     retention: { "retention.credit_reports_months": null },
@@ -50,13 +51,12 @@ describe("launch checks", () => {
   });
 
   it("passes partner features that are switched off", () => {
-    const config = readConfig({
-      CASHARA_FEATURE_CREDIT_BUILDER: "off",
-      CASHARA_FEATURE_OFFERS: "off",
-      CASHARA_FEATURE_PREAPPROVAL: "off",
-      CASHARA_FEATURE_PAYMENTS: "off",
-    });
-    expect(failing(input({ config }))).not.toContain("settings.partner_features");
+    const off = { offers: false, credit_builder: false, preapproval: false, payments: false };
+    expect(failing(input({ features: off }))).not.toContain("settings.partner_features");
+    const on = launchChecks(input()).find((c) => c.key === "settings.partner_features");
+    expect(on?.detail).toBe(
+      "Switch these off in Team admin → Switches until their partner signs: credit_builder, offers.",
+    );
   });
 
   it("stays closed in live until every check passes, and test builds stay open", () => {

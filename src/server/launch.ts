@@ -11,7 +11,9 @@ import {
 } from "@/content/legal";
 import { LETTER_TEMPLATE_VERSION } from "@/domain/disputes/letter";
 import { isOpenForPeople, launchChecks, type LaunchCheck } from "@/domain/launch/checks";
+import type { Features } from "@/domain/features/switches";
 import { getConfig } from "@/server/adapters";
+import { getFeatures } from "@/server/features";
 import { createAdminClient } from "@/server/supabase/admin";
 import { readAuthEnv } from "@/server/supabase/env";
 
@@ -22,7 +24,7 @@ export interface LaunchStatus {
 }
 
 /** The wording people see now, by name and version (approved versions don't end in -draft). */
-export function wordingInUse(): Record<string, string> {
+export function wordingInUse(features: Features): Record<string, string> {
   const upload = getConfig().reportRoutes.includes("upload");
   return {
     "report-pull consent": CURRENT_REPORT_PULL_CONSENT,
@@ -33,12 +35,8 @@ export function wordingInUse(): Record<string, string> {
           "report-sharing consent": CURRENT_PILOT_SHARE_CONSENT,
         }
       : {}),
-    ...(getConfig().features.offers
-      ? { "going-to-a-partner consent": CURRENT_HANDOFF_CONSENT }
-      : {}),
-    ...(getConfig().features.preapproval
-      ? { "lender check consent": CURRENT_PREAPPROVAL_CONSENT }
-      : {}),
+    ...(features.offers ? { "going-to-a-partner consent": CURRENT_HANDOFF_CONSENT } : {}),
+    ...(features.preapproval ? { "lender check consent": CURRENT_PREAPPROVAL_CONSENT } : {}),
     "privacy notice": PRIVACY_NOTICE_VERSION,
     "letter to CRC": LETTER_TEMPLATE_VERSION,
   };
@@ -48,10 +46,11 @@ export function wordingInUse(): Record<string, string> {
 export async function loadLaunchStatus(): Promise<LaunchStatus> {
   const config = getConfig();
   const admin = createAdminClient();
-  const [settings, staff, confirmations] = await Promise.all([
+  const [settings, staff, confirmations, features] = await Promise.all([
     admin.from("app_settings").select("key, value").like("key", "retention.%"),
     admin.from("staff_members").select("id, display_name, role, active"),
     admin.from("launch_confirmations").select("key, note, confirmed_at, confirmed_by"),
+    getFeatures(),
   ]);
   if (settings.error || staff.error || confirmations.error) {
     throw new Error("Couldn't read the launch checks");
@@ -65,8 +64,9 @@ export async function loadLaunchStatus(): Promise<LaunchStatus> {
   );
   const checks = launchChecks({
     config,
+    features,
     companyName: COMPANY_NAME,
-    wordingVersions: wordingInUse(),
+    wordingVersions: wordingInUse(features),
     retention: Object.fromEntries(
       (settings.data ?? [])
         .filter((r) => r.key !== "retention.example_sms_days")
