@@ -94,6 +94,12 @@ export const CONFIRMATIONS: LaunchItem[] = [
     label: "Pilot upload flow tested on a phone, including second-person publishing",
   },
   {
+    key: "founders.guides",
+    group: "Founders",
+    label:
+      "Money guides read and approved (Team admin → Guides); the lawyer has seen Borrowing safely",
+  },
+  {
     key: "security.leaked_passwords",
     group: "Security",
     label: "Leaked-password protection on in Supabase Auth",
