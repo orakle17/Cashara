@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 import { ConfigError, FEATURES, readConfig, SERVICES } from "./config";
 
 describe("readConfig", () => {
-  it("defaults every service to the mock and every feature to on", () => {
+  it("defaults every service to the mock and every feature but lender checks to on", () => {
     const config = readConfig({});
     for (const service of SERVICES) expect(config.providers[service]).toBe("mock");
-    for (const feature of FEATURES) expect(config.features[feature]).toBe(true);
+    for (const feature of FEATURES) {
+      expect(config.features[feature]).toBe(feature !== "preapproval");
+    }
+  });
+  it("keeps lender checks off unless switched on", () => {
+    expect(readConfig({ CASHARA_FEATURE_PREAPPROVAL: "on" }).features.preapproval).toBe(true);
+    expect(readConfig({ CASHARA_FEATURE_PREAPPROVAL: "off" }).features.preapproval).toBe(false);
   });
   it("refuses a provider that doesn't exist yet", () => {
     expect(() => readConfig({ CASHARA_BUREAU_PROVIDER: "crc" })).toThrow(ConfigError);

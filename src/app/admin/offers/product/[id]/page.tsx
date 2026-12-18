@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { checkFit, FIT_TEXT, fitProfile, parseRules } from "@/domain/offers/eligibility";
 import { CATEGORY_SEARCH, OFFER_CATEGORIES } from "@/domain/offers/search";
+import { getConfig } from "@/server/adapters";
 import { logView, requireStaff } from "@/server/admin/staff";
 import { SAMPLE_USERS, loadSampleReport } from "@/server/sample-users";
 import { createAdminClient } from "@/server/supabase/admin";
@@ -241,7 +242,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
             {
               kind: "heading",
               label: "The lender's own check",
-              hint: "Only if the lender offers a quick check of whether they'd likely accept someone.",
+              hint: getConfig().features.preapproval
+                ? "Only if the lender offers a quick check of whether they'd likely accept someone."
+                : "Lender checks are switched off, so people don't see this yet. Fill it in now if the lender offers one; it shows once the switch (CASHARA_FEATURE_PREAPPROVAL) is on.",
             },
             { kind: "check", name: "preapproval", label: "The lender offers its own check" },
             {

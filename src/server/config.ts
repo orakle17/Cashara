@@ -33,6 +33,12 @@ export const FEATURES = ["credit_builder", "offers", "preapproval", "payments"] 
 export type Feature = (typeof FEATURES)[number];
 
 /**
+ * Features that stay off unless switched on. The lender's own check is an optional extra for
+ * a partner that offers one; the usual way to apply is straight to the lender's site.
+ */
+const OFF_UNLESS_SET: readonly Feature[] = ["preapproval"];
+
+/**
  * How people can get their report into Cashara. "bureau": Cashara pulls it from CRC with
  * their BVN or NIN. "upload": they upload the self-enquiry report they got from CRC, and the
  * team types it in (the pilot, until the CRC agreement is live). Set to "bureau" once CRC is live.
@@ -76,7 +82,8 @@ export function readConfig(env: Env): AppConfig {
   const features = {} as Record<Feature, boolean>;
   for (const feature of FEATURES) {
     const key = `CASHARA_FEATURE_${feature.toUpperCase()}`;
-    const value = (env[key] ?? "on").trim().toLowerCase();
+    const fallback = OFF_UNLESS_SET.includes(feature) ? "off" : "on";
+    const value = (env[key] ?? fallback).trim().toLowerCase();
     if (value !== "on" && value !== "off") {
       throw new ConfigError(`${key} must be "on" or "off", not "${value}".`);
     }

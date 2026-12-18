@@ -124,7 +124,10 @@ export async function searchOffers(
   }
   const matched = matchOffers(products, read.search, profile);
   // The lender's own answers, where the person asked for one in the last 30 days.
-  const checks = ctx.sample ? new Map() : await loadChecks(await createUserClient());
+  const checks =
+    ctx.sample || !getConfig().features.preapproval
+      ? new Map()
+      : await loadChecks(await createUserClient());
   const offers = matched.offers.map((o) => ({ ...o, check: checks.get(o.product.id) ?? null }));
   const outsideAmount = matched.outsideAmount;
   return {

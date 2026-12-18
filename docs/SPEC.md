@@ -15,7 +15,7 @@ Cashara is a credit-health app for Nigerians. It shows people their credit repor
 - Goals: loans and rent, phones, solar, cars, homes, business
 - Credit builder with a partner
 - Offers by category, with fit labels, full costs and consented referrals
-- Pre-approval: lenders' own eligibility checks, where they offer them
+- Pre-approval: lenders' own eligibility checks, where they offer them (optional extra, switched off until a partner offers a check that's worth the extra step)
 - Alerts when a report changes, plus reminders
 - Money guides and simple calculators (loan cost, budget)
 - Optional premium tier with in-app payment
@@ -228,7 +228,7 @@ Tips are ordered by impact. Each has a state (to do, in progress, done) and, whe
 | Good chance     | Meets every rule, but close on one (within 2 months, at the late-payment limit, or within 20 score points) |
 | Not yet         | Fails a rule. Show which one, in plain words, and how far away they are ("You have 8 of 12 months")        |
 
-The label is Cashara's estimate, never a decision. Show "The lender makes the final decision" on every offer's detail screen. Rules about things Cashara doesn't collect (income, job, address) aren't guessed: the offer says the lender will ask. Where a lender offers its own check (pre-approval), the person can ask for it: a consent names the lender and lists exactly what's sent (name, phone, a summary of the report, the amount and term, and the BVN or NIN typed in only if the lender needs it, never kept). The lender's answer replaces the estimate for 30 days, credited to the lender ("Lender A's check: likely to accept you"), never as an approval. Whether the check shows on the person's report is recorded per lender and shown before they agree.
+The label is Cashara's estimate, never a decision. Show "The lender makes the final decision" on every offer's detail screen. Rules about things Cashara doesn't collect (income, job, address) aren't guessed: the offer says the lender will ask. Where a lender offers its own check (pre-approval) and the switch is on, the person can ask for it. The switch is **off by default**: the usual way is straight from the offer to the lender's site, and the check only earns its extra step when a lender's full application would leave a mark on the report or takes real effort. When on, a consent names the lender and lists exactly what's sent (name, phone, a summary of the report, the amount and term, and the BVN or NIN typed in only if the lender needs it, never kept). The lender's answer replaces the estimate for 30 days, credited to the lender ("Lender A's check: likely to accept you"), never as an approval. Whether the check shows on the person's report is recorded per lender and shown before they agree.
 
 **Every offer must show:** deposit, monthly payment, term, total you'll pay, the partner's name and licence, and "Cashara may be paid if you take this offer" (on results: "Cashara isn't a lender. We may be paid by partners if you take an offer. The lender makes the final decision.").
 
