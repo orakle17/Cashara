@@ -1,18 +1,18 @@
-import { STATUS_TEXT } from "@/domain/disputes/status";
+import { getMessages } from "@/server/i18n";
 import type { DisputeView } from "@/server/disputes";
 import { Disclosure } from "./Disclosure";
 
-const STATUS_STYLE: Record<DisputeView["status"], { dot: string; text: string; word: string }> = {
-  submitted: { dot: "bg-status-near", text: "text-[#8a5a00]", word: "In progress" },
-  preparing_letter: { dot: "bg-status-near", text: "text-[#8a5a00]", word: "In progress" },
-  sent_to_bureau: { dot: "bg-status-near", text: "text-[#8a5a00]", word: "With CRC" },
-  resolved_corrected: { dot: "bg-status-good", text: "text-brand-text", word: "Corrected" },
-  resolved_unchanged: { dot: "bg-muted", text: "text-muted", word: "Not changed" },
-  withdrawn: { dot: "bg-muted", text: "text-muted", word: "Withdrawn" },
+const STATUS_STYLE: Record<DisputeView["status"], { dot: string; text: string }> = {
+  submitted: { dot: "bg-status-near", text: "text-[#8a5a00]" },
+  preparing_letter: { dot: "bg-status-near", text: "text-[#8a5a00]" },
+  sent_to_bureau: { dot: "bg-status-near", text: "text-[#8a5a00]" },
+  resolved_corrected: { dot: "bg-status-good", text: "text-brand-text" },
+  resolved_unchanged: { dot: "bg-muted", text: "text-muted" },
+  withdrawn: { dot: "bg-muted", text: "text-muted" },
 };
 
 /** One dispute on the Disputes tab: opens to show each step, with dates and messages. */
-export function DisputeCard({
+export async function DisputeCard({
   dispute: d,
   open,
   withdraw,
@@ -21,6 +21,7 @@ export function DisputeCard({
   open: boolean;
   withdraw?: () => Promise<void>;
 }) {
+  const m = (await getMessages()).disputes;
   const style = STATUS_STYLE[d.status];
   // The step the dispute is at now: the current one, or the ending once it's finished.
   const current = d.open ? d.steps.findLast((s) => s.state === "current") : d.steps.at(-1);
@@ -36,13 +37,13 @@ export function DisputeCard({
             <span className="text-[13px] text-muted">{d.reason}</span>
             <span className={`flex items-center gap-1.5 text-xs font-extrabold ${style.text}`}>
               <span aria-hidden="true" className={`size-2 rounded-full ${style.dot}`} />
-              {style.word}
+              {m.words[d.status]}
               {current ? ` · ${current.label}` : ""}
             </span>
           </span>
         }
       >
-        <ol aria-label="Steps" className="flex flex-col">
+        <ol aria-label={m.stepsAria} className="flex flex-col">
           {d.steps.map((s, i) => (
             <li key={`${s.label}-${i}`} className="relative flex gap-3 pb-3 last:pb-0">
               {i < d.steps.length - 1 && (
@@ -71,17 +72,13 @@ export function DisputeCard({
                 >
                   {s.label}
                   <span className="sr-only">
-                    {s.state === "done"
-                      ? " (done)"
-                      : s.state === "current"
-                        ? " (now)"
-                        : " (to come)"}
+                    {s.state === "done" ? m.done : s.state === "current" ? m.now : m.toCome}
                   </span>
                 </span>
                 {s.date && <span className="text-xs text-muted">{s.date}</span>}
                 {s.message && (
                   <span className="mt-1 rounded-xl bg-mint-light px-3 py-2 text-[13px] leading-snug">
-                    <span className="font-extrabold">From Cashara: </span>
+                    <span className="font-extrabold">{m.fromCashara}</span>
                     {s.message}
                   </span>
                 )}
@@ -89,28 +86,26 @@ export function DisputeCard({
             </li>
           ))}
         </ol>
-        <p className="text-sm leading-relaxed text-[#3a3d47]">{STATUS_TEXT[d.status].explain}</p>
+        <p className="text-sm leading-relaxed text-[#3a3d47]">{m.statuses[d.status].explain}</p>
         <p className="text-[13px] text-muted">{d.sub}</p>
         {d.note && (
           <p className="rounded-2xl bg-page p-3 text-sm leading-relaxed">
-            <span className="font-extrabold">Your note: </span>
+            <span className="font-extrabold">{m.yourNote}</span>
             {d.note}
           </p>
         )}
         {withdraw && (
           <details className="group/w">
             <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-extrabold text-muted-strong [&::-webkit-details-marker]:hidden">
-              Withdraw this dispute
+              {m.withdraw}
             </summary>
             <form action={withdraw} className="flex flex-col gap-2 pb-1">
-              <p className="text-sm leading-relaxed">
-                We&apos;ll stop, and nothing will be sent to CRC. You can start a new dispute later.
-              </p>
+              <p className="text-sm leading-relaxed">{m.withdrawExplain}</p>
               <button
                 type="submit"
                 className="flex min-h-12 items-center justify-center self-start rounded-full border-2 border-ink px-5 text-[15px] font-extrabold"
               >
-                Yes, withdraw it
+                {m.withdrawConfirm}
               </button>
             </form>
           </details>

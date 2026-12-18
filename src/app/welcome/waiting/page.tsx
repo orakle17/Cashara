@@ -3,7 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
 import { SignOutButton } from "@/components/SignOutButton";
+import { say } from "@/i18n";
 import { formatDate } from "@/lib/format";
+import { getMessages } from "@/server/i18n";
 import { isInProgress, loadLatestUpload } from "@/server/pilot";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
@@ -12,49 +14,43 @@ import { signOut } from "../../sign-in/actions";
 // Depends on who is signed in: never cache or pre-build.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "We're reading your report" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).waiting.metaTitle };
+}
 
 export default async function WaitingPage() {
   await requireUser();
   const upload = await loadLatestUpload(await createUserClient());
   if (!upload || upload.status === "withdrawn") redirect("/welcome/identity");
   if (upload.status === "published") redirect("/home");
+  const all = await getMessages();
+  const m = all.waiting;
 
   if (upload.status === "needs_new_file") {
     return (
-      <AuthShell title="We need a new copy of your report">
+      <AuthShell title={m.newCopyTitle}>
         <section className="flex flex-col gap-1.5 rounded-[18px] bg-peach p-4">
-          <p className="text-[15px] font-extrabold">What our team said</p>
+          <p className="text-[15px] font-extrabold">{m.teamSaid}</p>
           <p className="text-sm leading-relaxed text-[#5a2a10]">{upload.message}</p>
         </section>
         <Link
           href="/welcome/upload"
           className="flex min-h-[58px] w-full items-center justify-center rounded-full bg-brand px-6 text-[17px] font-extrabold text-ink"
         >
-          Upload it again
+          {m.uploadAgain}
         </Link>
-        <SignOutButton action={signOut} />
+        <SignOutButton action={signOut} label={all.common.signOut} />
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell
-      title="We're reading your report"
-      intro={`You shared it on ${formatDate(upload.createdAt)}. Our team is adding it to Cashara.`}
-    >
+    <AuthShell title={m.title} intro={say(m.intro, { date: formatDate(upload.createdAt) })}>
       <ol className="flex flex-col rounded-[18px] bg-page px-4 py-1">
-        {[
-          ["We've got your report", "It's stored locked, and only our team can open it."],
-          [
-            "Our team types it in, and a second person checks it",
-            "This usually takes up to 2 working days.",
-          ],
-          ["You see your report and tips here", "Open Cashara again then. Nothing else to do."],
-        ].map(([title, text], i, all) => (
+        {m.steps.map(([title, text], i, steps) => (
           <li
             key={title}
-            className={`flex items-start gap-3 py-3 ${i < all.length - 1 ? "border-b border-divider" : ""}`}
+            className={`flex items-start gap-3 py-3 ${i < steps.length - 1 ? "border-b border-divider" : ""}`}
           >
             <span
               aria-hidden="true"
@@ -71,14 +67,14 @@ export default async function WaitingPage() {
       </ol>
       {isInProgress(upload.status) && (
         <p className="text-sm leading-relaxed text-muted">
-          Changed your mind? You can withdraw your consent in{" "}
+          {m.changedMind}{" "}
           <Link href="/settings/consents" className="font-extrabold text-brand-text underline">
-            Settings
+            {m.settings}
           </Link>
-          , and we&apos;ll delete the file.
+          {m.deleteFile}
         </p>
       )}
-      <SignOutButton action={signOut} />
+      <SignOutButton action={signOut} label={all.common.signOut} />
     </AuthShell>
   );
 }

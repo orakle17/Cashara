@@ -8,7 +8,9 @@ import { OfflineNotice } from "@/components/OfflineNotice";
 import { SignOutButton } from "@/components/SignOutButton";
 import { GuidesCard } from "@/components/guides/GuidesCard";
 import { TabBar, type TabId } from "@/components/TabBar";
+import { say } from "@/i18n";
 import { appTabHref } from "@/lib/tabs";
+import { getMessages } from "@/server/i18n";
 import { getConfig } from "@/server/adapters";
 import { StoppedUpdating } from "@/components/StoppedUpdating";
 import { unreadDisputeUpdates } from "@/server/disputes";
@@ -25,40 +27,44 @@ import { signOut } from "../sign-in/actions";
 // Depends on who is signed in: never cache or pre-build.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Home" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).home.metaTitle };
+}
 
 export default async function HomePage() {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const [stored, profile, disputeUpdates, reportConsent, upload, unread] = await Promise.all([
+  const [stored, profile, disputeUpdates, reportConsent, upload, unread, all] = await Promise.all([
     loadLatestReport(supabase, user.id),
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
     unreadDisputeUpdates(supabase),
     hasCurrentReportConsent(supabase),
     loadLatestUpload(supabase),
     unreadCount(supabase),
+    getMessages(),
   ]);
+  const m = all.home;
   if (!stored) redirect("/welcome/identity");
   if (!(await tipsAreCurrent(supabase, user.id))) {
     await rebuildTips(createAdminClient(), user.id).catch(() => undefined);
   }
   const saved = await loadTips(supabase, user.id);
 
-  const firstName = profile.data?.full_name?.split(" ")[0] ?? "there";
+  const firstName = profile.data?.full_name?.split(" ")[0] ?? m.there;
   const hrefFor = (t: TabId) => appTabHref(t);
 
   const dated = stored.status === "found" ? stored.report.pulledAt : stored.checkedAt;
 
   return (
     <>
-      <OfflineNotice savedAt={dated} />
+      <OfflineNotice savedAt={dated} text={all.shared.offline} />
       <main className="flex flex-col gap-5 px-4 pb-32">
-        <h1 className="sr-only">Home</h1>
+        <h1 className="sr-only">{m.srTitle}</h1>
         <header className="flex h-[60px] items-center justify-between pl-1">
           <Link
             href="/settings"
             prefetch={false}
-            aria-label={`Hi, ${firstName}. Open Settings`}
+            aria-label={say(m.openSettings, { name: firstName })}
             className="-ml-1 flex min-h-11 items-center gap-2.5 rounded-full pr-2 pl-1"
           >
             <span
@@ -68,13 +74,13 @@ export default async function HomePage() {
               {firstName[0]?.toUpperCase()}
             </span>
             <span className="text-[17px] font-extrabold" aria-hidden="true">
-              Hi, {firstName}
+              {say(m.hi, { name: firstName })}
             </span>
           </Link>
           <Link
             href="/notifications"
             prefetch={false}
-            aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
+            aria-label={unread ? say(m.notificationsNew, { n: unread }) : m.notifications}
             className="relative flex size-11 items-center justify-center rounded-full bg-card"
           >
             <Icon name="bell" size={20} />
@@ -98,14 +104,10 @@ export default async function HomePage() {
             className={`flex min-h-16 flex-col justify-center rounded-[22px] px-4 py-3 ${upload.status === "needs_new_file" ? "bg-peach" : "bg-sky"}`}
           >
             <span className="text-[15px] font-extrabold">
-              {upload.status === "needs_new_file"
-                ? "We need a new copy of the report you shared"
-                : "We're reading the newer report you shared"}
+              {upload.status === "needs_new_file" ? m.needNewCopy : m.readingNewer}
             </span>
             <span className="text-[13px]">
-              {upload.status === "needs_new_file"
-                ? "Tap to see why"
-                : "Your report here updates once our team has checked it."}
+              {upload.status === "needs_new_file" ? m.tapWhy : m.updatesSoon}
             </span>
           </Link>
         )}
@@ -118,8 +120,8 @@ export default async function HomePage() {
           >
             <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-violet" />
             <span className="flex grow flex-col">
-              <span className="text-[15px] font-extrabold">Your dispute has an update</span>
-              <span className="text-[13px] text-[#3a2a8c]">Tap to see the latest step</span>
+              <span className="text-[15px] font-extrabold">{m.disputeUpdate}</span>
+              <span className="text-[13px] text-[#3a2a8c]">{m.tapLatest}</span>
             </span>
             <Icon name="chevron" size={18} strokeWidth={2.4} />
           </Link>
@@ -139,12 +141,9 @@ export default async function HomePage() {
         <GuidesCard />
 
         {getConfig().providers.bureau === "mock" && (
-          <p className="px-1 text-[13px] leading-relaxed text-muted">
-            Test build: this report is example data from the credit bureau mock, not your real
-            record.
-          </p>
+          <p className="px-1 text-[13px] leading-relaxed text-muted">{m.testBuild}</p>
         )}
-        <SignOutButton action={signOut} />
+        <SignOutButton action={signOut} label={all.common.signOut} />
       </main>
       <TabBar active="home" hrefFor={hrefFor} />
     </>

@@ -4,6 +4,8 @@ import { useActionState, useState, useTransition } from "react";
 import { Field } from "@/components/forms/Field";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { filesProblem, MAX_FILES } from "@/domain/pilot/files";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
 import { uploadReport, type UploadState } from "./actions";
 
 /** Phone photos are several MB: shrink them on the phone before sending, to save data. */
@@ -25,11 +27,13 @@ async function shrink(file: File): Promise<File> {
 }
 
 export function UploadForm({
+  m,
   defaultName,
   consentText,
   draftLabel,
   testBuild,
 }: {
+  m: Messages["upload"];
   defaultName: string;
   consentText: string;
   draftLabel: string;
@@ -55,7 +59,10 @@ export function UploadForm({
             .getAll("files")
             .filter((f): f is File => f instanceof File && f.size > 0);
           const ready = await Promise.all(chosen.map(shrink));
-          const problem = filesProblem(ready.map((f) => ({ type: f.type, size: f.size })));
+          const problem = filesProblem(
+            ready.map((f) => ({ type: f.type, size: f.size })),
+            m.errors,
+          );
           setLocalError(chosen.length ? problem : null);
           if (problem && chosen.length) return;
           form.delete("files");
@@ -68,16 +75,16 @@ export function UploadForm({
       <Field
         id="fullName"
         name="fullName"
-        label="Your full name"
+        label={m.nameLabel}
         autoComplete="name"
         defaultValue={state.fullName}
-        hint="As it's written on the report."
+        hint={m.nameHint}
         error={errors.fullName}
         required
       />
       <div className="flex flex-col gap-2">
         <label htmlFor="files" className="text-[15px] font-extrabold">
-          Your report
+          {m.fileLabel}
         </label>
         <input
           id="files"
@@ -90,7 +97,7 @@ export function UploadForm({
           className="rounded-[18px] bg-page p-4 text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-ink file:px-4 file:font-extrabold file:text-white"
         />
         <span id="files-hint" className="text-[13px] leading-snug text-muted">
-          The PDF from CRC is best. No PDF? Take a clear photo of each page, up to {MAX_FILES}.
+          {say(m.fileHint, { max: MAX_FILES })}
         </span>
         {fileError && (
           <span id="files-error" role="alert" className="text-sm font-semibold text-[#a13b00]">
@@ -100,8 +107,7 @@ export function UploadForm({
       </div>
       {testBuild && (
         <p className="rounded-[18px] border-2 border-dashed border-violet bg-violet-light px-4 py-3 text-[13px] leading-snug">
-          <strong>Test build:</strong> any PDF or photo works. The team will type in made-up
-          figures.
+          <strong>{m.testBuild}</strong> {m.testBuildNote}
         </p>
       )}
       <div className="flex flex-col gap-1">
@@ -137,7 +143,7 @@ export function UploadForm({
         aria-disabled={preparing}
         className="flex min-h-[58px] w-full items-center justify-center rounded-full bg-brand px-6 text-[17px] font-extrabold text-ink disabled:opacity-70"
       >
-        {preparing ? "Sending your report…" : "Share my report"}
+        {preparing ? m.sending : m.share}
       </button>
     </form>
   );

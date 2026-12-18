@@ -100,6 +100,12 @@ export const CONFIRMATIONS: LaunchItem[] = [
       "Money guides read and approved (Team admin → Guides); the lawyer has seen Borrowing safely",
   },
   {
+    key: "founders.pidgin",
+    group: "Founders",
+    label:
+      "Pidgin checked by a fluent reader (name them in the note); only then switch Pidgin on in Team admin → Switches",
+  },
+  {
     key: "security.leaked_passwords",
     group: "Security",
     label: "Leaked-password protection on in Supabase Auth",
@@ -123,11 +129,12 @@ export const CONFIRMATIONS: LaunchItem[] = [
 
 /** Services every sign-up needs, and which service each partner feature uses. */
 const CORE_SERVICES: Service[] = ["sms", "identity", "bureau"];
-const FEATURE_SERVICE: Record<Feature, Service> = {
+const FEATURE_SERVICE: Record<Feature, Service | null> = {
   credit_builder: "offers",
   offers: "offers",
   preapproval: "preapproval",
   payments: "payments",
+  pidgin: null,
 };
 
 export interface LaunchInput {
@@ -163,9 +170,10 @@ export function launchChecks(input: LaunchInput): LaunchCheck[] {
     manual: false,
   });
   const mockCore = CORE_SERVICES.filter((s) => config.providers[s] === "mock");
-  const mockFeatures = (Object.keys(FEATURE_SERVICE) as Feature[]).filter(
-    (f) => input.features[f] && config.providers[FEATURE_SERVICE[f]] === "mock",
-  );
+  const mockFeatures = (Object.keys(FEATURE_SERVICE) as Feature[]).filter((f) => {
+    const service = FEATURE_SERVICE[f];
+    return input.features[f] && service !== null && config.providers[service] === "mock";
+  });
   const drafts = Object.entries(input.wordingVersions).filter(([, v]) => v.endsWith("-draft"));
   const unsetRetention = Object.entries(input.retention).filter(
     ([, v]) => v === null || v === undefined,

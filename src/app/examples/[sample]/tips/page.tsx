@@ -4,7 +4,8 @@ import { TabBar, type TabId } from "@/components/TabBar";
 import { exampleTabHref } from "@/lib/tabs";
 import { TipsView } from "@/components/tips/TipsView";
 import { scoreFactors } from "@/domain/tips/factors";
-import { GOALS } from "@/domain/tips/goals";
+import { say } from "@/i18n";
+import { getLocale, getMessages } from "@/server/i18n";
 import { findSampleUser, loadSampleReport } from "@/server/sample-users";
 import { exampleTips } from "@/server/tips";
 
@@ -12,13 +13,23 @@ type Props = { params: Promise<{ sample: string }>; searchParams: Promise<{ stag
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = findSampleUser((await params).sample);
-  return { title: user ? `Tips · ${user.firstName} (example)` : "Tips" };
+  const m = await getMessages();
+  return {
+    title: user
+      ? say(m.examples.titled, { page: m.tipsScreen.metaTitle, name: user.firstName })
+      : m.tipsScreen.metaTitle,
+  };
 }
 
 export default async function ExampleTipsPage({ params, searchParams }: Props) {
   const user = findSampleUser((await params).sample);
   if (!user) notFound();
-  const [result, { stage }] = await Promise.all([loadSampleReport(user), searchParams]);
+  const [result, { stage }, all, locale] = await Promise.all([
+    loadSampleReport(user),
+    searchParams,
+    getMessages(),
+    getLocale(),
+  ]);
   const report = result.status === "found" ? result.report : null;
   const base = `/examples/${user.slug}`;
   const hrefFor = (t: TabId) => exampleTabHref(user.slug, t);
@@ -29,16 +40,15 @@ export default async function ExampleTipsPage({ params, searchParams }: Props) {
         score={report?.score ?? null}
         stage={stage}
         base={`${base}/tips`}
-        tips={exampleTips(report, user.goal)}
-        factors={scoreFactors(report)}
-        goal={user.goal ? GOALS[user.goal] : null}
+        tips={exampleTips(report, user.goal, locale)}
+        factors={scoreFactors(report, all.factors, all.report)}
+        goal={user.goal}
         goalHref={null}
         hrefs={{ report: `${base}/report`, build: `/examples/${user.slug}/build` }}
         live={false}
         note={
           <p className="text-[13px] leading-relaxed text-muted">
-            Example data. {user.firstName} isn&apos;t a real person, and what each goal needs is an
-            example until lenders share their real rules.
+            {say(all.examples.notRealGoal, { name: user.firstName })}
           </p>
         }
       />

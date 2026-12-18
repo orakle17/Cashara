@@ -5,11 +5,14 @@ import { Illustration } from "@/components/Illustration";
 import { ScoreRing } from "@/components/ScoreRing";
 import { scoreChange, type CreditReport } from "@/domain/credit";
 import { homeFeed } from "@/domain/report-view";
+import type { Messages } from "@/i18n/en";
 import { avatarTint, TONE_TEXT } from "@/components/report/tones";
+import { say } from "@/i18n";
 import { formatDayMonth, formatMonth } from "@/lib/format";
+import { getMessages } from "@/server/i18n";
 
 /** Home's score card, record warning and summary: shared by real users and the examples. */
-export function ScoreSection({
+export async function ScoreSection({
   report,
   reportHref,
   children,
@@ -19,6 +22,8 @@ export function ScoreSection({
   /** Shown between the score card and the feed (Home's "Your next moves"). */
   children?: React.ReactNode;
 }) {
+  const all = await getMessages();
+  const m = all.home;
   const change = scoreChange(report);
   const previous = report.scoreHistory.at(-2);
 
@@ -29,14 +34,14 @@ export function ScoreSection({
         aria-labelledby="score-heading"
       >
         <h2 id="score-heading" className="sr-only">
-          Your credit score
+          {m.scoreHeading}
         </h2>
         <p className="mb-2 text-xs font-semibold text-muted">
-          Updated {formatDayMonth(report.pulledAt)}
+          {say(m.updated, { date: formatDayMonth(report.pulledAt) })}
         </p>
-        <ScoreRing score={report.score} />
+        <ScoreRing score={report.score} m={m} />
         <div className="mt-4 w-full">
-          <BandScale current={report.scoreBand} />
+          <BandScale current={report.scoreBand} labels={all.report.bands} aria={m.bandsAria} />
         </div>
         <div className="mt-4 flex w-full items-center gap-3 border-t border-divider pt-3.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-mint-light text-brand-text">
@@ -48,63 +53,79 @@ export function ScoreSection({
                 <span
                   className={`text-base font-extrabold ${change >= 0 ? "text-brand-text" : "text-ink"}`}
                 >
-                  {change >= 0 ? `+${change}` : `−${Math.abs(change)}`}{" "}
-                  {Math.abs(change) === 1 ? "point" : "points"}
+                  {say(Math.abs(change) === 1 ? m.point : m.points, {
+                    change: change >= 0 ? `+${change}` : `−${Math.abs(change)}`,
+                  })}
                 </span>
                 <span className="text-xs font-semibold text-muted">
-                  since {formatMonth(previous.recordedAt)} · was {previous.score}
+                  {say(m.since, {
+                    month: formatMonth(previous.recordedAt),
+                    score: previous.score,
+                  })}
                 </span>
               </>
             ) : (
-              <span className="text-sm font-semibold">This is your first report</span>
+              <span className="text-sm font-semibold">{m.firstReport}</span>
             )}
           </div>
         </div>
       </section>
 
       {children}
-      <LatestFeed report={report} reportHref={reportHref} />
+      <LatestFeed report={report} reportHref={reportHref} m={m} words={all.report} />
     </>
   );
 }
 
-export function NoFileSection({ startHref, checkedAt }: { startHref: string; checkedAt: string }) {
+export async function NoFileSection({
+  startHref,
+  checkedAt,
+}: {
+  startHref: string;
+  checkedAt: string;
+}) {
+  const m = (await getMessages()).home;
   return (
     <section className="flex flex-col items-center gap-3 rounded-[32px] bg-lilac px-5 pt-4 pb-6 text-center">
-      <Illustration
-        name="build-jar"
-        alt="A smiling man dropping a coin into a savings jar with a plant growing from it"
-        priority
-      />
-      <h2 className="text-[22px] font-extrabold tracking-[-0.4px]">No credit file yet</h2>
-      <p className="text-[15px] leading-relaxed text-[#3a2a8c]">
-        CRC has no credit history for you yet. That&apos;s common, and it isn&apos;t a bad mark.
-        Your tips will show simple ways to start one.
+      <Illustration name="build-jar" alt={m.noFileAlt} priority />
+      <h2 className="text-[22px] font-extrabold tracking-[-0.4px]">{m.noFileTitle}</h2>
+      <p className="text-[15px] leading-relaxed text-[#3a2a8c]">{m.noFileBody}</p>
+      <p className="text-xs font-semibold text-[#3a2a8c]">
+        {say(m.checked, { date: formatDayMonth(checkedAt) })}
       </p>
-      <p className="text-xs font-semibold text-[#3a2a8c]">Checked {formatDayMonth(checkedAt)}</p>
       <Link
         href={startHref}
         prefetch={false}
         className="mt-1 flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-[15px] font-extrabold text-ink"
       >
-        See how to start
+        {m.seeHow}
       </Link>
     </section>
   );
 }
 
 /** "Latest on your report": records to check first, then the newest events. Each opens on Report. */
-function LatestFeed({ report, reportHref }: { report: CreditReport; reportHref: string }) {
-  const items = homeFeed(report);
+function LatestFeed({
+  report,
+  reportHref,
+  m,
+  words,
+}: {
+  report: CreditReport;
+  reportHref: string;
+  m: Messages["home"];
+  words: Messages["report"];
+}) {
+  const items = homeFeed(report, 3, words);
   if (items.length === 0) return null;
   return (
     <section className="flex flex-col gap-2.5" aria-labelledby="latest-heading">
       <div className="flex items-baseline justify-between px-1">
         <h2 id="latest-heading" className="text-xl font-extrabold tracking-[-0.3px]">
-          Latest on your report
+          {m.latest}
         </h2>
         <Link href={reportHref} className="text-sm font-extrabold text-brand-text">
-          See report
+          {m.seeReport}
         </Link>
       </div>
       <ul className="rounded-3xl bg-card px-4 py-1">

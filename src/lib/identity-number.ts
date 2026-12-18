@@ -1,3 +1,6 @@
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
+
 /**
  * The identity number Cashara asks for: BVN or NIN. Which one is a setting
  * (CASHARA_IDENTITY_NUMBER) because it must be confirmed before launch
@@ -44,16 +47,17 @@ export function identityNumberInfo(type: IdentityNumberType): IdentityNumberInfo
 export function cleanIdentityNumber(
   type: IdentityNumberType,
   input: string,
+  m: Messages["identity"]["errors"] = en.identity.errors,
 ): { ok: true; digits: string } | { ok: false; message: string } {
   const info = IDENTITY_NUMBERS[type];
   const digits = input.replace(/[\s-]/g, "");
   if (!/^\d+$/.test(digits)) {
-    return { ok: false, message: `Your ${info.short} should only have numbers in it.` };
+    return { ok: false, message: say(m.digitsOnly, { id: info.short }) };
   }
   if (digits.length !== info.length) {
     return {
       ok: false,
-      message: `Your ${info.short} has ${info.length} digits. You typed ${digits.length}.`,
+      message: say(m.wrongLength, { id: info.short, length: info.length, typed: digits.length }),
     };
   }
   return { ok: true, digits };

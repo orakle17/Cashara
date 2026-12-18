@@ -1,5 +1,6 @@
 "use server";
 
+import { getMessages } from "@/server/i18n";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { disputeConsentText, disputeConsentVersion } from "@/content/legal";
@@ -17,9 +18,6 @@ export interface DisputeFormState {
   errors?: { reason?: string; note?: string };
 }
 
-const TRY_AGAIN =
-  "We couldn't send your dispute just now. What you typed is still here: please try again in a minute.";
-
 /** Saves the dispute and the consent to send it to CRC, together (public.raise_dispute). */
 export async function raiseDispute(
   kind: RecordKind,
@@ -33,10 +31,12 @@ export async function raiseDispute(
   const kept = { reason, note };
   const supabase = await createUserClient();
   const idType = await loadIdType(supabase);
+  const all = await getMessages();
+  const m = all.disputeForm.errors;
 
   const errors: DisputeFormState["errors"] = {};
-  if (!isReasonFor(kind, reason)) errors.reason = "Choose what's wrong with this record.";
-  const problem = noteProblem(note, identityNumberInfo(idType).short);
+  if (!isReasonFor(kind, reason)) errors.reason = m.reason;
+  const problem = noteProblem(note, identityNumberInfo(idType).short, all.disputes);
   if (problem) errors.note = problem;
   if (errors.reason || errors.note) return { ...kept, errors };
 
@@ -44,7 +44,7 @@ export async function raiseDispute(
   if (!record) {
     return {
       ...kept,
-      error: "We couldn't find that record. Go back to your report and try again.",
+      error: m.notFound,
     };
   }
   const { ip, device } = await consentContext();
@@ -62,18 +62,16 @@ export async function raiseDispute(
   if (error?.code === "P0429") {
     return {
       ...kept,
-      error:
-        "You've raised 5 disputes today. Please try again tomorrow: what you typed is still here.",
+      error: m.tooMany,
     };
   }
   if (error?.code === "23505") {
     return {
       ...kept,
-      error:
-        "You already have an open dispute about this record. You can follow it under Disputes.",
+      error: m.alreadyOpen,
     };
   }
-  if (error || !disputeId) return { ...kept, error: TRY_AGAIN };
+  if (error || !disputeId) return { ...kept, error: m.tryAgain };
   revalidatePath("/report");
   redirect(`/report?tab=disputes&open=${disputeId}`);
 }

@@ -4,9 +4,14 @@ import { useActionState } from "react";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { NOTE_MAX, type DisputeReason } from "@/domain/disputes/reasons";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
 import type { DisputeFormState } from "../actions";
 
 export function DisputeForm({
+  m,
+  consentNote,
+  showConsentNote,
   action,
   reasons,
   idName,
@@ -14,6 +19,9 @@ export function DisputeForm({
   draftLabel,
   testBuild,
 }: {
+  m: Messages["disputeForm"];
+  consentNote: string;
+  showConsentNote: boolean;
   action: (prev: DisputeFormState, form: FormData) => Promise<DisputeFormState>;
   reasons: Array<{ value: DisputeReason; label: string }>;
   idName: string;
@@ -30,7 +38,7 @@ export function DisputeForm({
         className="flex flex-col gap-2"
         aria-describedby={errors.reason ? "reason-error" : undefined}
       >
-        <legend className="mb-2 text-[15px] font-extrabold">What&apos;s wrong?</legend>
+        <legend className="mb-2 text-[15px] font-extrabold">{m.whatsWrong}</legend>
         {reasons.map((r) => (
           <label
             key={r.value}
@@ -54,8 +62,7 @@ export function DisputeForm({
       </fieldset>
       <div className="flex flex-col gap-2">
         <label htmlFor="note" className="text-[15px] font-extrabold">
-          Anything else CRC should know?{" "}
-          <span className="font-semibold text-muted">(optional)</span>
+          {m.noteLabel} <span className="font-semibold text-muted">{m.optional}</span>
         </label>
         <textarea
           id="note"
@@ -68,8 +75,7 @@ export function DisputeForm({
           className={`rounded-[18px] bg-card p-4 text-base leading-relaxed outline-none focus-visible:outline-3 focus-visible:outline-violet ${errors.note ? "outline-2 outline-status-action" : ""}`}
         />
         <span id="note-hint" className="text-[13px] leading-snug text-muted">
-          For example, &quot;I have never borrowed from this lender.&quot; Don&apos;t include your{" "}
-          {idName}, card numbers or PINs.
+          {say(m.noteHint, { id: idName })}
         </span>
         {errors.note && (
           <span id="note-error" role="alert" className="text-sm font-semibold text-[#a13b00]">
@@ -80,16 +86,11 @@ export function DisputeForm({
       <section className="flex flex-col gap-1.5 rounded-[22px] bg-violet-light p-4">
         <p className="text-sm leading-relaxed">{consentText}</p>
         <p className="text-xs font-semibold text-muted">{draftLabel}</p>
+        {showConsentNote && <p className="text-[13px] text-muted">{consentNote}</p>}
       </section>
-      {testBuild && (
-        <p className="text-[13px] leading-relaxed text-muted">
-          Test build: nothing is sent to CRC. The team sees your dispute in the test admin.
-        </p>
-      )}
-      <SubmitButton pendingText="Sending…">Send my dispute</SubmitButton>
-      <p className="text-center text-[13px] text-muted">
-        Tapping Send means you agree to the words above.
-      </p>
+      {testBuild && <p className="text-[13px] leading-relaxed text-muted">{m.testBuild}</p>}
+      <SubmitButton pendingText={m.sending}>{m.send}</SubmitButton>
+      <p className="text-center text-[13px] text-muted">{m.agree}</p>
     </form>
   );
 }

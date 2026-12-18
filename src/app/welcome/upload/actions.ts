@@ -1,5 +1,6 @@
 "use server";
 
+import { getMessages } from "@/server/i18n";
 import { redirect } from "next/navigation";
 import { CURRENT_PILOT_SHARE_CONSENT, pilotShareConsentText } from "@/content/legal";
 import { filesProblem } from "@/domain/pilot/files";
@@ -16,9 +17,6 @@ export interface UploadState {
   error?: string;
   errors?: { fullName?: string; files?: string; consent?: string };
 }
-
-const TRY_AGAIN =
-  "We couldn't send your report just now. Nothing was shared: please try again in a minute.";
 
 /** Checks the file really is what it says: a PDF or a photo. */
 function looksRight(type: string, bytes: Buffer): boolean {
@@ -42,23 +40,26 @@ function looksRight(type: string, bytes: Buffer): boolean {
  */
 export async function uploadReport(_prev: UploadState, form: FormData): Promise<UploadState> {
   const user = await requireUser();
+  const m = (await getMessages()).upload.errors;
+  const TRY_AGAIN = m.tryAgain;
   const fullName = String(form.get("fullName") ?? "")
     .trim()
     .replace(/\s+/g, " ");
   if (!getConfig().reportRoutes.includes("upload")) {
     return {
       fullName,
-      error: "Uploading a report isn't available any more. Go back and use your details instead.",
+      error: m.unavailable,
     };
   }
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   const errors: UploadState["errors"] = {};
-  if (fullName.length < 2 || fullName.length > 120)
-    errors.fullName = "Type your full name, as it's written on the report.";
-  const problem = filesProblem(files.map((f) => ({ type: f.type, size: f.size })));
+  if (fullName.length < 2 || fullName.length > 120) errors.fullName = m.name;
+  const problem = filesProblem(
+    files.map((f) => ({ type: f.type, size: f.size })),
+    m,
+  );
   if (problem) errors.files = problem;
-  if (form.get("consent") !== "yes")
-    errors.consent = "Tick the box to agree, so we can read your report.";
+  if (form.get("consent") !== "yes") errors.consent = m.consent;
   if (errors.fullName || errors.files || errors.consent) return { fullName, errors };
 
   const supabase = await createUserClient();
@@ -71,7 +72,7 @@ export async function uploadReport(_prev: UploadState, form: FormData): Promise<
   if (contents.some((c) => !looksRight(c.type, c.bytes))) {
     return {
       fullName,
-      errors: { files: "One of the files couldn't be opened. Choose the PDF or photos again." },
+      errors: { files: m.unreadable },
     };
   }
 

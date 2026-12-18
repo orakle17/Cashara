@@ -1,21 +1,29 @@
 import Link from "next/link";
+import { getMessages } from "@/server/i18n";
 import { Icon, type IconName } from "./Icon";
 
 export type TabId = "home" | "report" | "tips" | "build" | "offers";
 
-const TABS: Array<{ id: TabId; label: string; icon: IconName }> = [
-  { id: "home", label: "Home", icon: "home" },
-  { id: "report", label: "Report", icon: "report" },
-  { id: "tips", label: "Tips", icon: "tips" },
-  { id: "build", label: "Build", icon: "build" },
-  { id: "offers", label: "Offers", icon: "offers" },
+const TABS: Array<{ id: TabId; icon: IconName }> = [
+  { id: "home", icon: "home" },
+  { id: "report", icon: "report" },
+  { id: "tips", icon: "tips" },
+  { id: "build", icon: "build" },
+  { id: "offers", icon: "offers" },
 ];
 
 /** Floating white tab bar: every tab has an icon and a name; the current one has a green pill. */
-export function TabBar({ active, hrefFor }: { active: TabId; hrefFor: (tab: TabId) => string }) {
+export async function TabBar({
+  active,
+  hrefFor,
+}: {
+  active: TabId;
+  hrefFor: (tab: TabId) => string;
+}) {
+  const m = (await getMessages()).tabs;
   return (
     <nav
-      aria-label="Main"
+      aria-label={m.main}
       className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[480px] px-3 pb-[max(14px,env(safe-area-inset-bottom))]"
     >
       <ul className="flex h-[70px] items-center justify-between rounded-[35px] bg-card px-1.5 shadow-[0_8px_24px_rgba(14,15,19,0.14)]">
@@ -36,7 +44,7 @@ export function TabBar({ active, hrefFor }: { active: TabId; hrefFor: (tab: TabI
                 >
                   <Icon name={tab.icon} size={20} />
                 </span>
-                {tab.label}
+                {m[tab.id]}
               </Link>
             </li>
           );

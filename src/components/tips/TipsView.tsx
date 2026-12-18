@@ -6,8 +6,11 @@ import { Icon } from "@/components/Icon";
 import { Illustration } from "@/components/Illustration";
 import { Disclosure } from "@/components/report/Disclosure";
 import type { ScoreBand } from "@/domain/credit";
-import { FACTOR_STATUS_LABELS, type Factor, type FactorStatus } from "@/domain/tips/factors";
-import type { GoalInfo } from "@/domain/tips/goals";
+import type { Factor, FactorStatus } from "@/domain/tips/factors";
+import type { GoalCategory } from "@/domain/tips/goals";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
+import { getMessages } from "@/server/i18n";
 import { scoreStages } from "@/domain/tips/stages";
 import type { TipView } from "@/server/tips";
 import { TipFeedback } from "./TipFeedback";
@@ -16,12 +19,6 @@ const DOT: Record<FactorStatus, string> = {
   needs_action: "bg-status-action",
   nearly_there: "bg-status-near",
   looking_good: "bg-status-good",
-};
-
-const STATE_LABEL: Record<TipView["state"], string> = {
-  to_do: "To do",
-  in_progress: "In progress",
-  done: "Done",
 };
 
 const FACTOR_ICONS: Record<Factor["id"], string> = {
@@ -39,7 +36,7 @@ const FACTOR_TINT: Record<FactorStatus, string> = {
   looking_good: "bg-mint",
 };
 
-export function TipsView({
+export async function TipsView({
   score,
   stage,
   base,
@@ -56,14 +53,16 @@ export function TipsView({
   base: string;
   tips: TipView[];
   factors: Factor[];
-  goal: GoalInfo | null;
+  goal: GoalCategory | null;
   goalHref: string | null;
   hrefs: { report: string; build: string };
   /** False on example pages: feedback isn't saved. */
   live: boolean;
   note?: React.ReactNode;
 }) {
-  const stages = scoreStages(score);
+  const all = await getMessages();
+  const m = all.tipsScreen;
+  const stages = scoreStages(score, all.stages, all.report.bands);
   const selected =
     stages.find((s) => s.band === (stage as ScoreBand)) ??
     stages.find((s) => s.kind === "current") ??
@@ -83,15 +82,13 @@ export function TipsView({
     <main className="pb-32">
       <section className="relative min-h-[266px] overflow-hidden bg-mint px-5 pt-7 pb-16">
         <div className="absolute top-3 right-2">
-          <Illustration
-            name="tips-climb"
-            alt="A smiling woman climbing steps towards a green flag"
-            priority
-          />
+          <Illustration name="tips-climb" alt={m.illustrationAlt} priority />
         </div>
-        <h1 className="relative text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">Tips</h1>
+        <h1 className="relative text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">
+          {m.title}
+        </h1>
         <p className="relative mt-2 max-w-[200px] text-base leading-snug font-semibold text-[#1f4d36]">
-          Where you are and what to do next
+          {m.subtitle}
         </p>
       </section>
 
@@ -116,7 +113,7 @@ export function TipsView({
               }}
             />
           )}
-          <nav aria-label="Score stages" className="relative grid grid-cols-4">
+          <nav aria-label={m.stagesAria} className="relative grid grid-cols-4">
             {stages.map((s) => {
               const on = s.band === selected.band;
               return (
@@ -125,7 +122,7 @@ export function TipsView({
                   href={`${base}?stage=${s.band}`}
                   scroll={false}
                   aria-current={on ? "true" : undefined}
-                  aria-label={`${s.label} stage${s.kind === "current" ? ", you are here" : s.kind === "passed" ? ", passed" : ", not reached yet"}`}
+                  aria-label={`${say(m.stageAria, { band: s.label })}${s.kind === "current" ? m.youAreHere : s.kind === "passed" ? m.passed : m.notReached}`}
                   className="flex min-h-24 flex-col items-center gap-1.5"
                 >
                   <span className="flex h-[68px] items-center justify-center">
@@ -195,12 +192,12 @@ export function TipsView({
         <p className="text-sm text-muted">
           {goal ? (
             <>
-              For your goal: <strong className="text-ink">{goal.noun}</strong>
+              {m.forGoal} <strong className="text-ink">{all.goals[goal].noun}</strong>
               {goalHref && (
                 <>
                   {" · "}
                   <Link href={goalHref} className="font-extrabold text-brand-text">
-                    Change
+                    {m.change}
                   </Link>
                 </>
               )}
@@ -210,24 +207,22 @@ export function TipsView({
               href={goalHref}
               className="flex min-h-12 items-center justify-between rounded-[20px] bg-card px-4 text-[15px] font-extrabold text-ink"
             >
-              Pick a goal to get tips for it
+              {m.pickGoal}
               <Icon name="chevron" size={18} />
             </Link>
           ) : (
-            "No goal picked"
+            m.noGoal
           )}
         </p>
 
         <section className="flex flex-col gap-3.5" aria-labelledby="next-heading">
           <h2 id="next-heading" className="text-[22px] font-extrabold tracking-[-0.4px]">
-            Your next steps
+            {m.nextSteps}
           </h2>
           {next.length === 0 ? (
             <div className="flex flex-col gap-1.5 rounded-[22px] bg-card p-4">
-              <p className="text-[17px] font-extrabold">Nothing urgent on your report</p>
-              <p className="text-sm leading-relaxed text-muted">
-                Keep paying on time. We&apos;ll add new tips if your report changes.
-              </p>
+              <p className="text-[17px] font-extrabold">{m.nothingUrgent}</p>
+              <p className="text-sm leading-relaxed text-muted">{m.keepPaying}</p>
             </div>
           ) : (
             <ol className="flex flex-col">
@@ -242,13 +237,16 @@ export function TipsView({
                   <div className="mb-3 flex grow flex-col gap-1.5 rounded-[22px] bg-card p-4">
                     {i === 0 && (
                       <span className="self-start rounded-lg bg-violet px-2.5 py-1 text-xs font-extrabold text-white">
-                        Biggest impact
+                        {m.biggestImpact}
                       </span>
                     )}
                     <span className="text-[17px] leading-snug font-extrabold">{t.title}</span>
                     <span className="text-sm leading-relaxed text-muted">{t.detail}</span>
-                    {t.progressTarget !== null && <Progress tip={t} />}
-                    <TipFeedback action={live && t.id ? sendTipFeedback.bind(null, t.id) : null} />
+                    {t.progressTarget !== null && <Progress tip={t} m={m} />}
+                    <TipFeedback
+                      m={m}
+                      action={live && t.id ? sendTipFeedback.bind(null, t.id) : null}
+                    />
                   </div>
                 </li>
               ))}
@@ -263,7 +261,7 @@ export function TipsView({
             aria-labelledby="all-heading"
           >
             <h2 id="all-heading" className="text-[22px] font-extrabold tracking-[-0.4px]">
-              All your tips · {tips.length}
+              {say(m.allTips, { n: tips.length })}
             </h2>
             <div className="rounded-3xl bg-card px-4 py-1">
               {tips.map((t, i) => (
@@ -283,9 +281,9 @@ export function TipsView({
                         <span
                           className={`text-[13px] font-semibold ${t.state === "done" ? "text-brand-text" : t.state === "in_progress" ? "text-violet-text" : "text-muted"}`}
                         >
-                          {STATE_LABEL[t.state]}
+                          {m.states[t.state]}
                           {t.progressTarget !== null && t.state !== "done"
-                            ? ` · ${t.progressCurrent ?? 0} of ${t.progressTarget}`
+                            ? ` · ${say(m.progressOf, { n: t.progressCurrent ?? 0, total: t.progressTarget })}`
                             : ""}
                         </span>
                       </span>
@@ -294,7 +292,10 @@ export function TipsView({
                 >
                   <p className="text-sm leading-relaxed text-[#3a3d47]">{t.detail}</p>
                   {t.state !== "done" && (
-                    <TipFeedback action={live && t.id ? sendTipFeedback.bind(null, t.id) : null} />
+                    <TipFeedback
+                      m={m}
+                      action={live && t.id ? sendTipFeedback.bind(null, t.id) : null}
+                    />
                   )}
                 </Disclosure>
               ))}
@@ -304,7 +305,7 @@ export function TipsView({
 
         <section className="flex flex-col gap-3" aria-labelledby="factors-heading">
           <h2 id="factors-heading" className="text-[22px] font-extrabold tracking-[-0.4px]">
-            What&apos;s shaping your score
+            {m.shaping}
           </h2>
           <div className="flex flex-col gap-3">
             {factors.map((f) => {
@@ -341,7 +342,7 @@ export function TipsView({
                               className={`size-[9px] rounded-full ${DOT[f.status]}`}
                               aria-hidden="true"
                             />
-                            {FACTOR_STATUS_LABELS[f.status]}
+                            {all.factors.statuses[f.status]}
                           </span>
                         </span>
                       </span>
@@ -368,10 +369,8 @@ export function TipsView({
           className="flex items-center gap-3.5 rounded-3xl bg-card p-[18px] text-ink"
         >
           <span className="flex grow flex-col gap-1">
-            <span className="text-[17px] font-extrabold">Short credit history?</span>
-            <span className="text-sm leading-relaxed text-muted">
-              See how a credit builder adds on-time payments to your record.
-            </span>
+            <span className="text-[17px] font-extrabold">{m.shortHistory}</span>
+            <span className="text-sm leading-relaxed text-muted">{m.shortHistoryBody}</span>
           </span>
           <Image
             src="/illustrations/build-jar.webp"
@@ -390,20 +389,18 @@ export function TipsView({
   );
 }
 
-function Progress({ tip }: { tip: TipView }) {
+function Progress({ tip, m }: { tip: TipView; m: Messages["tipsScreen"] }) {
   const current = tip.progressCurrent ?? 0;
   const target = tip.progressTarget ?? 1;
   return (
     <div className="flex flex-col gap-1.5 pt-1">
       <div className="flex justify-between text-[13px]">
-        <span className="font-extrabold">
-          {current} of {target}
-        </span>
-        <span className="text-muted">{STATE_LABEL[tip.state]}</span>
+        <span className="font-extrabold">{say(m.progressOf, { n: current, total: target })}</span>
+        <span className="text-muted">{m.states[tip.state]}</span>
       </div>
       <div
         role="img"
-        aria-label={`${current} of ${target} done`}
+        aria-label={say(m.progressDone, { n: current, total: target })}
         className="h-2 overflow-hidden rounded bg-violet-light"
       >
         <div

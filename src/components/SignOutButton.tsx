@@ -3,7 +3,13 @@
 import { SAVED_PAGES_CACHE } from "@/lib/offline";
 
 /** Signs out, first deleting the copy of Home and Report saved on this phone for offline use. */
-export function SignOutButton({ action }: { action: () => Promise<void> }) {
+export function SignOutButton({
+  action,
+  label = "Sign out",
+}: {
+  action: () => Promise<void>;
+  label?: string;
+}) {
   return (
     <form
       action={async () => {
@@ -15,7 +21,7 @@ export function SignOutButton({ action }: { action: () => Promise<void> }) {
         type="submit"
         className="flex min-h-11 items-center px-1 text-[15px] font-extrabold text-brand-text"
       >
-        Sign out
+        {label}
       </button>
     </form>
   );

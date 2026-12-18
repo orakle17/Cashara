@@ -10,8 +10,9 @@ import {
   formatMonthYear,
   formatNaira,
 } from "@/lib/format";
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
 import {
-  ACCOUNT_TYPE_LABELS,
   type CreditReport,
   type EnquiryPurpose,
   type MonthStatus,
@@ -79,88 +80,97 @@ export function stripMonths(pulledAt: string): Date[] {
   );
 }
 
-function mismatchedFields(a: ReportAccount): string[] {
+type ReportWords = Messages["report"];
+
+function mismatchedFields(a: ReportAccount, m: ReportWords): string[] {
   const fields: string[] = [];
-  if (!a.detailsMatch.name) fields.push("name");
-  if (!a.detailsMatch.address) fields.push("address");
-  if (!a.detailsMatch.phone) fields.push("phone number");
+  if (!a.detailsMatch.name) fields.push(m.fields.name);
+  if (!a.detailsMatch.address) fields.push(m.fields.address);
+  if (!a.detailsMatch.phone) fields.push(m.fields.phone);
   return fields;
 }
 
-function joinWords(words: string[]): string {
+function joinWords(words: string[], and: string): string {
   if (words.length <= 1) return words.join("");
-  return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+  return `${words.slice(0, -1).join(", ")} ${and} ${words.at(-1)}`;
 }
 
-const STATUS_LABELS: Record<ReportAccount["status"], string> = {
-  open: "Open",
-  closed: "Closed",
-  in_default: "Not paid as agreed",
-  written_off: "Written off",
-};
-
-export function accountView(a: ReportAccount, pulledAt: string): AccountView {
-  const title = ACCOUNT_TYPE_LABELS[a.accountType];
+export function accountView(
+  a: ReportAccount,
+  pulledAt: string,
+  m: ReportWords = en.report,
+): AccountView {
+  const title = m.accountTypes[a.accountType];
   const lender = lenderName(a.lenderName);
-  const mismatch = mismatchedFields(a);
+  const mismatch = mismatchedFields(a, m);
   const needsCheck = mismatch.length > 0;
   const months = stripMonths(pulledAt).map((date, i) => ({
     status: a.monthlyHistory[i] ?? "none",
     label: formatMonthYear(date),
   }));
-  const onTime = months.filter((m) => m.status === "on_time").length;
-  const lateInStrip = months.filter((m) => m.status === "late").length;
+  const onTime = months.filter((x) => x.status === "on_time").length;
+  const lateInStrip = months.filter((x) => x.status === "late").length;
   const stripLabel =
     onTime + lateInStrip === 0
-      ? "No payments recorded in the last 12 months"
-      : `${onTime} on time and ${lateInStrip} late in the last 12 months`;
+      ? m.noPaymentsStrip
+      : say(m.strip, { on_time: onTime, late: lateInStrip });
 
-  let note = "No payments";
+  let note = m.noPayments;
   let tone: Tone = "neutral";
   if (a.paymentsLate > 0) {
     note = a.lastLateDate
-      ? `${a.paymentsLate} late (${formatMonth(a.lastLateDate).slice(0, 3)})`
-      : `${a.paymentsLate} late`;
+      ? say(m.lateWithMonth, {
+          n: a.paymentsLate,
+          month: formatMonth(a.lastLateDate).slice(0, 3),
+        })
+      : say(m.late, { n: a.paymentsLate });
     tone = "late";
   } else if (a.paymentsOnTime > 0) {
-    note = "All on time";
+    note = m.allOnTime;
     tone = "good";
   }
 
   const paid = a.paymentsOnTime + a.paymentsLate;
+  const f = m.facts;
   const facts: AccountView["facts"] = [];
-  if (a.openedOn) facts.push({ label: "Opened", value: formatMonthYear(a.openedOn) });
-  facts.push({ label: "Borrowed", value: formatNaira(a.originalAmount) });
+  if (a.openedOn) facts.push({ label: f.opened, value: formatMonthYear(a.openedOn) });
+  facts.push({ label: f.borrowed, value: formatNaira(a.originalAmount) });
   facts.push({
-    label: "On time",
-    value: paid ? `${a.paymentsOnTime} of ${paid}` : "None recorded",
+    label: f.onTime,
+    value: paid ? say(f.onTimeValue, { n: a.paymentsOnTime, total: paid }) : f.noneRecorded,
   });
   if (needsCheck)
     facts.push({
-      label: "Doesn't match",
-      value: joinWords(mismatch).replace(/^./, (c) => c.toUpperCase()),
+      label: f.mismatch,
+      value: joinWords(mismatch, m.and).replace(/^./, (c) => c.toUpperCase()),
     });
   else if (a.paymentsLate > 0 && a.lastLateDate)
-    facts.push({ label: "Last late", value: formatMonthYear(a.lastLateDate) });
+    facts.push({ label: f.lastLate, value: formatMonthYear(a.lastLateDate) });
   else if (a.status === "closed" && a.closedOn)
-    facts.push({ label: "Closed", value: formatMonthYear(a.closedOn) });
-  else facts.push({ label: "Left to pay", value: formatNaira(a.balance) });
+    facts.push({ label: f.closed, value: formatMonthYear(a.closedOn) });
+  else facts.push({ label: f.leftToPay, value: formatNaira(a.balance) });
 
   const kind = title.toLowerCase();
+  const d = m.detail;
   let detail: string;
   if (needsCheck) {
-    detail = `The ${joinWords(mismatch)} on this ${kind} ${mismatch.length > 1 ? "don't" : "doesn't"} match yours. If you never took it, it may belong to someone else, and you can ask CRC to check it.`;
+    detail = say(mismatch.length > 1 ? d.mismatchMany : d.mismatchOne, {
+      fields: joinWords(mismatch, m.and),
+      kind,
+    });
   } else if (a.status === "in_default" || a.status === "written_off") {
-    detail = `This ${kind} hasn't been paid as agreed. Talking to ${lender} about a way to repay can help: settled accounts look better than unpaid ones.`;
+    detail = say(d.unpaid, { kind, lender });
   } else if (a.paymentsLate > 0) {
-    detail = `${a.paymentsLate === 1 ? "One payment was" : `${a.paymentsLate} payments were`} late${a.lastLateDate ? `, most recently in ${formatMonthYear(a.lastLateDate)}` : ""}. Recent late payments affect your score the most, so paying on time from now on helps.`;
-  } else if (a.status === "closed" && a.balance === 0 && a.paymentsOnTime > 0) {
     detail =
-      "Paid back in full and on time. This stays on your record and shows lenders you repay.";
+      (a.paymentsLate === 1 ? d.lateOne : say(d.lateMany, { n: a.paymentsLate })) +
+      (a.lastLateDate ? say(d.lateWhen, { month: formatMonthYear(a.lastLateDate) }) : "") +
+      d.lateEnd;
+  } else if (a.status === "closed" && a.balance === 0 && a.paymentsOnTime > 0) {
+    detail = d.paidOff;
   } else if (a.paymentsOnTime > 0) {
-    detail = "Every payment so far has been on time. That's the biggest thing lenders look at.";
+    detail = d.allOnTime;
   } else {
-    detail = "No payments are recorded on this account yet.";
+    detail = d.none;
   }
 
   return {
@@ -168,12 +178,12 @@ export function accountView(a: ReportAccount, pulledAt: string): AccountView {
     initials: initials(a.lenderName),
     title,
     lender,
-    sub: `${lender} · ${needsCheck ? "Check this" : STATUS_LABELS[a.status]}`,
+    sub: `${lender} · ${needsCheck ? m.checkThis : m.statuses[a.status]}`,
     amount: formatNaira(a.balance),
     amountLabel:
       a.status === "closed" && a.balance === 0
-        ? "paid in full"
-        : `of ${formatNaira(a.originalAmount)}`,
+        ? m.paidInFull
+        : say(m.ofAmount, { amount: formatNaira(a.originalAmount) }),
     months,
     stripLabel,
     note,
@@ -184,22 +194,15 @@ export function accountView(a: ReportAccount, pulledAt: string): AccountView {
   };
 }
 
-const PURPOSES: Record<EnquiryPurpose, { label: string; noun: string }> = {
-  loan_application: { label: "Loan application", noun: "a loan" },
-  phone_plan_application: { label: "Phone plan application", noun: "a phone payment plan" },
-  credit_card_application: { label: "Credit card application", noun: "a credit card" },
-  other: { label: "Credit application", noun: "credit" },
-};
-
-export function searchView(e: ReportEnquiry): SearchView {
-  const purpose = PURPOSES[e.purpose] ?? PURPOSES.other;
+export function searchView(e: ReportEnquiry, m: ReportWords = en.report): SearchView {
+  const purpose = m.purposes[e.purpose as EnquiryPurpose] ?? m.purposes.other;
   const lender = lenderName(e.lenderName);
   return {
     id: e.id,
     initials: initials(e.lenderName),
     lender,
     when: `${formatDate(e.enquiryDate)} · ${purpose.label}`,
-    detail: `${lender} looked at your report when you applied for ${purpose.noun}. It stays on your report for a while. Checking your own report on Cashara never adds a search.`,
+    detail: say(m.searchDetail, { lender, purpose: purpose.noun }),
   };
 }
 
@@ -211,20 +214,20 @@ export function recentSearches(report: CreditReport): ReportEnquiry[] {
 }
 
 /** "Latest on your report" on Home: records to check first, then the newest events. Up to 3. */
-export function homeFeed(report: CreditReport, limit = 3): FeedItem[] {
+export function homeFeed(report: CreditReport, limit = 3, m: ReportWords = en.report): FeedItem[] {
   const months = stripMonths(report.pulledAt);
   const checks: FeedItem[] = [];
   const dated: Array<FeedItem & { at: number }> = [];
 
   for (const a of report.accounts) {
-    const view = accountView(a, report.pulledAt);
+    const view = accountView(a, report.pulledAt, m);
     if (view.needsCheck) {
       checks.push({
         key: `check-${a.id}`,
         initials: view.initials,
-        title: "A record to check",
+        title: m.feed.toCheck,
         sub: `${view.title} · ${view.lender}`,
-        status: "Check",
+        status: m.feed.check,
         tone: "check",
         target: { tab: "accounts", id: a.id },
       });
@@ -238,9 +241,9 @@ export function homeFeed(report: CreditReport, limit = 3): FeedItem[] {
     dated.push({
       key: `pay-${a.id}`,
       initials: view.initials,
-      title: `${view.title} payment`,
+      title: say(m.feed.payment, { type: view.title }),
       sub: `${view.lender} · ${formatMonthYear(month)}`,
-      status: status === "late" ? "Late" : "On time",
+      status: status === "late" ? m.feed.late : m.feed.onTime,
       tone: status === "late" ? "late" : "good",
       target: { tab: "accounts", id: a.id },
       at: month.getTime(),
@@ -250,23 +253,23 @@ export function homeFeed(report: CreditReport, limit = 3): FeedItem[] {
     dated.push({
       key: `search-${e.id}`,
       initials: initials(e.lenderName),
-      title: "Lender search",
+      title: m.feed.search,
       sub: `${lenderName(e.lenderName)} · ${formatDayMonth(e.enquiryDate)}`,
-      status: "Search",
+      status: m.feed.searchStatus,
       tone: "neutral",
       target: { tab: "searches", id: e.id },
       at: new Date(e.enquiryDate).getTime(),
     });
   }
   dated.sort((x, y) => y.at - x.at);
-  const events: FeedItem[] = dated.map((d) => ({
-    key: d.key,
-    initials: d.initials,
-    title: d.title,
-    sub: d.sub,
-    status: d.status,
-    tone: d.tone,
-    target: d.target,
+  const events: FeedItem[] = dated.map((x) => ({
+    key: x.key,
+    initials: x.initials,
+    title: x.title,
+    sub: x.sub,
+    status: x.status,
+    tone: x.tone,
+    target: x.target,
   }));
   return [...checks, ...events].slice(0, limit);
 }

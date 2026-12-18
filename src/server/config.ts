@@ -30,8 +30,8 @@ export const PROVIDERS: Record<Service, readonly string[]> = {
   ai: ["mock"],
 };
 
-/** Partner features, switched in Team admin (feature_switches), not here. */
-export const FEATURES = ["credit_builder", "offers", "preapproval", "payments"] as const;
+/** Partner features and the Pidgin language, switched in Team admin (feature_switches), not here. */
+export const FEATURES = ["credit_builder", "offers", "preapproval", "payments", "pidgin"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 /**

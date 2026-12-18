@@ -14,6 +14,12 @@ describe("feature switches", () => {
     expect(cantSwitchOn("offers", live)).toMatch(/Connect a real partner first/);
     expect(cantSwitchOn("preapproval", live)).toMatch(/real partner/);
   });
+  it("lets Pidgin go live only once a fluent reader has signed it off", () => {
+    const live = readConfig({ CASHARA_ENVIRONMENT: "live" });
+    expect(cantSwitchOn("pidgin", readConfig({}))).toBeNull();
+    expect(cantSwitchOn("pidgin", live)).toMatch(/fluent reader/);
+    expect(cantSwitchOn("pidgin", live, new Set(["founders.pidgin"]))).toBeNull();
+  });
   it("keeps premium off until it's built", () => {
     expect(FEATURE_INFO.payments.built).toBe(false);
     expect(cantSwitchOn("payments", readConfig({}))).toBe("This isn't built yet.");

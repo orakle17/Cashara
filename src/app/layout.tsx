@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { HTML_LANG } from "@/i18n";
+import { getLocale } from "@/server/i18n";
 import "./globals.css";
 
 // Self-hosted, three weights only. Each file includes the naira sign (see scripts/build-fonts.py).
@@ -30,9 +32,10 @@ export const viewport: Viewport = {
   themeColor: "#f3f2ee",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
   return (
-    <html lang="en-NG" className={jakarta.variable}>
+    <html lang={HTML_LANG[locale]} className={jakarta.variable}>
       <body className="min-h-dvh font-sans antialiased">
         <div className="mx-auto min-h-dvh w-full max-w-[480px]">{children}</div>
         <ServiceWorker />

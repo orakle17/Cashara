@@ -1,5 +1,7 @@
 "use client";
 
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
 import { useActionState } from "react";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { SubmitButton } from "@/components/forms/SubmitButton";
@@ -15,13 +17,21 @@ const TINTS: Record<GoalCategory, string> = {
   business: "bg-mint-light",
 };
 
-export function GoalForm({ current }: { current: GoalCategory | null }) {
+export function GoalForm({
+  current,
+  m,
+  names,
+}: {
+  current: GoalCategory | null;
+  m: Messages["goalPicker"];
+  names: Messages["goals"];
+}) {
   const [state, action] = useActionState<GoalState, FormData>(saveGoal, {});
   return (
     <form action={action} className="flex flex-col gap-4">
       <FormAlert message={state.error} />
       <fieldset className="grid grid-cols-2 gap-2.5">
-        <legend className="sr-only">Your goal</legend>
+        <legend className="sr-only">{m.legend}</legend>
         {GOAL_CATEGORIES.map((g) => (
           <label
             key={g}
@@ -34,20 +44,15 @@ export function GoalForm({ current }: { current: GoalCategory | null }) {
               defaultChecked={g === current}
               className="sr-only"
             />
-            <span className="text-[15px] leading-tight font-extrabold">{GOALS[g].label}</span>
+            <span className="text-[15px] leading-tight font-extrabold">{names[g].label}</span>
             <span className="text-xs font-semibold text-muted-strong">
-              {GOALS[g].monthsNeeded
-                ? `Usually ${GOALS[g].monthsNeeded} months on time`
-                : "No record needed"}
+              {GOALS[g].monthsNeeded ? say(m.usually, { n: GOALS[g].monthsNeeded }) : m.noRecord}
             </span>
           </label>
         ))}
       </fieldset>
-      <p className="text-[13px] leading-relaxed text-muted">
-        What each goal needs is an example for now. Real lenders&apos; rules come when they join
-        Cashara.
-      </p>
-      <SubmitButton pendingText="Saving…">Save my goal</SubmitButton>
+      <p className="text-[13px] leading-relaxed text-muted">{m.exampleNote}</p>
+      <SubmitButton pendingText={m.saving}>{m.save}</SubmitButton>
     </form>
   );
 }

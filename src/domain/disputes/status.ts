@@ -2,6 +2,7 @@
  * Dispute steps, in plain words. The allowed moves are kept in step with
  * public.dispute_step_allowed in supabase/migrations (a test checks they match).
  */
+import { en, type Messages } from "@/i18n/en";
 import { formatDate } from "@/lib/format";
 
 export type DisputeStatus =
@@ -46,35 +47,9 @@ export function teamNextSteps(status: DisputeStatus): DisputeStatus[] {
   );
 }
 
-/** What the person sees for each step. */
-export const STATUS_TEXT: Record<DisputeStatus, { label: string; explain: string }> = {
-  submitted: {
-    label: "Received",
-    explain: "We have your dispute. Next, we prepare a letter to CRC for you.",
-  },
-  preparing_letter: {
-    label: "We're preparing your letter",
-    explain: "We're writing to CRC about this record. You don't need to do anything.",
-  },
-  sent_to_bureau: {
-    label: "Sent to CRC",
-    explain:
-      "CRC is checking the record with the lender. We'll tell you here as soon as they reply.",
-  },
-  resolved_corrected: {
-    label: "CRC corrected your report",
-    explain: "CRC agreed and changed the record. Your next report will show the change.",
-  },
-  resolved_unchanged: {
-    label: "CRC didn't change it",
-    explain:
-      "CRC checked with the lender and kept the record as it is. If you still think it's wrong, contact the lender directly.",
-  },
-  withdrawn: {
-    label: "You withdrew this dispute",
-    explain: "Nothing was sent to CRC. You can start a new dispute at any time.",
-  },
-};
+/** What the person sees for each step (English; screens pass the chosen language). */
+export const STATUS_TEXT: Record<DisputeStatus, { label: string; explain: string }> =
+  en.disputes.statuses;
 
 /** Short names for the team's screens. */
 export const STATUS_ADMIN_LABEL: Record<DisputeStatus, string> = {
@@ -106,7 +81,11 @@ const PATH: DisputeStatus[] = ["submitted", "preparing_letter", "sent_to_bureau"
  * The timeline on the person's dispute card: the usual path, with dates for the steps
  * reached, and the ending (a result or a withdrawal) once there is one.
  */
-export function timeline(status: DisputeStatus, events: DisputeEvent[]): TimelineStep[] {
+export function timeline(
+  status: DisputeStatus,
+  events: DisputeEvent[],
+  m: Messages["disputes"] = en.disputes,
+): TimelineStep[] {
   const reached = new Map<DisputeStatus, DisputeEvent>();
   const messages = new Map<DisputeStatus, string[]>();
   for (const e of [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
@@ -120,7 +99,7 @@ export function timeline(status: DisputeStatus, events: DisputeEvent[]): Timelin
     const event = reached.get(s);
     const isCurrent = s === status;
     return {
-      label: STATUS_TEXT[s].label,
+      label: m.statuses[s].label,
       state: isCurrent ? "current" : event || ended ? "done" : "upcoming",
       date: event ? formatDate(event.at) : null,
       message: messages.get(s)?.join(" ") ?? null,
@@ -129,13 +108,13 @@ export function timeline(status: DisputeStatus, events: DisputeEvent[]): Timelin
   if (ended) {
     const event = reached.get(status);
     steps.push({
-      label: STATUS_TEXT[status].label,
+      label: m.statuses[status].label,
       state: status === "resolved_corrected" ? "done" : "closed",
       date: event ? formatDate(event.at) : null,
       message: messages.get(status)?.join(" ") ?? null,
     });
   } else {
-    steps.push({ label: "Result from CRC", state: "upcoming", date: null, message: null });
+    steps.push({ label: m.resultFromCrc, state: "upcoming", date: null, message: null });
   }
   return steps;
 }

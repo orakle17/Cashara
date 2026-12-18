@@ -5,15 +5,23 @@ import { useActionState } from "react";
 import { Field } from "@/components/forms/Field";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { SubmitButton } from "@/components/forms/SubmitButton";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
 import type { IdentityNumberInfo } from "@/lib/identity-number";
 import { completeIdentity, type IdentityState } from "../actions";
 
 export function IdentityForm({
+  m,
+  privacyLabel,
+  howToFind,
   id,
   consentText,
   draftLabel,
   mockHint,
 }: {
+  m: Messages["identity"];
+  privacyLabel: string;
+  howToFind: string;
   id: IdentityNumberInfo;
   consentText: string;
   draftLabel: string;
@@ -29,28 +37,28 @@ export function IdentityForm({
       <Field
         id="fullName"
         name="fullName"
-        label="Your full name"
+        label={m.nameLabel}
         autoComplete="name"
         defaultValue={state.fullName}
-        hint={`As it's written on your ${id.short}.`}
+        hint={say(m.nameHint, { id: id.short })}
         error={errors.fullName}
         required
       />
       <Field
         id="idNumber"
         name="idNumber"
-        label={`Your ${id.short}`}
+        label={say(m.numberLabel, { id: id.short })}
         inputMode="numeric"
         autoComplete="off"
         maxLength={15}
-        placeholder="11 digits"
-        hint={id.howToFind}
+        placeholder={m.numberPlaceholder}
+        hint={howToFind}
         error={errors.idNumber}
         required
       />
       {mockHint && (
         <p className="rounded-[18px] border-2 border-dashed border-violet bg-violet-light px-4 py-3 text-[13px] leading-snug">
-          <strong>Test build:</strong> {mockHint}
+          <strong>{m.testBuild}</strong> {mockHint}
         </p>
       )}
       <Link
@@ -63,7 +71,7 @@ export function IdentityForm({
         >
           ✓
         </span>
-        <span className="text-sm font-extrabold">How we keep your {id.short} safe</span>
+        <span className="text-sm font-extrabold">{say(m.safeTitle, { id: id.short })}</span>
       </Link>
       <div className="flex flex-col gap-1">
         <label
@@ -81,7 +89,7 @@ export function IdentityForm({
           <span>
             {consentText}{" "}
             <Link href="/privacy" className="font-extrabold text-violet-text underline">
-              Privacy notice
+              {privacyLabel}
             </Link>
           </span>
         </label>
@@ -97,7 +105,7 @@ export function IdentityForm({
         )}
       </div>
       <div className="grow" />
-      <SubmitButton pendingText="Getting your report…">Get my report</SubmitButton>
+      <SubmitButton pendingText={m.gettingReport}>{m.getReport}</SubmitButton>
     </form>
   );
 }

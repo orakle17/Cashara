@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
 import { DRAFT_LABEL, pilotShareConsentText } from "@/content/legal";
+import { getMessages } from "@/server/i18n";
 import { getConfig } from "@/server/adapters";
 import { isInProgress, loadLatestUpload } from "@/server/pilot";
 import { loadLatestReport } from "@/server/reports";
@@ -12,7 +13,9 @@ import { UploadForm } from "./UploadForm";
 // Depends on who is signed in: never cache or pre-build.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Share your report from CRC" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).upload.metaTitle };
+}
 
 export default async function UploadPage() {
   const user = await requireUser();
@@ -31,14 +34,16 @@ export default async function UploadPage() {
       ? "/welcome/identity"
       : undefined;
 
+  const m = (await getMessages()).upload;
   return (
     <AuthShell
-      step={report ? undefined : "Step 2 of 2"}
-      title={report ? "Share a newer report" : "Share your report from CRC"}
-      intro="Upload the credit report CRC Credit Bureau gave you. Our team reads it and adds it to Cashara, usually within 2 working days."
+      step={report ? undefined : m.step}
+      title={report ? m.titleNewer : m.title}
+      intro={m.intro}
       backHref={back}
     >
       <UploadForm
+        m={m}
         defaultName={profile.data?.full_name ?? ""}
         consentText={pilotShareConsentText()}
         draftLabel={DRAFT_LABEL}

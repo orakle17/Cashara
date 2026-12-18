@@ -13,11 +13,19 @@ export const ALL_OFF: Features = {
   offers: false,
   preapproval: false,
   payments: false,
+  pidgin: false,
 };
 
 export const FEATURE_INFO: Record<
   Feature,
-  { label: string; what: string; whenOff: string; service: Service; built: boolean }
+  {
+    label: string;
+    what: string;
+    whenOff: string;
+    /** The outside service it depends on, or null (Pidgin needs none). */
+    service: Service | null;
+    built: boolean;
+  }
 > = {
   offers: {
     label: "Offers",
@@ -40,6 +48,13 @@ export const FEATURE_INFO: Record<
     service: "preapproval",
     built: true,
   },
+  pidgin: {
+    label: "Pidgin",
+    what: "People can choose Naijá (Pidgin) for the app, guides, tips and notifications.",
+    whenOff: "Everything is in English, and the language choice isn't shown.",
+    service: null,
+    built: true,
+  },
   payments: {
     label: "Premium and payments",
     what: "A paid tier with more frequent report updates.",
@@ -49,12 +64,22 @@ export const FEATURE_INFO: Record<
   },
 };
 
-/** Why a feature can't be switched on right now, or null if it can. */
-export function cantSwitchOn(feature: Feature, config: AppConfig): string | null {
+/**
+ * Why a feature can't be switched on right now, or null if it can. `confirmed` holds the
+ * launch items an administrator has ticked (Pidgin needs its translation signed off).
+ */
+export function cantSwitchOn(
+  feature: Feature,
+  config: AppConfig,
+  confirmed: ReadonlySet<string> = new Set(),
+): string | null {
   const info = FEATURE_INFO[feature];
   if (!info.built) return "This isn't built yet.";
-  if (config.environment === "live" && config.providers[info.service] === "mock")
+  if (config.environment !== "live") return null;
+  if (info.service !== null && config.providers[info.service] === "mock")
     return "Connect a real partner first. On the live app, a feature can't show example data.";
+  if (feature === "pidgin" && !confirmed.has("founders.pidgin"))
+    return "A fluent reader must check the Pidgin first: tick it off on Launch.";
   return null;
 }
 

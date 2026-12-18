@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isGoalCategory } from "@/domain/tips/goals";
+import { getMessages } from "@/server/i18n";
 import { requireUser } from "@/server/session";
 import { createAdminClient } from "@/server/supabase/admin";
 import { createUserClient } from "@/server/supabase/server";
@@ -30,11 +31,12 @@ export async function sendTipFeedback(
     .select("id, template_id")
     .eq("id", tipId)
     .maybeSingle();
-  if (!tip) return { error: "We couldn't find that tip. Refresh the page and try again." };
+  const m = (await getMessages()).tipsScreen;
+  if (!tip) return { error: m.feedbackNotFound };
   const { error } = await supabase
     .from("tip_feedback")
     .insert({ user_id: user.id, tip_id: tip.id, template_id: tip.template_id, note });
-  if (error) return { error: "We couldn't send that just now. Please try again in a minute." };
+  if (error) return { error: m.feedbackFailed };
   return { sent: true };
 }
 
@@ -45,16 +47,17 @@ export interface GoalState {
 export async function saveGoal(_prev: GoalState, form: FormData): Promise<GoalState> {
   const user = await requireUser();
   const category = form.get("goal");
-  if (!isGoalCategory(category)) return { error: "Choose one of the goals above." };
+  const m = (await getMessages()).goalPicker;
+  if (!isGoalCategory(category)) return { error: m.choose };
   const admin = createAdminClient();
   const off = await admin
     .from("goals")
     .update({ active: false })
     .eq("user_id", user.id)
     .eq("active", true);
-  if (off.error) return { error: "We couldn't save your goal. Please try again in a minute." };
+  if (off.error) return { error: m.saveFailed };
   const { error } = await admin.from("goals").insert({ user_id: user.id, category, active: true });
-  if (error) return { error: "We couldn't save your goal. Please try again in a minute." };
+  if (error) return { error: m.saveFailed };
   await rebuildTips(admin, user.id).catch(() => undefined);
   revalidatePath("/tips");
   redirect("/tips");

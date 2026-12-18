@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AccountType } from "@/domain/credit";
+import { en, type Messages } from "@/i18n/en";
+import { getMessages } from "@/server/i18n";
 import { reasonLabel, type DisputeReason, type RecordKind } from "@/domain/disputes/reasons";
 import { recordTitle, type DisputedRecord } from "@/domain/disputes/record";
 import {
@@ -117,6 +119,7 @@ export function disputeViews(
   rows: DisputeRow[],
   events: EventRow[],
   records: Map<string, DisputedRecord>,
+  m: Messages = en,
 ): DisputeView[] {
   return rows.flatMap((d) => {
     if (!isDisputeStatus(d.status)) return [];
@@ -124,10 +127,10 @@ export function disputeViews(
     const recordId = d.report_account_id ?? d.report_enquiry_id;
     const record = recordId ? records.get(recordId) : undefined;
     const { title, sub } = record
-      ? recordTitle(record)
+      ? recordTitle(record, m.disputes, m.report)
       : {
-          title: kind === "search" ? "A lender search" : "An account",
-          sub: "From an older report",
+          title: kind === "search" ? m.disputes.aSearch : m.disputes.anAccount,
+          sub: m.disputes.olderReport,
         };
     const own = events
       .filter((e) => e.dispute_id === d.id && isDisputeStatus(e.status))
@@ -141,9 +144,9 @@ export function disputeViews(
         sub,
         status: d.status,
         open: isOpen(d.status),
-        reason: reasonLabel(kind, d.reason as DisputeReason),
+        reason: reasonLabel(kind, d.reason as DisputeReason, m.disputes),
         note: d.user_note,
-        steps: timeline(d.status, own),
+        steps: timeline(d.status, own, m.disputes),
         canWithdraw: canWithdraw(d.status),
       },
     ];
@@ -171,7 +174,7 @@ export async function loadDisputes(client: Client): Promise<DisputeView[]> {
       rows.flatMap((r) => (r.report_enquiry_id ? [r.report_enquiry_id] : [])),
     ),
   ]);
-  return disputeViews(rows, events ?? [], records);
+  return disputeViews(rows, events ?? [], records, await getMessages());
 }
 
 /** Unread "your dispute has an update" notifications. */
@@ -227,6 +230,7 @@ export function exampleDisputes(
     detailsMatch: { name: boolean; address: boolean; phone: boolean };
   }>,
   pulledAt: string,
+  m: Messages = en,
 ): DisputeView[] {
   const a = accounts.find(
     (x) => !x.detailsMatch.name || !x.detailsMatch.address || !x.detailsMatch.phone,
@@ -241,7 +245,7 @@ export function exampleDisputes(
         report_account_id: a.id,
         report_enquiry_id: null,
         reason: "not_mine",
-        user_note: "I have never borrowed from this lender. (Example)",
+        user_note: m.disputes.exampleNote,
         status: "preparing_letter",
       },
     ],
@@ -250,7 +254,7 @@ export function exampleDisputes(
       {
         dispute_id: id,
         status: "preparing_letter",
-        message: "We're writing to CRC about this loan. (Example message)",
+        message: m.disputes.exampleMessage,
         created_at: day(2),
       },
     ],
@@ -266,5 +270,6 @@ export function exampleDisputes(
         }),
       ],
     ]),
+    m,
   );
 }

@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { getMessages } from "@/server/i18n";
 import { Icon } from "./Icon";
 
 /** Sign-up screens: violet header with the step and headline, then a white sheet. */
-export function AuthShell({
+export async function AuthShell({
   step,
   title,
   intro,
@@ -15,6 +16,7 @@ export function AuthShell({
   backHref?: string;
   children: React.ReactNode;
 }) {
+  const m = await getMessages();
   return (
     <div className="flex min-h-dvh flex-col bg-violet">
       <header className="flex flex-col gap-3.5 px-5 pt-2.5 pb-14 text-white">
@@ -22,7 +24,7 @@ export function AuthShell({
           {backHref ? (
             <Link
               href={backHref}
-              aria-label="Back"
+              aria-label={m.common.back}
               className="-ml-1 flex size-11 items-center justify-center rounded-full bg-white/15"
             >
               <Icon name="back" size={22} strokeWidth={2.4} />

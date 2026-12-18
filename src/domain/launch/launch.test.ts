@@ -5,7 +5,13 @@ import { CONFIRMATIONS, isOpenForPeople, launchChecks, type LaunchInput } from "
 function input(overrides: Partial<LaunchInput> = {}): LaunchInput {
   return {
     config: readConfig({}),
-    features: { offers: true, credit_builder: true, preapproval: false, payments: false },
+    features: {
+      offers: true,
+      credit_builder: true,
+      preapproval: false,
+      payments: false,
+      pidgin: true,
+    },
     companyName: "Cardozer Global Ltd",
     wordingVersions: { report_pull: "report-pull-v1-draft", privacy: "privacy-v2-draft" },
     retention: { "retention.credit_reports_months": null },
@@ -51,7 +57,13 @@ describe("launch checks", () => {
   });
 
   it("passes partner features that are switched off", () => {
-    const off = { offers: false, credit_builder: false, preapproval: false, payments: false };
+    const off = {
+      offers: false,
+      credit_builder: false,
+      preapproval: false,
+      payments: false,
+      pidgin: true,
+    };
     expect(failing(input({ features: off }))).not.toContain("settings.partner_features");
     const on = launchChecks(input()).find((c) => c.key === "settings.partner_features");
     expect(on?.detail).toBe(

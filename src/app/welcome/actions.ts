@@ -7,7 +7,9 @@ import {
   validateIdentityForm,
   type IdentityFormErrors,
 } from "@/lib/identity-form";
+import { say } from "@/i18n";
 import { lastFour } from "@/lib/identity-number";
+import { getMessages } from "@/server/i18n";
 import { normalisePhone } from "@/lib/format";
 import { getAdapters, getConfig } from "@/server/adapters";
 import type { ConsentRecord } from "@/server/consent";
@@ -26,9 +28,6 @@ export interface IdentityState {
   errors?: IdentityFormErrors;
 }
 
-const TRY_AGAIN =
-  "We couldn't finish just now. Your details are safe: please try again in a minute.";
-
 /**
  * Checks identity, records consent with its exact wording, pulls the report through the
  * bureau adapter and saves it. The full identity number lives only in this request.
@@ -39,6 +38,8 @@ export async function completeIdentity(
 ): Promise<IdentityState> {
   const user = await requireUser();
   const { identityNumber: idType } = getConfig();
+  const m = (await getMessages()).identity.errors;
+  const TRY_AGAIN = m.tryAgain;
   const fullNameTyped = String(form.get("fullName") ?? "");
   const checked = validateIdentityForm(
     {
@@ -47,6 +48,7 @@ export async function completeIdentity(
       consent: form.get("consent") === "yes",
     },
     idType,
+    m,
   );
   if (!checked.ok) return { fullName: fullNameTyped, errors: checked.errors };
 
@@ -54,7 +56,7 @@ export async function completeIdentity(
   if (!phone)
     return {
       fullName: fullNameTyped,
-      error: "We couldn't read your phone number. Sign out and sign in again.",
+      error: m.noPhone,
     };
 
   const env = authEnvOrThrow();
@@ -86,7 +88,7 @@ export async function completeIdentity(
     });
     return {
       fullName: fullNameTyped,
-      errors: { idNumber: identityResultMessage(result.status, idType) },
+      errors: { idNumber: identityResultMessage(result.status, idType, m) },
     };
   }
 
@@ -102,7 +104,7 @@ export async function completeIdentity(
     return {
       fullName: fullNameTyped,
       errors: {
-        idNumber: `This ${idType.toUpperCase()} is already linked to another Cashara account. If that's you, sign in with the phone number you used then.`,
+        idNumber: say(m.linkedElsewhere, { id: idType.toUpperCase() }),
       },
     };
   }

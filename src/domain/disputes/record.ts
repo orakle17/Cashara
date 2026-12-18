@@ -1,6 +1,8 @@
 /** How a disputed record is described on the dispute screens and in the letter to CRC. */
 import { ACCOUNT_TYPE_LABELS, type AccountType } from "@/domain/credit";
 import { lenderName } from "@/domain/report-view";
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
 import { formatDate, formatNaira } from "@/lib/format";
 
 export type DisputedRecord =
@@ -15,16 +17,25 @@ export type DisputedRecord =
   | { kind: "search"; id: string; lenderName: string; enquiryDate: string };
 
 /** "Personal loan · Lender C" and "₦150,000 borrowed". */
-export function recordTitle(r: DisputedRecord): { title: string; sub: string } {
+export function recordTitle(
+  r: DisputedRecord,
+  m: Messages["disputes"] = en.disputes,
+  words: Messages["report"] = en.report,
+): { title: string; sub: string } {
   if (r.kind === "account") {
     return {
-      title: `${ACCOUNT_TYPE_LABELS[r.accountType]} · ${lenderName(r.lenderName)}`,
-      sub: `${formatNaira(r.originalAmount)} borrowed${r.openedOn ? `, opened ${formatDate(r.openedOn)}` : ""}`,
+      title: say(m.recordAccount, {
+        type: words.accountTypes[r.accountType],
+        lender: lenderName(r.lenderName),
+      }),
+      sub:
+        say(m.borrowed, { amount: formatNaira(r.originalAmount) }) +
+        (r.openedOn ? say(m.opened, { date: formatDate(r.openedOn) }) : ""),
     };
   }
   return {
-    title: `Search by ${lenderName(r.lenderName)}`,
-    sub: `On ${formatDate(r.enquiryDate)}`,
+    title: say(m.searchBy, { lender: lenderName(r.lenderName) }),
+    sub: say(m.searchOn, { date: formatDate(r.enquiryDate) }),
   };
 }
 

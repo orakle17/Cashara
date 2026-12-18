@@ -9,6 +9,8 @@ import { Icon } from "@/components/Icon";
 import { TabBar, type TabId } from "@/components/TabBar";
 import { exampleTabHref } from "@/lib/tabs";
 import { findSampleUser, loadSampleReport, SAMPLE_USERS } from "@/server/sample-users";
+import { say } from "@/i18n";
+import { getLocale, getMessages } from "@/server/i18n";
 import { exampleTips } from "@/server/tips";
 
 export const dynamicParams = false;
@@ -21,14 +23,23 @@ type Props = { params: Promise<{ sample: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = findSampleUser((await params).sample);
-  return { title: user ? `Home · ${user.firstName} (example)` : "Home" };
+  const m = await getMessages();
+  return {
+    title: user
+      ? say(m.examples.titled, { page: m.home.metaTitle, name: user.firstName })
+      : m.home.metaTitle,
+  };
 }
 
 export default async function HomePage({ params }: Props) {
   const user = findSampleUser((await params).sample);
   if (!user) notFound();
-  const result = await loadSampleReport(user);
-  const tips = exampleTips(result.status === "found" ? result.report : null, user.goal);
+  const [result, all, locale] = await Promise.all([
+    loadSampleReport(user),
+    getMessages(),
+    getLocale(),
+  ]);
+  const tips = exampleTips(result.status === "found" ? result.report : null, user.goal, locale);
   const tipsHref = `/examples/${user.slug}/tips`;
 
   const hrefFor = (t: TabId) => exampleTabHref(user.slug, t);
@@ -36,7 +47,7 @@ export default async function HomePage({ params }: Props) {
   return (
     <>
       <main className="flex flex-col gap-5 px-4 pb-32">
-        <h1 className="sr-only">Home</h1>
+        <h1 className="sr-only">{all.home.srTitle}</h1>
         <header className="flex h-[60px] items-center justify-between pl-1">
           <div className="flex items-center gap-2.5">
             <span
@@ -45,13 +56,15 @@ export default async function HomePage({ params }: Props) {
             >
               {user.firstName[0]}
             </span>
-            <span className="text-[17px] font-extrabold">Hi, {user.firstName}</span>
+            <span className="text-[17px] font-extrabold">
+              {say(all.examples.hi, { name: user.firstName })}
+            </span>
             <ExampleBadge />
           </div>
           <Link
             href={`/examples/${user.slug}/notifications`}
             prefetch={false}
-            aria-label="Notifications"
+            aria-label={all.home.notifications}
             className="flex size-11 items-center justify-center rounded-full bg-card"
           >
             <Icon name="bell" size={20} />
@@ -75,13 +88,13 @@ export default async function HomePage({ params }: Props) {
         <GuidesCard />
 
         <p className="px-1 text-[13px] leading-relaxed text-muted">
-          Example data from the credit bureau mock. {user.firstName} isn&apos;t a real person.
+          {say(all.examples.notReal, { name: user.firstName })}
         </p>
         <Link
           href="/examples"
           className="flex min-h-11 items-center px-1 text-[15px] font-extrabold text-brand-text"
         >
-          Pick another sample person
+          {all.examples.pickAnother}
         </Link>
       </main>
       <TabBar active="home" hrefFor={hrefFor} />

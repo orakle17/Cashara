@@ -17,7 +17,7 @@ const when = (at: string) => `${formatDate(at)}, ${formatTime(at)}`;
 export default async function SwitchesPage() {
   const staff = await requireStaff();
   const admin = createAdminClient();
-  const [switches, changes, members] = await Promise.all([
+  const [switches, changes, members, ticked] = await Promise.all([
     admin.from("feature_switches").select("key, enabled, note, updated_by, updated_at"),
     admin
       .from("feature_switch_changes")
@@ -25,7 +25,9 @@ export default async function SwitchesPage() {
       .order("created_at", { ascending: false })
       .limit(20),
     admin.from("staff_members").select("id, display_name"),
+    admin.from("launch_confirmations").select("key"),
   ]);
+  const confirmed = new Set((ticked.data ?? []).map((t) => t.key));
   const config = getConfig();
   const names = new Map((members.data ?? []).map((m) => [m.id, m.display_name]));
   const byKey = new Map((switches.data ?? []).map((s) => [s.key, s]));
@@ -55,8 +57,8 @@ export default async function SwitchesPage() {
           const info = FEATURE_INFO[f];
           const row = byKey.get(f);
           const on = Boolean(row?.enabled);
-          const blocked = cantSwitchOn(f, config);
-          const provider = config.providers[info.service];
+          const blocked = cantSwitchOn(f, config, confirmed);
+          const provider = info.service ? config.providers[info.service] : null;
           return (
             <section
               key={f}

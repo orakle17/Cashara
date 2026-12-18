@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { say } from "@/i18n";
 import { formatDate } from "@/lib/format";
 
 function subscribe(onChange: () => void) {
@@ -13,7 +14,7 @@ function subscribe(onChange: () => void) {
 }
 
 /** Says plainly when the page is the copy saved on this phone because there's no connection. */
-export function OfflineNotice({ savedAt }: { savedAt: string }) {
+export function OfflineNotice({ savedAt, text }: { savedAt: string; text: string }) {
   const offline = useSyncExternalStore(
     subscribe,
     () => !navigator.onLine,
@@ -25,8 +26,7 @@ export function OfflineNotice({ savedAt }: { savedAt: string }) {
       role="status"
       className="mx-4 mt-3 rounded-[18px] bg-lemon px-4 py-3 text-sm leading-snug font-semibold"
     >
-      You&apos;re offline. Showing your report from {formatDate(savedAt)}. It will update when
-      you&apos;re back online.
+      {say(text, { date: formatDate(savedAt) })}
     </p>
   );
 }

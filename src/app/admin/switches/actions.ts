@@ -23,7 +23,9 @@ export async function setFeature(
   if (staff.role !== "administrator") return { error: "Only administrators can do this." };
   if (!(FEATURES as readonly string[]).includes(feature)) return { error: "Unknown feature." };
   if (on) {
-    const blocked = cantSwitchOn(feature as Feature, getConfig());
+    const { data: ticked } = await createAdminClient().from("launch_confirmations").select("key");
+    const confirmed = new Set((ticked ?? []).map((t) => t.key));
+    const blocked = cantSwitchOn(feature as Feature, getConfig(), confirmed);
     if (blocked) return { error: blocked };
   }
   const reason = readReason(String(form.get("reason") ?? ""));

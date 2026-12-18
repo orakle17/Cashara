@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { getMessages } from "@/server/i18n";
 
 /** A link to the money guides, for Home and Tips. */
-export function GuidesCard() {
+export async function GuidesCard() {
+  const m = (await getMessages()).home;
   return (
     <Link
       href="/guides"
@@ -16,10 +18,8 @@ export function GuidesCard() {
         <Icon name="book" size={24} />
       </span>
       <span className="flex grow flex-col gap-1">
-        <span className="text-[17px] font-extrabold">Money guides</span>
-        <span className="text-sm leading-relaxed text-muted">
-          Short reads and calculators for loans and your monthly budget.
-        </span>
+        <span className="text-[17px] font-extrabold">{m.guidesTitle}</span>
+        <span className="text-sm leading-relaxed text-muted">{m.guidesSub}</span>
       </span>
       <Icon name="chevron" size={18} strokeWidth={2.4} />
     </Link>

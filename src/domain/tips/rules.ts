@@ -2,7 +2,8 @@
  * Rules: plain code that finds the facts in a credit report (docs/SPEC.md → Tips engine).
  * No wording here: templates turn findings into tips.
  */
-import { ACCOUNT_TYPE_LABELS, type CreditReport, type ReportAccount } from "@/domain/credit";
+import type { CreditReport, ReportAccount } from "@/domain/credit";
+import { en, type Messages } from "@/i18n/en";
 import { lenderName, recentSearches, stripMonths } from "@/domain/report-view";
 import { formatMonthYear } from "@/lib/format";
 import { GOALS, type GoalCategory } from "./goals";
@@ -52,12 +53,14 @@ export interface RuleInput {
   goal: GoalCategory | null;
 }
 
-function mismatch(a: ReportAccount): string[] {
-  return [
-    a.detailsMatch.name ? null : "name",
-    a.detailsMatch.address ? null : "address",
-    a.detailsMatch.phone ? null : "phone number",
-  ].filter((f): f is string => f !== null);
+function mismatch(a: ReportAccount): Array<"name" | "address" | "phone"> {
+  return (
+    [
+      a.detailsMatch.name ? null : "name",
+      a.detailsMatch.address ? null : "address",
+      a.detailsMatch.phone ? null : "phone",
+    ] as const
+  ).filter((f): f is "name" | "address" | "phone" => f !== null);
 }
 
 /** Months in the last 12 with an on-time payment and no late one, across this person's own accounts. */
@@ -71,22 +74,26 @@ export function onTimeMonths(report: CreditReport): number {
   return months;
 }
 
-export function findFindings({ report, goal }: RuleInput): Finding[] {
+export function findFindings(
+  { report, goal }: RuleInput,
+  words: Messages["report"] = en.report,
+  goalWords: Messages["goals"] = en.goals,
+): Finding[] {
   const findings: Finding[] = [];
   const own = report ? report.accounts.filter((a) => mismatch(a).length === 0) : [];
 
   if (report) {
     for (const a of report.accounts) {
-      const fields = mismatch(a);
+      const fields = mismatch(a).map((f) => words.fields[f]);
       const lender = lenderName(a.lenderName);
-      const accountType = ACCOUNT_TYPE_LABELS[a.accountType].toLowerCase();
+      const accountType = words.accountTypes[a.accountType].toLowerCase();
       if (fields.length) {
         findings.push({
           type: "record_mismatch",
           accountId: a.id,
           lender,
           accountType,
-          fields: fields.join(" and "),
+          fields: fields.join(` ${words.and} `),
         });
         continue;
       }
@@ -119,7 +126,7 @@ export function findFindings({ report, goal }: RuleInput): Finding[] {
       findings.push({
         type: "goal_needs_longer_record",
         goal,
-        goalNoun: info.noun,
+        goalNoun: goalWords[goal].noun,
         monthsNeeded: info.monthsNeeded,
         monthsHave,
       });

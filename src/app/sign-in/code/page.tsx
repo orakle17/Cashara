@@ -4,11 +4,15 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
 import { ExampleInbox } from "@/components/ExampleInbox";
 import { formatPhone } from "@/lib/format";
+import { say } from "@/i18n";
 import { getConfig } from "@/server/adapters";
+import { getMessages } from "@/server/i18n";
 import { pendingPhone } from "../actions";
 import { CodeForm } from "./CodeForm";
 
-export const metadata: Metadata = { title: "Enter your code" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).signIn.codeMetaTitle };
+}
 
 /** Hide the middle digits on screen: +234 803 ••• 4567. */
 function masked(phone: string) {
@@ -19,21 +23,22 @@ function masked(phone: string) {
 export default async function CodePage() {
   const phone = await pendingPhone();
   if (!phone) redirect("/sign-in");
+  const m = (await getMessages()).signIn;
 
   return (
     <AuthShell
-      step="Step 1 of 2"
-      title="Enter your code"
-      intro={`We texted a 6-digit code to ${masked(phone)}.`}
+      step={m.step}
+      title={m.codeTitle}
+      intro={say(m.codeIntro, { phone: masked(phone) })}
       backHref="/sign-in"
     >
       {getConfig().providers.sms === "mock" && <ExampleInbox phone={phone} />}
-      <CodeForm />
+      <CodeForm m={m} />
       <Link
         href="/sign-in"
         className="flex min-h-11 items-center justify-center text-sm font-semibold text-muted"
       >
-        Wrong number? Change it
+        {m.wrongNumber}
       </Link>
     </AuthShell>
   );

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { parseTab, ReportView } from "@/components/report/ReportView";
 import { TabBar, type TabId } from "@/components/TabBar";
 import { exampleTabHref } from "@/lib/tabs";
+import { say } from "@/i18n";
 import { exampleDisputes } from "@/server/disputes";
+import { getMessages } from "@/server/i18n";
 import { findSampleUser, loadSampleReport } from "@/server/sample-users";
 
 type Props = {
@@ -13,17 +15,26 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = findSampleUser((await params).sample);
-  return { title: user ? `Report · ${user.firstName} (example)` : "Report" };
+  const m = await getMessages();
+  return {
+    title: user
+      ? say(m.examples.titled, { page: m.reportScreen.title, name: user.firstName })
+      : m.reportScreen.title,
+  };
 }
 
 export default async function ExampleReportPage({ params, searchParams }: Props) {
   const user = findSampleUser((await params).sample);
   if (!user) notFound();
-  const [result, { tab, open }] = await Promise.all([loadSampleReport(user), searchParams]);
+  const [result, { tab, open }, all] = await Promise.all([
+    loadSampleReport(user),
+    searchParams,
+    getMessages(),
+  ]);
   const base = `/examples/${user.slug}`;
   const disputes =
     result.status === "found"
-      ? exampleDisputes(result.report.accounts, result.report.pulledAt)
+      ? exampleDisputes(result.report.accounts, result.report.pulledAt, all)
       : [];
   const hrefFor = (t: TabId) => exampleTabHref(user.slug, t);
 
@@ -40,8 +51,7 @@ export default async function ExampleReportPage({ params, searchParams }: Props)
         disputes={disputes}
         note={
           <p className="px-1 text-[13px] leading-relaxed text-muted">
-            Example data from the credit bureau mock. {user.firstName} isn&apos;t a real person, and
-            these lenders are examples.
+            {say(all.examples.notRealLenders, { name: user.firstName })}
           </p>
         }
       />

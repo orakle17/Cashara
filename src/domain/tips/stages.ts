@@ -1,5 +1,7 @@
 /** The score road on the Tips screen: Low → Fair → Good → Great (EXAMPLE bands until CRC confirms). */
 import { SCORE_BANDS, type ScoreBand } from "@/domain/credit";
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
 
 export interface Stage {
   band: ScoreBand;
@@ -10,28 +12,33 @@ export interface Stage {
   text: string;
 }
 
-export function scoreStages(score: number | null): Stage[] {
+export function scoreStages(
+  score: number | null,
+  m: Messages["stages"] = en.stages,
+  bands: Messages["report"]["bands"] = en.report.bands,
+): Stage[] {
   const currentIndex =
     score === null ? -1 : SCORE_BANDS.findIndex((b) => score >= b.from && score <= b.to);
   return SCORE_BANDS.map((b, i) => {
     const kind: Stage["kind"] =
       i < currentIndex ? "passed" : i === currentIndex ? "current" : "ahead";
-    const range = `${b.from} to ${b.to}`;
+    const label = bands[b.band];
+    const range = say(m.range, { from: b.from, to: b.to });
     const away = score === null ? null : b.from - score;
     const title =
-      kind === "current"
-        ? `${b.label}: you're here at ${score}`
+      kind === "current" && score !== null
+        ? say(m.here, { band: label, score })
         : kind === "ahead" && away !== null
-          ? `${b.label}: ${away} points away`
-          : b.label;
+          ? say(m.away, { band: label, n: away })
+          : label;
     const text =
       score === null
-        ? "You'll get a score once you have a credit record. Your tips show how to start one."
+        ? m.noScore
         : kind === "passed"
-          ? "You're past this stage. Keep paying on time so you stay above it."
+          ? m.passed
           : kind === "current"
-            ? "Some lenders offer small loans or phone plans at this stage. The lender always decides."
-            : "Your next steps are the best way to move towards this stage, one step at a time.";
-    return { band: b.band, label: b.label, range, kind, title, text };
+            ? m.current
+            : m.ahead;
+    return { band: b.band, label, range, kind, title, text };
   });
 }

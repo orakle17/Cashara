@@ -5,18 +5,23 @@ import { AuthShell } from "@/components/AuthShell";
 import { Icon } from "@/components/Icon";
 import { COMPANY_NAME, DRAFT_LABEL, reportPullConsentText } from "@/content/legal";
 import { identityNumberInfo } from "@/lib/identity-number";
+import { say } from "@/i18n";
 import { getConfig } from "@/server/adapters";
+import { getMessages } from "@/server/i18n";
 import { isInProgress, loadLatestUpload } from "@/server/pilot";
 import { hasCurrentReportConsent } from "@/server/privacy";
 import { loadLatestReport } from "@/server/reports";
 import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
+import { en } from "@/i18n/en";
 import { IdentityForm } from "./IdentityForm";
 
 // Depends on who is signed in: never cache or pre-build.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Find your credit report" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).identity.metaTitle };
+}
 
 export default async function IdentityPage() {
   const user = await requireUser();
@@ -34,21 +39,18 @@ export default async function IdentityPage() {
   }
   if (!config.reportRoutes.includes("bureau")) redirect("/welcome/upload");
   const id = identityNumberInfo(config.identityNumber);
+  const all = await getMessages();
+  const m = all.identity;
   return (
-    <AuthShell
-      step="Step 2 of 2"
-      title="Let’s find your credit report"
-      intro={`We ask CRC Credit Bureau for it using your ${id.short}. It takes about a minute.`}
-    >
+    <AuthShell step={m.step} title={m.title} intro={say(m.intro, { id: id.short })}>
       <IdentityForm
+        m={m}
+        privacyLabel={all.common.privacyNotice}
+        howToFind={config.identityNumber === "nin" ? m.howToFindNin : m.howToFindBvn}
         id={id}
         consentText={reportPullConsentText(config.identityNumber)}
         draftLabel={DRAFT_LABEL}
-        mockHint={
-          config.providers.bureau === "mock"
-            ? `the credit bureau is a mock. A number ending in 1 shows a mixed record, ending in 2 a thin file, anything else no credit file. Starting with 0 or 9 tests "not found" and "name doesn't match".`
-            : undefined
-        }
+        mockHint={config.providers.bureau === "mock" ? m.mockHint : undefined}
       />
       {config.reportRoutes.includes("upload") && (
         <Link
@@ -56,9 +58,9 @@ export default async function IdentityPage() {
           className="flex min-h-16 items-center gap-3 rounded-[18px] bg-lemon px-4 py-3 text-ink no-underline"
         >
           <span className="flex grow flex-col">
-            <span className="text-[15px] font-extrabold">Already have your report from CRC?</span>
+            <span className="text-[15px] font-extrabold">{m.haveReport}</span>
             <span className="text-[13px] leading-snug">
-              Upload it instead, without your {id.short}.
+              {say(m.uploadInstead, { id: id.short })}
             </span>
           </span>
           <Icon name="chevron" size={18} strokeWidth={2.4} />
@@ -68,13 +70,13 @@ export default async function IdentityPage() {
         id="how-we-keep-it-safe"
         className="flex flex-col gap-2 rounded-[18px] bg-page p-4 text-sm leading-relaxed"
       >
-        <h2 className="text-[15px] font-extrabold">How we keep your {id.short} safe</h2>
-        <p>We use it only to check it&apos;s you and to find your report at CRC Credit Bureau.</p>
-        <p>
-          We never store the full number: only a coded fingerprint and the last 4 digits, so you can
-          see which one is linked.
-        </p>
-        <p>We don&apos;t lend, and we never sell your data. Cashara is run by {COMPANY_NAME}.</p>
+        <h2 className="text-[15px] font-extrabold">{say(m.safeTitle, { id: id.short })}</h2>
+        <p>{m.safe1}</p>
+        <p>{m.safe2}</p>
+        <p>{say(m.safe3, { company: COMPANY_NAME })}</p>
+        {all.language.consentNote !== en.language.consentNote && (
+          <p className="text-[13px] text-muted">{all.language.consentNote}</p>
+        )}
       </section>
     </AuthShell>
   );

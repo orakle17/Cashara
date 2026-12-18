@@ -2,7 +2,7 @@
  * Turns findings into ordered tips with states and progress. Pure, so every case is tested.
  */
 import { ON_TIME_MONTHS_AFTER_LATE, type Finding, type FindingType } from "./rules";
-import { fill, TIP_TEMPLATES } from "./templates";
+import { fill, TIP_TEMPLATES, type TipTemplate } from "./templates";
 
 export type TipState = "to_do" | "in_progress" | "done";
 
@@ -81,10 +81,11 @@ export function generateTips(
   previous: Array<
     Pick<TipDraft, "key" | "findingType" | "templateVersion" | "title" | "detail">
   > = [],
+  templates: Record<FindingType, TipTemplate> = TIP_TEMPLATES,
 ): TipDraft[] {
   const tips: TipDraft[] = [];
   for (const f of findings) {
-    const template = TIP_TEMPLATES[f.type];
+    const template = templates[f.type];
     const v = values(f);
     const title = fill(template.title, v);
     const detail = fill(template.detail, v);

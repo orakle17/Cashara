@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Illustration } from "@/components/Illustration";
 import type { CreditReport } from "@/domain/credit";
 import { accountView, recentSearches, searchView } from "@/domain/report-view";
-import { formatDate, plural } from "@/lib/format";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
+import { formatDate } from "@/lib/format";
+import { getMessages } from "@/server/i18n";
 import { Disclosure } from "./Disclosure";
 import { DisputeCard } from "./DisputeCard";
 import type { DisputeView } from "@/server/disputes";
@@ -19,7 +22,7 @@ export function parseTab(value: string | undefined): ReportTab {
 type Stored = { status: "found"; report: CreditReport } | { status: "no_file"; checkedAt: string };
 
 /** The Report screen, shared by signed-in people and the examples. */
-export function ReportView({
+export async function ReportView({
   stored,
   tab,
   open,
@@ -43,9 +46,13 @@ export function ReportView({
   problem?: string;
   note?: React.ReactNode;
 }) {
+  const all = await getMessages();
+  const m = all.reportScreen;
   const report = stored.status === "found" ? stored.report : null;
-  const accounts = report ? report.accounts.map((a) => accountView(a, report.pulledAt)) : [];
-  const searches = report ? report.enquiries.map(searchView) : [];
+  const accounts = report
+    ? report.accounts.map((a) => accountView(a, report.pulledAt, all.report))
+    : [];
+  const searches = report ? report.enquiries.map((e) => searchView(e, all.report)) : [];
   const openDispute = new Map(
     disputes.filter((d) => d.open && d.recordId).map((d) => [d.recordId as string, d]),
   );
@@ -63,25 +70,19 @@ export function ReportView({
     searches: searches.length,
     disputes: disputes.length,
   };
-  const names: Record<ReportTab, string> = {
-    accounts: "Accounts",
-    searches: "Searches",
-    disputes: "Disputes",
-  };
+  const names: Record<ReportTab, string> = m.tabs;
+  const searchCount = report ? recentSearches(report).length : 0;
 
   return (
     <main className="flex flex-col gap-3.5 px-5 pt-[18px] pb-32">
       <div className="flex flex-col gap-0.5">
-        <h1 className="text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">Report</h1>
+        <h1 className="text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">{m.title}</h1>
         <p className="text-[13px] font-semibold text-muted">
-          CRC Credit Bureau · {formatDate(dated)}
+          {say(m.source, { date: formatDate(dated) })}
         </p>
       </div>
 
-      <nav
-        aria-label="Report sections"
-        className="grid grid-cols-3 gap-1 rounded-full bg-track p-1"
-      >
+      <nav aria-label={m.sectionsAria} className="grid grid-cols-3 gap-1 rounded-full bg-track p-1">
         {REPORT_TABS.map((t) => (
           <Link
             key={t}
@@ -99,11 +100,8 @@ export function ReportView({
 
       {!report && (
         <section className="flex flex-col gap-1.5 rounded-[26px] bg-lilac p-[18px]">
-          <p className="text-[17px] font-extrabold">No credit file at CRC yet</p>
-          <p className="text-sm leading-relaxed text-[#3a2a8c]">
-            CRC has no record of loans or payments for you. That&apos;s common, and it isn&apos;t a
-            bad mark. Your record starts with your first loan, phone plan or credit builder.
-          </p>
+          <p className="text-[17px] font-extrabold">{m.noFileTitle}</p>
+          <p className="text-sm leading-relaxed text-[#3a2a8c]">{m.noFileBody}</p>
         </section>
       )}
 
@@ -117,7 +115,7 @@ export function ReportView({
                 className="flex flex-col gap-2.5 rounded-[26px] bg-lilac p-[18px]"
               >
                 <p className="text-[17px] leading-snug font-extrabold">
-                  You&apos;ve disputed the {a.title.toLowerCase()} with {a.lender}
+                  {say(m.youDisputed, { kind: a.title.toLowerCase(), lender: a.lender })}
                 </p>
                 <p className="text-sm leading-relaxed text-[#3a2a8c]">
                   {openDispute.get(a.id)?.steps.findLast((st) => st.state === "current")?.label}
@@ -127,37 +125,36 @@ export function ReportView({
                   prefetch={false}
                   className="flex min-h-11 items-center self-start rounded-full bg-card px-5 text-[15px] font-extrabold text-ink"
                 >
-                  See your dispute
+                  {m.seeDispute}
                 </Link>
               </section>
             ))}
           {toCheck.map((a) => (
             <section key={a.id} className="flex flex-col gap-2.5 rounded-[26px] bg-peach p-[18px]">
               <p className="text-[17px] leading-snug font-extrabold">
-                1 {a.title.toLowerCase()} doesn&apos;t look like yours
+                {say(m.notYours, { kind: a.title.toLowerCase() })}
               </p>
               <p className="text-sm leading-relaxed text-[#5a2a10]">
                 {a.title} · {a.lender} · {a.amount}.{" "}
-                {a.facts.find((f) => f.label === "Doesn't match")?.value} doesn&apos;t match yours.
+                {say(m.doesntMatch, {
+                  fields: a.facts.find((f) => f.label === all.report.facts.mismatch)?.value ?? "",
+                })}
               </p>
               <Link
                 href={disputeHref("account", a.id)}
                 prefetch={false}
                 className="flex min-h-11 items-center self-start rounded-full bg-brand px-5 text-[15px] font-extrabold text-ink"
               >
-                This isn&apos;t mine
+                {m.thisIsntMine}
               </Link>
             </section>
           ))}
           <div className="mt-0.5 flex items-baseline justify-between px-0.5">
-            <h2 className="text-xl font-extrabold tracking-[-0.3px]">Your accounts</h2>
-            <span className="text-[13px] font-semibold text-muted">Last 12 months</span>
+            <h2 className="text-xl font-extrabold tracking-[-0.3px]">{m.yourAccounts}</h2>
+            <span className="text-[13px] font-semibold text-muted">{m.last12}</span>
           </div>
           {accounts.length === 0 ? (
-            <Empty
-              title="No accounts on your report yet"
-              body="When you take a loan, a phone plan or a credit builder and pay on time, it shows up here and starts your record."
-            />
+            <Empty title={m.noAccountsTitle} body={m.noAccountsBody} />
           ) : (
             <div className="rounded-3xl bg-card px-4 py-1">
               {accounts.map((a, i) => (
@@ -181,10 +178,10 @@ export function ReportView({
                       </span>
                       <span className="flex items-center gap-2 pl-[52px]">
                         <span role="img" aria-label={a.stripLabel} className="flex gap-[3px]">
-                          {a.months.map((m) => (
+                          {a.months.map((mo) => (
                             <span
-                              key={m.label}
-                              className={`h-2 w-2.5 rounded-[3px] ${m.status === "on_time" ? "bg-brand" : m.status === "late" ? "bg-late" : "bg-track"}`}
+                              key={mo.label}
+                              className={`h-2 w-2.5 rounded-[3px] ${mo.status === "on_time" ? "bg-brand" : mo.status === "late" ? "bg-late" : "bg-track"}`}
                             />
                           ))}
                         </span>
@@ -210,7 +207,8 @@ export function ReportView({
                     dispute={openDispute.get(a.id)}
                     href={disputeHref("account", a.id)}
                     base={base}
-                    label={a.needsCheck ? "This isn't mine" : "Something's wrong with this"}
+                    label={a.needsCheck ? m.thisIsntMine : m.somethingWrong}
+                    m={m}
                   />
                 </Disclosure>
               ))}
@@ -223,22 +221,15 @@ export function ReportView({
         <>
           <section className="flex flex-col gap-2.5 rounded-[26px] bg-sky p-[18px]">
             <p className="text-[17px] font-extrabold">
-              {plural(report ? recentSearches(report).length : 0, "search", "searches")} in the last
-              6 months
+              {say(searchCount === 1 ? m.searchOne : m.searchMany, { n: searchCount })}
             </p>
-            <p className="text-sm leading-relaxed text-[#1e3a5f]">
-              A lender adds a search when you apply for credit. Many searches close together can
-              worry lenders. Checking your own report on Cashara never adds one.
-            </p>
+            <p className="text-sm leading-relaxed text-[#1e3a5f]">{m.searchesExplained}</p>
           </section>
           <h2 className="mt-0.5 px-0.5 text-xl font-extrabold tracking-[-0.3px]">
-            Lender searches
+            {m.lenderSearches}
           </h2>
           {searches.length === 0 ? (
-            <Empty
-              title="No lender searches"
-              body="No lender has looked at your report. Searches only appear when you apply for credit."
-            />
+            <Empty title={m.noSearchesTitle} body={m.noSearchesBody} />
           ) : (
             <div className="rounded-3xl bg-card px-4 py-1">
               {searches.map((s, i) => (
@@ -262,7 +253,8 @@ export function ReportView({
                     dispute={openDispute.get(s.id)}
                     href={disputeHref("search", s.id)}
                     base={base}
-                    label="I didn't apply for this"
+                    label={m.didntApply}
+                    m={m}
                   />
                 </Disclosure>
               ))}
@@ -283,29 +275,21 @@ export function ReportView({
           )}
           {disputes.length === 0 ? (
             <section className="flex flex-col items-center gap-2 rounded-[26px] bg-card px-5 pt-3 pb-5 text-center">
-              <Illustration
-                name="disputes-check"
-                alt="A woman checking a document with a magnifying glass"
-                width={240}
-                height={180}
-              />
-              <h2 className="text-lg font-extrabold">No disputes yet</h2>
-              <p className="text-sm leading-relaxed text-muted">
-                If something on your report looks wrong, you can ask CRC to check it. It&apos;s
-                free.
-              </p>
+              <Illustration name="disputes-check" alt={m.disputesAlt} width={240} height={180} />
+              <h2 className="text-lg font-extrabold">{m.noDisputesTitle}</h2>
+              <p className="text-sm leading-relaxed text-muted">{m.noDisputesBody}</p>
               <Link
                 href="/guides/fix-a-mistake"
                 prefetch={false}
                 className="flex min-h-11 items-center text-sm font-extrabold text-brand-text"
               >
-                How to fix a mistake on your report
+                {m.fixGuide}
               </Link>
             </section>
           ) : (
             <>
               <h2 className="mt-0.5 px-0.5 text-xl font-extrabold tracking-[-0.3px]">
-                Your disputes
+                {m.yourDisputes}
               </h2>
               {disputes.map((d) => (
                 <DisputeCard
@@ -320,7 +304,7 @@ export function ReportView({
           {toCheck.map((a) => (
             <section key={a.id} className="flex flex-col gap-2.5 rounded-[26px] bg-peach p-[18px]">
               <div className="flex flex-col gap-0.5">
-                <span className="text-[17px] font-extrabold">1 record may not be yours</span>
+                <span className="text-[17px] font-extrabold">{m.mayNotBeYours}</span>
                 <span className="text-sm text-[#5a2a10]">
                   {a.title} · {a.lender} · {a.amount}
                 </span>
@@ -330,29 +314,16 @@ export function ReportView({
                 prefetch={false}
                 className="flex min-h-11 items-center self-start rounded-full bg-brand px-5 text-[15px] font-extrabold text-ink"
               >
-                Start a dispute
+                {m.startDispute}
               </Link>
             </section>
           ))}
-          <h2 className="mt-1 px-0.5 text-xl font-extrabold tracking-[-0.3px]">
-            How a dispute works
-          </h2>
+          <h2 className="mt-1 px-0.5 text-xl font-extrabold tracking-[-0.3px]">{m.howItWorks}</h2>
           <ol className="rounded-3xl bg-card px-4 py-1">
-            {[
-              [
-                "Tell us what's wrong",
-                "Open the record under Accounts or Searches and tap the link under it.",
-              ],
-              ["We prepare a letter for CRC", "You don't need to do anything."],
-              [
-                "CRC checks with the lender",
-                "We'll tell you how long this usually takes once CRC confirms it.",
-              ],
-              ["You see the result here", "We'll tell you as soon as it changes."],
-            ].map(([title, text], i, all) => (
+            {m.howSteps.map(([title, text], i, steps) => (
               <li
                 key={title}
-                className={`flex items-start gap-3 py-3 ${i < all.length - 1 ? "border-b border-divider" : ""}`}
+                className={`flex items-start gap-3 py-3 ${i < steps.length - 1 ? "border-b border-divider" : ""}`}
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-mint-light text-sm font-extrabold text-brand-text">
                   {i + 1}
@@ -378,11 +349,13 @@ function DisputeLink({
   href,
   base,
   label,
+  m,
 }: {
   dispute?: DisputeView;
   href: string;
   base: string;
   label: string;
+  m: Messages["reportScreen"];
 }) {
   return (
     <Link
@@ -390,7 +363,7 @@ function DisputeLink({
       prefetch={false}
       className="flex min-h-11 items-center self-start text-sm font-extrabold text-brand-text"
     >
-      {dispute ? "Dispute in progress: see where it is" : label}
+      {dispute ? m.inProgress : label}
     </Link>
   );
 }

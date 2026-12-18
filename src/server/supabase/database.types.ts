@@ -28,6 +28,7 @@ export type Database = {
           state: string | null;
           employment_type: string | null;
           pay_frequency: string | null;
+          language: string;
           reminders: boolean;
           last_reminded_at: string | null;
           created_at: string;
@@ -767,6 +768,7 @@ export type Database = {
           body: string;
           sort_order: number;
           published: boolean;
+          language: string;
           updated_by: string | null;
           created_at: string;
           updated_at: string;
@@ -872,6 +874,7 @@ export type Database = {
         Args: { p_staff_user_id: string; p_upload_id: string; p_report_id: string };
         Returns: undefined;
       };
+      set_language: { Args: { p_language: string }; Returns: undefined };
       staff_set_feature: {
         Args: { p_staff_user_id: string; p_key: string; p_enabled: boolean; p_note: string };
         Returns: undefined;

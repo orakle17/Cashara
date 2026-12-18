@@ -1,3 +1,6 @@
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
+
 /** What a person can say is wrong with a record. Values match disputes.reason in the database. */
 
 export type DisputeReason =
@@ -5,26 +8,33 @@ export type DisputeReason =
 
 export type RecordKind = "account" | "search";
 
-export const REASONS: Record<RecordKind, Array<{ value: DisputeReason; label: string }>> = {
-  account: [
-    { value: "not_mine", label: "This account isn't mine" },
-    { value: "wrong_balance", label: "The balance is wrong" },
-    { value: "wrong_payment_status", label: "The payment history is wrong" },
-    { value: "wrong_details", label: "Other details are wrong" },
-    { value: "other", label: "Something else" },
-  ],
-  search: [
-    { value: "not_mine", label: "I didn't apply for this" },
-    { value: "other", label: "Something else" },
-  ],
-};
+/** The reasons for each kind of record, in the chosen language (English by default). */
+export function reasonsFor(
+  m: Messages["disputes"] = en.disputes,
+): Record<RecordKind, Array<{ value: DisputeReason; label: string }>> {
+  return {
+    account: (Object.entries(m.reasons.account) as Array<[DisputeReason, string]>).map(
+      ([value, label]) => ({ value, label }),
+    ),
+    search: (Object.entries(m.reasons.search) as Array<[DisputeReason, string]>).map(
+      ([value, label]) => ({ value, label }),
+    ),
+  };
+}
+
+export const REASONS = reasonsFor();
 
 export function isReasonFor(kind: RecordKind, value: unknown): value is DisputeReason {
   return REASONS[kind].some((r) => r.value === value);
 }
 
-export function reasonLabel(kind: RecordKind, reason: DisputeReason): string {
-  return REASONS[kind].find((r) => r.value === reason)?.label ?? "Something else";
+export function reasonLabel(
+  kind: RecordKind,
+  reason: DisputeReason,
+  m: Messages["disputes"] = en.disputes,
+): string {
+  const words: Partial<Record<DisputeReason, string>> = m.reasons[kind];
+  return words[reason] ?? m.reasons.account.other;
 }
 
 export const NOTE_MAX = 1000;
@@ -33,10 +43,12 @@ export const NOTE_MAX = 1000;
  * Notes go to CRC, so they must not carry an identity number, card number or PIN.
  * Returns a plain message if the note looks like it has one.
  */
-export function noteProblem(note: string, idName: string): string | null {
-  if (note.length > NOTE_MAX) return `Keep your note under ${NOTE_MAX} characters.`;
-  if (/\d[\d\s-]{9,}\d/.test(note)) {
-    return `Please take out long numbers, like your ${idName} or a card number. CRC doesn't need them in your note.`;
-  }
+export function noteProblem(
+  note: string,
+  idName: string,
+  m: Messages["disputes"] = en.disputes,
+): string | null {
+  if (note.length > NOTE_MAX) return say(m.noteTooLong, { max: NOTE_MAX });
+  if (/\d[\d\s-]{9,}\d/.test(note)) return say(m.noteNumbers, { id: idName });
   return null;
 }
