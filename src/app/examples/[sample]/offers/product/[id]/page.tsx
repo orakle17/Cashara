@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { say } from "@/i18n";
+import { getMessages } from "@/server/i18n";
 import { notFound } from "next/navigation";
 import { ProductView } from "@/components/offers/ProductView";
-import { BROKER_LINE } from "@/content/legal";
 import { exampleContext, productFor } from "@/server/offer-pages";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Offer details (example)" };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages();
+  return { title: say(m.examples.exampleSuffix, { title: m.offerPages.detailsMeta }) };
+}
 
 type Props = {
   params: Promise<{ sample: string; id: string }>;
@@ -31,7 +35,7 @@ export default async function ExampleProductPage({ params, searchParams }: Props
           : `${base}/${found.product.category}`
       }
       applyHref={`${base}/product/${id}/leave${qs}`}
-      brokerLine={BROKER_LINE}
+      brokerLine={(await getMessages()).offerPages.brokerLine}
     />
   );
 }

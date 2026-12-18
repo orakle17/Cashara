@@ -7,10 +7,14 @@ import { handoffText } from "@/domain/offers/handoff";
 import type { GoalPreview } from "@/domain/offers/match";
 import {
   CATEGORY_SEARCH,
+  categoryWords,
   OFFER_CATEGORIES,
   termLabel,
   type OfferCategory,
 } from "@/domain/offers/search";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
+import { getMessages } from "@/server/i18n";
 import { formatDate, formatNaira } from "@/lib/format";
 import type { Application, RecentSearch } from "@/server/offers";
 import { CATEGORY_LOOK } from "./categories";
@@ -32,7 +36,7 @@ export interface LatestOffer {
   isExample: boolean;
 }
 
-export function OffersHome({
+export async function OffersHome({
   base,
   recent,
   applications,
@@ -58,17 +62,20 @@ export function OffersHome({
   problem?: string;
   note?: React.ReactNode;
 }) {
+  const all = await getMessages();
+  const m = all.offersHome;
+  const words = all.offerWords;
   return (
     <main className="pb-32">
       <section className="relative min-h-[250px] overflow-hidden bg-peach px-5 pt-7 pb-16">
         <div className="absolute top-3 right-2">
-          <Illustration name="offers-gift" alt="A smiling woman opening a wrapped gift" priority />
+          <Illustration name="offers-gift" alt={m.illustrationAlt} priority />
         </div>
         <h1 className="relative text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">
-          Your offers
+          {m.title}
         </h1>
         <p className="relative mt-2 max-w-[190px] text-base leading-snug font-semibold text-[#5a2a10]">
-          Matched to your credit record
+          {m.subtitle}
         </p>
       </section>
 
@@ -81,11 +88,11 @@ export function OffersHome({
             {problem}
           </p>
         )}
-        <GoalCard goal={goal} base={base} goalHref={goalHref} />
+        <GoalCard goal={goal} base={base} goalHref={goalHref} m={m} words={words} />
 
         <section aria-labelledby="categories" className="flex flex-col gap-2.5">
           <h2 id="categories" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
-            Compare by category
+            {m.compare}
           </h2>
           <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1">
             {OFFER_CATEGORIES.map((c) => (
@@ -101,7 +108,7 @@ export function OffersHome({
                     <Icon name={CATEGORY_LOOK[c].icon} size={30} strokeWidth={1.9} />
                   </span>
                   <span className="text-center text-[13px] leading-tight font-extrabold">
-                    {CATEGORY_SEARCH[c].label}
+                    {words.categories[c].label}
                   </span>
                 </Link>
               </li>
@@ -112,10 +119,10 @@ export function OffersHome({
         {recent.length > 0 && (
           <section aria-labelledby="recent" className="flex flex-col rounded-3xl bg-card px-4 py-2">
             <h2 id="recent" className="pt-1 pb-1 text-[17px] font-extrabold">
-              Your recent searches
+              {m.recent}
             </h2>
             {recent.map((r, i) => {
-              const config = CATEGORY_SEARCH[r.category];
+              const config = categoryWords(r.category, words);
               const qs = new URLSearchParams({
                 purpose: r.purpose,
                 ...(r.amount ? { amount: String(r.amount) } : {}),
@@ -148,18 +155,15 @@ export function OffersHome({
           className="flex flex-col gap-2 rounded-3xl bg-card px-4 py-3"
         >
           <h2 id="applications" className="text-[17px] font-extrabold">
-            Your applications
+            {m.applications}
           </h2>
           {applications.length === 0 ? (
-            <p className="text-sm leading-relaxed text-muted">
-              When you go to a lender&apos;s website to apply, you&apos;ll see here what they tell
-              us about it.
-            </p>
+            <p className="text-sm leading-relaxed text-muted">{m.noApplications}</p>
           ) : (
             <ul className="flex flex-col">
               {applications.map((a, i) => {
                 const partner = a.partner.replace(/\s*\(example\)$/, "");
-                const t = handoffText(a.status, partner);
+                const t = handoffText(a.status, partner, words.handoff);
                 return (
                   <li
                     key={a.id}
@@ -178,7 +182,8 @@ export function OffersHome({
                     <span className="text-[13px] leading-snug text-muted">{t.explain}</span>
                     <span className="text-xs text-muted">
                       {formatDate(a.wentAt)}
-                      {a.amount ? ` · ${formatNaira(a.amount)}` : ""} · Reference {a.reference}
+                      {a.amount ? ` · ${formatNaira(a.amount)}` : ""} ·{" "}
+                      {say(m.reference, { ref: a.reference })}
                     </span>
                   </li>
                 );
@@ -189,36 +194,36 @@ export function OffersHome({
 
         <section aria-labelledby="more" className="flex flex-col gap-2.5">
           <h2 id="more" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
-            Get more offers
+            {m.getMore}
           </h2>
           <MoreCard
             href={more.hrefs.tips}
-            title="Finish your tips"
+            title={m.finishTips}
             text={
               more.tipsLeft > 0
-                ? `${more.tipsLeft} ${more.tipsLeft === 1 ? "step" : "steps"} that lenders look at`
-                : "Keep paying on time: it keeps your record strong"
+                ? say(more.tipsLeft === 1 ? m.stepsOne : m.stepsMany, { n: more.tipsLeft })
+                : m.keepPaying
             }
             picture="tips-climb"
-            alt="A woman climbing steps towards a flag"
+            alt={m.tipsAlt}
             tint="bg-mint"
           />
           {more.recordsToCheck > 0 && (
             <MoreCard
               href={more.hrefs.disputes}
-              title="Fix a record that isn't yours"
-              text="A wrong record can hold your offers back"
+              title={m.fixRecord}
+              text={m.fixRecordText}
               picture="disputes-check"
-              alt="A woman checking a document"
+              alt={m.fixAlt}
               tint="bg-violet-light"
             />
           )}
           <MoreCard
             href={more.hrefs.build}
-            title="Build a longer record"
-            text="A credit builder adds on-time payments"
+            title={m.buildLonger}
+            text={m.buildLongerText}
             picture="build-jar"
-            alt="A man dropping coins into a jar"
+            alt={m.buildAlt}
             tint="bg-lilac"
           />
         </section>
@@ -226,7 +231,7 @@ export function OffersHome({
         {latest.length > 0 && (
           <section aria-labelledby="latest" className="flex flex-col gap-2.5">
             <h2 id="latest" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
-              Latest from partners
+              {m.latest}
             </h2>
             {latest.map((o) => (
               <Link
@@ -239,7 +244,7 @@ export function OffersHome({
                   <span className="flex flex-wrap gap-1.5">
                     {o.isExample && <ExampleBadge />}
                     <span className="rounded-lg bg-page px-2.5 py-1 text-xs font-extrabold">
-                      {CATEGORY_SEARCH[o.category].label}
+                      {words.categories[o.category].label}
                     </span>
                   </span>
                   <span className="text-[16px] leading-tight font-extrabold">{o.name}</span>
@@ -259,9 +264,7 @@ export function OffersHome({
         )}
 
         <p className="px-1 text-[13px] leading-relaxed text-muted">
-          <strong className="text-ink">Cashara isn&apos;t a lender.</strong> We may be paid by
-          partners if you take an offer. We sort offers by how well they fit your record and by what
-          they cost in total. The lender always makes the final decision.
+          <strong className="text-ink">{m.notALender}</strong> {m.disclaimer}
         </p>
         {note}
       </div>
@@ -273,25 +276,27 @@ function GoalCard({
   goal,
   base,
   goalHref,
+  m,
+  words,
 }: {
   goal: GoalPreview | null;
   base: string;
   goalHref: string | null;
+  m: Messages["offersHome"];
+  words: Messages["offerWords"];
 }) {
   if (!goal) {
     return (
       <section className="flex flex-col gap-2 rounded-[28px] bg-card p-4">
-        <h2 className="text-[17px] font-extrabold">Your goal</h2>
-        <p className="text-sm leading-relaxed text-muted">
-          Choose what you&apos;re working towards, and we&apos;ll show the offers for it here.
-        </p>
+        <h2 className="text-[17px] font-extrabold">{m.yourGoal}</h2>
+        <p className="text-sm leading-relaxed text-muted">{m.chooseGoalText}</p>
         {goalHref && (
           <Link
             href={goalHref}
             prefetch={false}
             className="flex min-h-11 items-center self-start text-sm font-extrabold text-brand-text"
           >
-            Choose a goal →
+            {m.chooseGoal}
           </Link>
         )}
       </section>
@@ -305,7 +310,7 @@ function GoalCard({
   return (
     <section aria-labelledby="your-goal" className="flex flex-col gap-2 rounded-[28px] bg-card p-4">
       <h2 id="your-goal" className="text-[17px] font-extrabold">
-        Your goal
+        {m.yourGoal}
       </h2>
       <Link
         href={`${base}/${goal.category}?${qs.toString()}`}
@@ -314,22 +319,23 @@ function GoalCard({
       >
         <span className="flex grow flex-col gap-1">
           <span className="self-start rounded-lg bg-page px-2.5 py-1 text-xs font-extrabold">
-            {config.label}
+            {words.categories[goal.category].label}
           </span>
           <span className="text-[16px] font-extrabold">
-            {goal.examples ? "Preview example offers" : "See your offers"}
+            {goal.examples ? m.previewExamples : m.seeOffers}
           </span>
           <span className="text-[13px] text-muted">
             {goal.offers === 0
-              ? "No offers yet. More partners are joining."
-              : `${goal.offers} ${goal.offers === 1 ? "offer" : "offers"} from licensed partners`}
+              ? m.noOffers
+              : say(goal.offers === 1 ? m.offersOne : m.offersMany, { n: goal.offers })}
           </span>
           {goal.lowestTotal !== null && (
             <span className="self-start rounded-lg bg-mint-light px-2.5 py-1 text-xs font-extrabold text-brand-text">
-              Lowest total: {formatNaira(goal.lowestTotal)}
+              {say(m.lowest, { total: formatNaira(goal.lowestTotal) })}
               {config.plans
                 ? ""
-                : ` for ${formatNaira(goal.amount)}${goal.termMonths ? ` over ${termLabel(goal.termMonths)}` : ""}`}
+                : say(m.lowestFor, { amount: formatNaira(goal.amount) }) +
+                  (goal.termMonths ? say(m.over, { term: termLabel(goal.termMonths) }) : "")}
             </span>
           )}
         </span>

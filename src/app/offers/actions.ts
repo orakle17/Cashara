@@ -28,6 +28,8 @@ import { loadChecks } from "@/server/preapproval";
 import { loadLatestReport } from "@/server/reports";
 import { consentContext } from "@/server/request-info";
 import { findSampleUser, loadSampleReport } from "@/server/sample-users";
+import type { Messages } from "@/i18n/en";
+import { getMessages } from "@/server/i18n";
 import { requireUser } from "@/server/session";
 import { createAdminClient } from "@/server/supabase/admin";
 import { createUserClient } from "@/server/supabase/server";
@@ -47,22 +49,14 @@ export interface SearchState {
 }
 
 /** One thing worth doing before applying, if there is one, with where to do it. */
-function fixFirst(p: FitProfile, hrefs: { tips: string; disputes: string }) {
-  if (p.unpaidAccounts > 0)
-    return {
-      text: "Getting your unpaid account back on track could improve your chances.",
-      href: hrefs.tips,
-    };
-  if (p.recordsToCheck > 0)
-    return {
-      text: "Disputing the record that doesn't look like yours could improve your chances.",
-      href: hrefs.disputes,
-    };
-  if (p.late12m > 0)
-    return {
-      text: "A few more months of on-time payments could improve your chances.",
-      href: hrefs.tips,
-    };
+function fixFirst(
+  p: FitProfile,
+  hrefs: { tips: string; disputes: string },
+  m: Messages["offerPages"],
+) {
+  if (p.unpaidAccounts > 0) return { text: m.fixUnpaid, href: hrefs.tips };
+  if (p.recordsToCheck > 0) return { text: m.fixRecord, href: hrefs.disputes };
+  if (p.late12m > 0) return { text: m.fixLate, href: hrefs.tips };
   return null;
 }
 
@@ -82,22 +76,18 @@ export async function searchOffers(
       String(form.get(k) ?? ""),
     ]),
   );
-  if (!isOfferCategory(ctx.category))
-    return { values, error: "That category doesn't exist. Go back and choose another." };
-  const read = readSearch(ctx.category, values);
-  if (!read.ok)
-    return {
-      values,
-      errors: read.errors,
-      error: "Some answers need a look. They're marked below.",
-    };
+  const all = await getMessages();
+  const m = all.offerPages;
+  if (!isOfferCategory(ctx.category)) return { values, error: m.errors.category };
+  const read = readSearch(ctx.category, values, all.offerWords.searchErrors);
+  if (!read.ok) return { values, errors: read.errors, error: m.errors.needsLook };
 
   let profile: FitProfile;
   let products;
   let hrefs;
   if (ctx.sample) {
     const user = findSampleUser(ctx.sample);
-    if (!user) return { values, error: "That example doesn't exist." };
+    if (!user) return { values, error: m.errors.noExample };
     const result = await loadSampleReport(user);
     profile = fitProfile(result.status === "found" ? result.report : null);
     // Examples use the example products, read without signing in.
@@ -123,7 +113,7 @@ export async function searchOffers(
     });
     hrefs = { tips: "/tips", disputes: "/report?tab=disputes" };
   }
-  const matched = matchOffers(products, read.search, profile);
+  const matched = matchOffers(products, read.search, profile, "fit", all.offerWords);
   // The lender's own answers, where the person asked for one in the last 30 days.
   const checks =
     ctx.sample || !(await getFeatures()).preapproval
@@ -133,7 +123,7 @@ export async function searchOffers(
   const outsideAmount = matched.outsideAmount;
   return {
     values,
-    results: { search: read.search, offers, outsideAmount, fixFirst: fixFirst(profile, hrefs) },
+    results: { search: read.search, offers, outsideAmount, fixFirst: fixFirst(profile, hrefs, m) },
   };
 }
 
@@ -230,15 +220,21 @@ export async function runLenderCheck(
   form: FormData,
 ): Promise<CheckState> {
   const user = await requireUser();
-  if (!(await getFeatures()).preapproval) return { error: "Lender checks aren't switched on." };
+  const all = await getMessages();
+  const m = all.offerPages.errors;
+  if (!(await getFeatures()).preapproval) return { error: m.checksOff };
   const supabase = await createUserClient();
   const [product] = await loadProducts(supabase, { id: productId });
-  if (!product?.preapproval) return { error: "This lender doesn't offer a check." };
+  if (!product?.preapproval) return { error: m.noCheck };
 
   let idNumber: string | undefined;
   if (product.preapproval.needsId) {
     const idType = await loadIdType(supabase);
-    const cleaned = cleanIdentityNumber(idType, String(form.get("idNumber") ?? ""));
+    const cleaned = cleanIdentityNumber(
+      idType,
+      String(form.get("idNumber") ?? ""),
+      all.identity.errors,
+    );
     if (!cleaned.ok) return { idError: cleaned.message };
     idNumber = cleaned.digits;
   }
@@ -261,16 +257,14 @@ export async function runLenderCheck(
     p_ip: ip,
     p_device: device,
   });
-  if (error?.code === "P0429")
-    return { error: "You've asked lenders for 10 checks today. Please try again tomorrow." };
-  if (error || !consentId)
-    return { error: "We couldn't start the check. Nothing was sent: please try again." };
+  if (error?.code === "P0429") return { error: m.tooManyChecks };
+  if (error || !consentId) return { error: m.checkFailed };
   const { data: consent } = await supabase
     .from("consents")
     .select("id, wording_version, granted_at, withdrawn_at, partner_id")
     .eq("id", consentId)
     .maybeSingle();
-  if (!consent) return { error: "We couldn't start the check. Please try again." };
+  if (!consent) return { error: m.checkRetry };
 
   let outcome: "likely" | "unlikely" | "not_available" = "not_available";
   try {

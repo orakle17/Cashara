@@ -3,6 +3,7 @@
  * Take-home pay and spending are optional and only ever used for the search in hand.
  */
 import { parseNaira } from "@/domain/pilot/entry";
+import { en, type Messages } from "@/i18n/en";
 
 export const OFFER_CATEGORIES = [
   "loans_rent",
@@ -138,6 +139,25 @@ export type SearchErrors = Partial<
   Record<"purpose" | "amount" | "term" | "takeHome" | "spending", string>
 >;
 
+/** A category's words (label, questions, purposes) in the chosen language. */
+export function categoryWords(
+  category: OfferCategory,
+  m: Messages["offerWords"] = en.offerWords,
+): Pick<CategorySearch, "label" | "noun" | "purposeQuestion" | "purposes" | "amountQuestion"> {
+  const w = m.categories[category];
+  const labels: Record<string, string> = w.purposes;
+  return {
+    label: w.label,
+    noun: w.noun,
+    purposeQuestion: w.purposeQuestion,
+    amountQuestion: w.amountQuestion,
+    purposes: CATEGORY_SEARCH[category].purposes.map((p) => ({
+      value: p.value,
+      label: labels[p.value] ?? p.label,
+    })),
+  };
+}
+
 export function readSearch(
   category: OfferCategory,
   input: {
@@ -148,26 +168,25 @@ export function readSearch(
     takeHome?: string;
     spending?: string;
   },
+  m: Messages["offerWords"]["searchErrors"] = en.offerWords.searchErrors,
 ): { ok: true; search: OfferSearch } | { ok: false; errors: SearchErrors } {
   const config = CATEGORY_SEARCH[category];
   const errors: SearchErrors = {};
   const purpose = input.purpose ?? "";
-  if (!config.purposes.some((p) => p.value === purpose))
-    errors.purpose = "Choose one of the options.";
+  if (!config.purposes.some((p) => p.value === purpose)) errors.purpose = m.purpose;
   const rawAmount = input.amount === "other" ? (input.otherAmount ?? "") : (input.amount ?? "");
   const amount = parseNaira(rawAmount);
-  if (amount === null || amount < 1000)
-    errors.amount = "Choose an amount, or type one in naira, like 300,000.";
-  else if (amount > 100_000_000) errors.amount = "Type an amount under ₦100,000,000.";
+  if (amount === null || amount < 1000) errors.amount = m.amount;
+  else if (amount > 100_000_000) errors.amount = m.tooBig;
   let termMonths: number | null = null;
   if (!config.plans) {
     termMonths = Number(input.term);
-    if (!config.terms.includes(termMonths)) errors.term = "Choose how long you'd like to repay.";
+    if (!config.terms.includes(termMonths)) errors.term = m.term;
   }
   const optional = (value: string | undefined, key: "takeHome" | "spending") => {
     if (!value?.trim()) return null;
     const n = parseNaira(value);
-    if (n === null) errors[key] = "Type an amount in naira, like 150,000, or leave it empty.";
+    if (n === null) errors[key] = m.optional;
     return n;
   };
   const takeHome = optional(input.takeHome, "takeHome");

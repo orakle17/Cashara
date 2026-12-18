@@ -1,3 +1,6 @@
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
+
 /**
  * Fit labels: Cashara's estimate of how a lender's rules match someone's report. Never a
  * decision: the lender decides (principle 6). Rules are data per product, edited in admin.
@@ -20,11 +23,7 @@ export interface EligibilityRules {
 
 export type FitLabel = "likely" | "good_chance" | "not_yet";
 
-export const FIT_TEXT: Record<FitLabel, string> = {
-  likely: "Likely approval",
-  good_chance: "Good chance",
-  not_yet: "Not yet",
-};
+export const FIT_TEXT: Record<FitLabel, string> = en.offerWords.fit;
 
 /** What the rules are compared with, read from the report. */
 export interface FitProfile {
@@ -84,86 +83,76 @@ export interface Fit {
   lenderAsks: string[];
 }
 
-const ASKS: Record<NonNullable<EligibilityRules["asks"]>[number], string> = {
-  income: "The lender will also ask about your income.",
-  employment: "The lender will also ask about your job.",
-  address: "The lender will also check your address.",
-};
-
-const months = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
+type OfferWords = Messages["offerWords"];
 
 /** "Close" means within 2 months, at the limit for late payments, or within 20 score points. */
-export function checkFit(rules: EligibilityRules, p: FitProfile): Fit {
+export function checkFit(
+  rules: EligibilityRules,
+  p: FitProfile,
+  m: OfferWords = en.offerWords,
+): Fit {
+  const months = (n: number) => say(n === 1 ? m.monthOne : m.monthMany, { n });
+  const c = m.checks;
   const checks: RuleCheck[] = [];
   if (rules.minOnTimeMonths && rules.minOnTimeMonths > 0) {
     const need = rules.minOnTimeMonths;
     if (!p.hasFile) {
-      checks.push({
-        met: false,
-        close: false,
-        text: `You don't have a credit record yet. This lender looks for ${months(need)} of on-time payments.`,
-      });
+      checks.push({ met: false, close: false, text: say(c.noRecord, { months: months(need) }) });
     } else {
       const met = p.onTimeMonths >= need;
       checks.push({
         met,
         close: met && p.onTimeMonths - need < 2,
         text: met
-          ? `${months(p.onTimeMonths)} of on-time payments (they look for ${need})`
-          : `You have ${p.onTimeMonths} of ${need} months of on-time payments`,
+          ? say(c.onTimeMet, { months: months(p.onTimeMonths), need })
+          : say(c.onTimeShort, { n: p.onTimeMonths, need }),
       });
     }
   }
   if (rules.maxLate12m !== undefined && p.hasFile) {
     const max = rules.maxLate12m;
     const met = p.late12m <= max;
+    const accept = max === 0 ? c.acceptNone : say(c.acceptUpTo, { max });
     checks.push({
       met,
       close: met && p.late12m > 0 && p.late12m === max,
       text: met
         ? p.late12m === 0
-          ? "No late payments in the last 12 months"
-          : `${p.late12m} late ${p.late12m === 1 ? "payment" : "payments"} in 12 months (they accept up to ${max})`
-        : `You've had ${p.late12m} late ${p.late12m === 1 ? "payment" : "payments"} in 12 months. They accept ${max === 0 ? "none" : `up to ${max}`}`,
+          ? c.noLate
+          : say(p.late12m === 1 ? c.lateOkOne : c.lateOkMany, { n: p.late12m, max })
+        : say(p.late12m === 1 ? c.lateTooManyOne : c.lateTooManyMany, {
+            n: p.late12m,
+            max: accept,
+          }),
     });
   }
   if (rules.noUnpaidAccounts && p.hasFile) {
     const met = p.unpaidAccounts === 0;
-    checks.push({
-      met,
-      close: false,
-      text: met ? "No accounts left unpaid" : "You have an account that isn't paid as agreed",
-    });
+    checks.push({ met, close: false, text: met ? c.noUnpaid : c.unpaid });
   }
   if (rules.minScore !== undefined) {
     if (p.score === null) {
-      checks.push({
-        met: false,
-        close: false,
-        text: `You don't have a score yet. They usually look for ${rules.minScore} or more`,
-      });
+      checks.push({ met: false, close: false, text: say(c.noScore, { min: rules.minScore }) });
     } else {
       const met = p.score >= rules.minScore;
       checks.push({
         met,
         close: met && p.score - rules.minScore < 20,
-        text: met
-          ? `Score of ${p.score} (they usually look for ${rules.minScore} or more)`
-          : `Your score is ${p.score}. They usually look for ${rules.minScore} or more`,
+        text: say(met ? c.scoreMet : c.scoreShort, { score: p.score, min: rules.minScore }),
       });
     }
   }
-  const failed = checks.find((c) => !c.met);
+  const failed = checks.find((x) => !x.met);
   const label: FitLabel = failed
     ? "not_yet"
-    : checks.some((c) => c.close)
+    : checks.some((x) => x.close)
       ? "good_chance"
       : "likely";
   return {
     label,
     checks,
     reason: failed?.text ?? null,
-    lenderAsks: (rules.asks ?? []).map((a) => ASKS[a]),
+    lenderAsks: (rules.asks ?? []).map((x) => m.asks[x]),
   };
 }
 

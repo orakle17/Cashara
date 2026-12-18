@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ExampleBadge } from "@/components/ExampleBadge";
 import { avatarTint } from "@/components/report/tones";
-import { FIT_TEXT } from "@/domain/offers/eligibility";
 import { checkLabel } from "@/domain/offers/preapproval";
 import type { Offer } from "@/domain/offers/match";
 import { termLabel } from "@/domain/offers/search";
 import { initials } from "@/domain/report-view";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
 import { formatNaira } from "@/lib/format";
 import { FIT_STYLE } from "./fit";
 
@@ -15,7 +16,11 @@ export function OfferCard({
   detailsHref,
   applyHref,
   goalAction,
+  m,
+  words,
 }: {
+  m: Messages["offerCard"];
+  words: Messages["offerWords"];
   offer: Offer;
   detailsHref: string;
   applyHref: string;
@@ -33,7 +38,7 @@ export function OfferCard({
   return (
     <article
       className="flex flex-col gap-3 rounded-[26px] bg-card p-4"
-      aria-label={`${product.name} from ${partner}`}
+      aria-label={say(m.aria, { product: product.name, partner })}
     >
       <div className="flex items-center gap-3">
         <span
@@ -60,11 +65,9 @@ export function OfferCard({
                   : FIT_STYLE.good_chance.pill
             }`}
           >
-            {checkLabel(offer.check.outcome, partner).label}
+            {checkLabel(offer.check.outcome, partner, words.check).label}
           </span>
-          {offer.check.isExample && (
-            <span className="text-xs text-muted">Example answer from a test lender</span>
-          )}
+          {offer.check.isExample && <span className="text-xs text-muted">{m.exampleAnswer}</span>}
         </div>
       ) : null}
       {(!offer.check || offer.check.outcome === "not_available") && (
@@ -74,32 +77,32 @@ export function OfferCard({
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-extrabold ${style.pill}`}
             >
               <span aria-hidden="true" className={`size-2 rounded-full ${style.dot}`} />
-              {FIT_TEXT[fit.label]}
+              {words.fit[fit.label]}
             </span>
-            <span className="text-xs text-muted">Our estimate</span>
+            <span className="text-xs text-muted">{m.ourEstimate}</span>
           </div>
           {fit.reason && <p className="text-sm leading-snug text-[#3a3d47]">{fit.reason}.</p>}
         </>
       )}
 
       <div className="flex flex-col rounded-2xl bg-page p-3">
-        <span className="text-xs font-semibold text-muted">Total you&apos;ll pay</span>
+        <span className="text-xs font-semibold text-muted">{m.total}</span>
         <span className="text-2xl font-extrabold tracking-[-0.5px]">{formatNaira(cost.total)}</span>
         <span className="text-[13px] text-muted">
-          for {formatNaira(cost.amount)}
-          {cost.costOfCredit > 0 ? ` (${formatNaira(cost.costOfCredit)} more than you get)` : ""}
+          {say(m.forAmount, { amount: formatNaira(cost.amount) })}
+          {cost.costOfCredit > 0 ? say(m.moreThan, { amount: formatNaira(cost.costOfCredit) }) : ""}
         </span>
         <dl className="mt-2.5 grid grid-cols-3 gap-2 border-t border-divider pt-2.5">
           <div className="flex flex-col">
-            <dt className="text-xs text-muted">Monthly</dt>
+            <dt className="text-xs text-muted">{m.monthly}</dt>
             <dd className="text-sm font-extrabold">{formatNaira(cost.monthly)}</dd>
           </div>
           <div className="flex flex-col">
-            <dt className="text-xs text-muted">Term</dt>
+            <dt className="text-xs text-muted">{m.term}</dt>
             <dd className="text-sm font-extrabold">{termLabel(cost.termMonths)}</dd>
           </div>
           <div className="flex flex-col">
-            <dt className="text-xs text-muted">{cost.deposit ? "Deposit" : "Upfront fee"}</dt>
+            <dt className="text-xs text-muted">{cost.deposit ? m.deposit : m.upfrontFee}</dt>
             <dd className="text-sm font-extrabold">
               {formatNaira(cost.deposit || cost.upfrontFee)}
             </dd>
@@ -112,8 +115,8 @@ export function OfferCard({
           className={`rounded-xl px-3 py-2 text-[13px] leading-snug ${offer.leftEachMonth < 0 ? "bg-peach text-[#5a2a10]" : "bg-sky text-[#1e3a5f]"}`}
         >
           {offer.leftEachMonth < 0
-            ? `This is ${formatNaira(-offer.leftEachMonth)} more each month than you have left after essentials.`
-            : `This would leave you about ${formatNaira(offer.leftEachMonth)} a month after essentials.`}
+            ? say(m.overBudget, { amount: formatNaira(-offer.leftEachMonth) })
+            : say(m.leaves, { amount: formatNaira(offer.leftEachMonth) })}
         </p>
       )}
 
@@ -123,7 +126,7 @@ export function OfferCard({
           prefetch={false}
           className="flex min-h-12 items-center justify-center rounded-full border-2 border-ink text-[15px] font-extrabold"
         >
-          More details
+          {m.details}
         </Link>
         {notYet && goalAction ? (
           goalAction
@@ -133,7 +136,7 @@ export function OfferCard({
             prefetch={false}
             className="flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-brand text-[15px] font-extrabold text-ink"
           >
-            Apply <span aria-hidden="true">↗</span>
+            {m.apply} <span aria-hidden="true">↗</span>
           </Link>
         )}
       </div>

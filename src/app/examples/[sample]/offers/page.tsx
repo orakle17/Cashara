@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { say } from "@/i18n";
+import { getLocale, getMessages } from "@/server/i18n";
 import { notFound } from "next/navigation";
 import { OffersHome } from "@/components/offers/OffersHome";
 import { TabBar, type TabId } from "@/components/TabBar";
@@ -14,15 +16,22 @@ type Props = { params: Promise<{ sample: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = findSampleUser((await params).sample);
-  return { title: user ? `Offers · ${user.firstName} (example)` : "Offers" };
+  const m = await getMessages();
+  return {
+    title: user
+      ? say(m.examples.titled, { page: m.offerPages.metaOffers, name: user.firstName })
+      : m.offerPages.metaOffers,
+  };
 }
 
 export default async function ExampleOffersPage({ params }: Props) {
   const user = findSampleUser((await params).sample);
   if (!user) notFound();
-  const [result, products] = await Promise.all([
+  const [result, products, all, locale] = await Promise.all([
     loadSampleReport(user),
     readAuthEnv() ? loadProducts(createAdminClient()) : Promise.resolve([]),
+    getMessages(),
+    getLocale(),
   ]);
   const report = result.status === "found" ? result.report : null;
   const extras = homeExtras(products, user.goal);
@@ -37,7 +46,7 @@ export default async function ExampleOffersPage({ params }: Props) {
         goalHref={null}
         latest={extras.latest}
         more={{
-          tipsLeft: exampleTips(report, user.goal).filter((t) => t.state !== "done").length,
+          tipsLeft: exampleTips(report, user.goal, locale).filter((t) => t.state !== "done").length,
           recordsToCheck: fitProfile(report).recordsToCheck,
           hrefs: {
             tips: `${base}/tips`,
@@ -47,8 +56,7 @@ export default async function ExampleOffersPage({ params }: Props) {
         }}
         note={
           <p className="px-1 text-[13px] leading-relaxed text-muted">
-            Example: {user.firstName} isn&apos;t a real person, and every partner and offer here is
-            an example.
+            {say(all.examples.offersNote, { name: user.firstName })}
           </p>
         }
       />

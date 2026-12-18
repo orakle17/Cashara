@@ -172,7 +172,7 @@ export async function rebuildTips(admin: Client, userId: string): Promise<void> 
 }
 
 /** Writes the person's tips again in the language they just chose (from their profile). */
-export async function refreshTipsForLanguage(userId: string, _language: Locale): Promise<void> {
+export async function refreshTipsForLanguage(userId: string): Promise<void> {
   await rebuildTips(createAdminClient(), userId);
 }
 

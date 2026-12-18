@@ -32,7 +32,7 @@ export async function chooseLanguage(form: FormData): Promise<void> {
     const supabase = await createUserClient();
     await supabase.rpc("set_language", { p_language: language });
     // Tips are written out when they're made, so write them again in the new language.
-    await refreshTipsForLanguage(user.id, language).catch(() => undefined);
+    await refreshTipsForLanguage(user.id).catch(() => undefined);
   }
   redirect(back);
 }

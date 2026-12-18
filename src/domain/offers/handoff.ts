@@ -1,3 +1,6 @@
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
+
 /**
  * Going to a partner's website to apply. Cashara passes only a reference number; the partner
  * reports back what happened. Statuses match public.referral_step_allowed (a test checks).
@@ -30,34 +33,10 @@ export function teamHandoffSteps(status: HandoffStatus): HandoffStatus[] {
 export function handoffText(
   status: HandoffStatus,
   partner: string,
+  m: Messages["offerWords"]["handoff"] = en.offerWords.handoff,
 ): { label: string; explain: string } {
-  switch (status) {
-    case "sent":
-      return {
-        label: "You went to the lender",
-        explain: `You went to ${partner}'s website to apply. We'll show what ${partner} tells us here.`,
-      };
-    case "approved":
-      return {
-        label: `${partner} accepted your application`,
-        explain: `${partner} made this decision. Check the final terms with them before you agree.`,
-      };
-    case "declined":
-      return {
-        label: `${partner} didn't accept this application`,
-        explain: "Your tips show steps that can improve your chances next time.",
-      };
-    case "funded":
-      return {
-        label: `${partner} says it paid out`,
-        explain: `Pay on time each month: it builds your credit record.`,
-      };
-    case "withdrawn":
-      return {
-        label: "You withdrew your consent",
-        explain: `We've stopped using the reference with ${partner}.`,
-      };
-  }
+  const v = { partner };
+  return { label: say(m[status], v), explain: say(m[`${status}Explain`], v) };
 }
 
 /** The partner's apply page with Cashara's reference in it. */

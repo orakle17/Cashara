@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { SearchFlow } from "@/components/offers/SearchFlow";
-import { BROKER_LINE } from "@/content/legal";
+import { getMessages } from "@/server/i18n";
 import { CATEGORY_SEARCH, isOfferCategory } from "@/domain/offers/search";
 import { requireUser } from "@/server/session";
 import { searchOffers } from "../actions";
@@ -18,7 +18,12 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
-  return { title: isOfferCategory(category) ? CATEGORY_SEARCH[category].label : "Offers" };
+  const m = await getMessages();
+  return {
+    title: isOfferCategory(category)
+      ? m.offerWords.categories[category].label
+      : m.offerPages.metaOffers,
+  };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
@@ -27,12 +32,13 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const [{ category }, q] = await Promise.all([params, searchParams]);
   if (!isOfferCategory(category)) notFound();
   const config = CATEGORY_SEARCH[category];
+  const all = await getMessages();
   const amountIsChip = config.amounts.includes(Number(q.amount));
   return (
     <main className="flex flex-col gap-3 px-5 pt-3 pb-12">
       <Link
         href="/offers"
-        aria-label="Back to offers"
+        aria-label={all.offerPages.backToOffers}
         className="-ml-2 flex size-11 items-center justify-center rounded-full"
       >
         <Icon name="back" size={22} />
@@ -47,7 +53,10 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           term: q.term ?? "",
         }}
         base="/offers"
-        brokerLine={BROKER_LINE}
+        brokerLine={all.offerPages.brokerLine}
+        m={all.offerSearch}
+        card={all.offerCard}
+        words={all.offerWords}
         goalButton
       />
     </main>

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { say } from "@/i18n";
+import { getMessages } from "@/server/i18n";
 import { notFound } from "next/navigation";
 import { BuildView } from "@/components/build/BuildView";
 import { TabBar, type TabId } from "@/components/TabBar";
@@ -15,14 +17,19 @@ type Props = { params: Promise<{ sample: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = findSampleUser((await params).sample);
-  return { title: user ? `Build credit · ${user.firstName} (example)` : "Build credit" };
+  const m = await getMessages();
+  return {
+    title: user
+      ? say(m.examples.titled, { page: m.build.metaTitle, name: user.firstName })
+      : m.build.metaTitle,
+  };
 }
 
 export default async function ExampleBuildPage({ params }: Props) {
   const { sample } = await params;
   const user = findSampleUser(sample);
   if (!user) notFound();
-  const ctx = await exampleContext(sample);
+  const [ctx, all] = await Promise.all([exampleContext(sample), getMessages()]);
   const profile = ctx?.profile ?? {
     hasFile: false,
     score: null,
@@ -37,20 +44,15 @@ export default async function ExampleBuildPage({ params }: Props) {
   return (
     <>
       <BuildView
-        heading={buildHeading(profile)}
-        progress={buildProgress(profile, user.goal)}
+        heading={buildHeading(profile, all.build)}
+        progress={buildProgress(profile, user.goal, all.goals)}
         builder={builder}
         starters={starters}
         offersBase={`/examples/${user.slug}/offers`}
-        waitlist={
-          <p className="text-[13px] text-muted">
-            Example: the waiting list isn&apos;t available here.
-          </p>
-        }
+        waitlist={<p className="text-[13px] text-muted">{all.examples.noWaitlist}</p>}
         note={
           <p className="px-1 text-[13px] leading-relaxed text-muted">
-            Example: {user.firstName} isn&apos;t a real person, and the credit builder and offers
-            here are examples.
+            {say(all.examples.buildNote, { name: user.firstName })}
           </p>
         }
       />

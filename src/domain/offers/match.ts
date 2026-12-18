@@ -15,6 +15,8 @@ import {
   type Fit,
   type FitProfile,
 } from "./eligibility";
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
 import type { OfferSearch } from "./search";
 
 export interface OfferProduct {
@@ -54,6 +56,7 @@ export function costFor(
   product: OfferProduct,
   amount: number,
   termMonths: number | null,
+  m: Messages["offerWords"] = en.offerWords,
 ): { cost: OfferCost; termNote: string | null } | null {
   const p = product.pricing;
   if (p.kind === "plan") return { cost: planCost(p), termNote: null };
@@ -64,7 +67,12 @@ export function costFor(
     cost: loanCost(p, amount, term),
     termNote:
       termMonths !== null && term !== termMonths
-        ? `${product.partner.name.replace(/\s*\(example\)$/, "")} lends over ${p.minTerm} to ${p.maxTerm} months, so this shows ${term}.`
+        ? say(m.termNote, {
+            partner: product.partner.name.replace(/\s*\(example\)$/, ""),
+            min: p.minTerm,
+            max: p.maxTerm,
+            term,
+          })
         : null,
   };
 }
@@ -74,12 +82,13 @@ export function matchOffers(
   search: OfferSearch,
   profile: FitProfile,
   sortBy: SortBy = "fit",
+  m: Messages["offerWords"] = en.offerWords,
 ): { offers: Offer[]; outsideAmount: number } {
   let outsideAmount = 0;
   const offers: Offer[] = [];
   for (const product of products) {
     if (product.category !== search.category) continue;
-    const priced = costFor(product, search.amount, search.termMonths);
+    const priced = costFor(product, search.amount, search.termMonths, m);
     if (!priced) {
       outsideAmount++;
       continue;
@@ -92,7 +101,7 @@ export function matchOffers(
       product,
       cost: priced.cost,
       termNote: priced.termNote,
-      fit: checkFit(product.rules, profile),
+      fit: checkFit(product.rules, profile, m),
       leftEachMonth: left,
     });
   }

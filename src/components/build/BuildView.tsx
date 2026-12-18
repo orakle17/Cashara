@@ -2,12 +2,14 @@ import Link from "next/link";
 import { ExampleBadge } from "@/components/ExampleBadge";
 import { Illustration } from "@/components/Illustration";
 import { FIT_STYLE } from "@/components/offers/fit";
-import { HOW_IT_WORKS, type BuildHeading, type BuildProgress } from "@/domain/build/build";
+import type { BuildHeading, BuildProgress } from "@/domain/build/build";
 import type { OfferCost } from "@/domain/offers/cost";
-import { FIT_TEXT, type Fit } from "@/domain/offers/eligibility";
+import type { Fit } from "@/domain/offers/eligibility";
 import type { OfferProduct } from "@/domain/offers/match";
 import { termLabel } from "@/domain/offers/search";
+import { say } from "@/i18n";
 import { formatNaira } from "@/lib/format";
+import { getMessages } from "@/server/i18n";
 
 export interface BuildOffer {
   product: OfferProduct;
@@ -16,7 +18,7 @@ export interface BuildOffer {
 }
 
 /** The Build tab: start or grow a credit record. Shared by people and the examples. */
-export function BuildView({
+export async function BuildView({
   heading,
   progress,
   builder,
@@ -37,16 +39,15 @@ export function BuildView({
   waitlist: React.ReactNode;
   note?: React.ReactNode;
 }) {
+  const all = await getMessages();
+  const m = all.build;
+  const steps = m.steps as Array<[string, string]>;
   const partner = (o: BuildOffer) => o.product.partner.name.replace(/\s*\(example\)$/, "");
   return (
     <main className="pb-32">
       <section className="relative min-h-[250px] overflow-hidden bg-lilac px-5 pt-7 pb-16">
         <div className="absolute top-3 right-2">
-          <Illustration
-            name="build-jar"
-            alt="A man dropping coins into a jar with a plant growing from it"
-            priority
-          />
+          <Illustration name="build-jar" alt={m.illustrationAlt} priority />
         </div>
         <h1 className="relative max-w-[210px] text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">
           {heading.title}
@@ -59,14 +60,17 @@ export function BuildView({
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-extrabold">{progress.months}</span>
             <span className="text-sm font-semibold text-muted">
-              {progress.months === 1 ? "month" : "months"} of on-time payments in the last year
+              {progress.months === 1 ? m.monthOne : m.monthMany} {m.onTimeLastYear}
             </span>
           </div>
           {progress.towardsGoal && (
             <>
               <div
                 role="img"
-                aria-label={`${Math.min(progress.months, progress.towardsGoal.need)} of ${progress.towardsGoal.need} months`}
+                aria-label={say(m.progressAria, {
+                  n: Math.min(progress.months, progress.towardsGoal.need),
+                  need: progress.towardsGoal.need,
+                })}
                 className="h-2 overflow-hidden rounded-full bg-track"
               >
                 <div
@@ -77,9 +81,11 @@ export function BuildView({
                 />
               </div>
               <p className="text-[13px] text-muted">
-                {Math.min(progress.months, progress.towardsGoal.need)} of{" "}
-                {progress.towardsGoal.need} months that lenders usually look for, for{" "}
-                {progress.towardsGoal.goal}.
+                {say(m.towardsGoal, {
+                  n: Math.min(progress.months, progress.towardsGoal.need),
+                  need: progress.towardsGoal.need,
+                  goal: progress.towardsGoal.goal,
+                })}
               </p>
             </>
           )}
@@ -87,13 +93,13 @@ export function BuildView({
 
         <section aria-labelledby="how" className="flex flex-col gap-2.5">
           <h2 id="how" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
-            How a credit builder works
+            {m.howItWorks}
           </h2>
           <ol className="rounded-3xl bg-card px-4 py-1">
-            {HOW_IT_WORKS.map(([title, text], i) => (
+            {steps.map(([title, text], i) => (
               <li
                 key={title}
-                className={`flex items-start gap-3 py-3 ${i < HOW_IT_WORKS.length - 1 ? "border-b border-divider" : ""}`}
+                className={`flex items-start gap-3 py-3 ${i < steps.length - 1 ? "border-b border-divider" : ""}`}
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-violet text-sm font-extrabold text-white">
                   {i + 1}
@@ -127,10 +133,10 @@ export function BuildView({
             <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-page p-3">
               {(
                 [
-                  ["Monthly", formatNaira(builder.cost.monthly)],
-                  ["For", termLabel(builder.cost.termMonths)],
-                  ["Total you'll pay", formatNaira(builder.cost.total)],
-                  ["You get back", formatNaira(builder.cost.returned ?? 0)],
+                  [m.monthly, formatNaira(builder.cost.monthly)],
+                  [m.for, termLabel(builder.cost.termMonths)],
+                  [m.total, formatNaira(builder.cost.total)],
+                  [m.getBack, formatNaira(builder.cost.returned ?? 0)],
                 ] as const
               ).map(([k, v]) => (
                 <div key={k} className="flex flex-col">
@@ -140,13 +146,16 @@ export function BuildView({
               ))}
             </dl>
             <p className="rounded-xl bg-mint-light px-3 py-2 text-sm font-semibold">
-              Costs you {formatNaira(builder.cost.costOfCredit)} to build{" "}
-              {termLabel(builder.cost.termMonths)} of on-time payments. Reported to CRC every month.
+              {say(m.costsYou, {
+                cost: formatNaira(builder.cost.costOfCredit),
+                term: termLabel(builder.cost.termMonths),
+              })}
             </p>
             <p className="text-[13px] leading-relaxed text-muted">
-              {partner(builder)} is licensed by the{" "}
-              {builder.product.partner.regulator ?? "[regulator]"}. Cashara may be paid if you take
-              this. The lender makes the final decision.
+              {say(m.licensed, {
+                partner: partner(builder),
+                regulator: builder.product.partner.regulator ?? "[regulator]",
+              })}
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <Link
@@ -154,36 +163,32 @@ export function BuildView({
                 prefetch={false}
                 className="flex min-h-12 items-center justify-center rounded-full border-2 border-ink text-[15px] font-extrabold"
               >
-                More details
+                {m.moreDetails}
               </Link>
               <Link
                 href={`${offersBase}/product/${builder.product.id}/leave`}
                 prefetch={false}
                 className="flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-brand text-[15px] font-extrabold text-ink"
               >
-                Sign up <span aria-hidden="true">↗</span>
+                {m.signUp} <span aria-hidden="true">↗</span>
               </Link>
             </div>
           </section>
         ) : (
           <section className="flex flex-col gap-2 rounded-[26px] bg-card p-4">
-            <h2 className="text-[17px] font-extrabold">Credit builder: coming soon</h2>
-            <p className="text-sm leading-relaxed text-muted">
-              We&apos;re talking to licensed lenders about a credit builder that reports to CRC.
-              We&apos;ll tell you as soon as one is ready.
-            </p>
+            <h2 className="text-[17px] font-extrabold">{m.soonTitle}</h2>
+            <p className="text-sm leading-relaxed text-muted">{m.soonText}</p>
             {waitlist}
           </section>
         )}
 
         <section aria-labelledby="starters" className="flex flex-col gap-2.5">
           <h2 id="starters" className="px-1 text-xl font-extrabold tracking-[-0.3px]">
-            Other ways to start your record now
+            {m.startersTitle}
           </h2>
           {starters.length === 0 ? (
             <p className="rounded-3xl bg-card p-4 text-sm leading-relaxed text-muted">
-              None yet. We only show offers whose lender has confirmed they report every payment to
-              CRC.
+              {m.noStarters}
             </p>
           ) : (
             starters.map((o) => (
@@ -198,7 +203,7 @@ export function BuildView({
                   {o.product.isExample && <ExampleBadge />}
                 </span>
                 <span className="text-[13px] text-muted">
-                  {partner(o)} · reports to CRC every month
+                  {say(m.reportsMonthly, { partner: partner(o) })}
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
                   <span
@@ -208,11 +213,16 @@ export function BuildView({
                       aria-hidden="true"
                       className={`size-2 rounded-full ${FIT_STYLE[o.fit.label].dot}`}
                     />
-                    {FIT_TEXT[o.fit.label]}
+                    {all.offerWords.fit[o.fit.label]}
                   </span>
-                  <span className="text-sm font-extrabold">Total {formatNaira(o.cost.total)}</span>
+                  <span className="text-sm font-extrabold">
+                    {say(m.totalShort, { total: formatNaira(o.cost.total) })}
+                  </span>
                   <span className="text-[13px] text-muted">
-                    {formatNaira(o.cost.monthly)} a month for {termLabel(o.cost.termMonths)}
+                    {say(m.perMonthFor, {
+                      monthly: formatNaira(o.cost.monthly),
+                      term: termLabel(o.cost.termMonths),
+                    })}
                   </span>
                 </span>
               </Link>
@@ -220,10 +230,7 @@ export function BuildView({
           )}
         </section>
 
-        <p className="px-1 text-[13px] leading-relaxed text-muted">
-          Building a record takes time: lenders usually look at the last 6 to 12 months. No product
-          can promise a score.
-        </p>
+        <p className="px-1 text-[13px] leading-relaxed text-muted">{m.takesTime}</p>
         {note}
       </div>
     </main>

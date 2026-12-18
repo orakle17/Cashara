@@ -1,5 +1,7 @@
 import { getFeatures } from "@/server/features";
 import type { Metadata } from "next";
+import { say } from "@/i18n";
+import { getMessages } from "@/server/i18n";
 import { notFound, redirect } from "next/navigation";
 import { DRAFT_LABEL, preapprovalConsentText } from "@/content/legal";
 import { fitProfile } from "@/domain/offers/eligibility";
@@ -15,7 +17,9 @@ import { runLenderCheck } from "../../../actions";
 import { CheckForm } from "./CheckForm";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Check with the lender" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).offerPages.checkMeta };
+}
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -42,26 +46,29 @@ export default async function CheckPage({ params, searchParams }: Props) {
   const partner = found.product.partner.name;
   const short = partner.replace(/\s*\(example\)$/, "");
   const idName = identityNumberInfo(idType).short;
+  // The consent keeps its approved English wording; the list on screen is in the chosen language.
   const sends = checkSends(found.product.preapproval.needsId, idName);
+  const all = await getMessages();
+  const m = all.offerPages;
+  const shownSends = checkSends(found.product.preapproval.needsId, idName, all.offerWords.check);
   const qs = `?amount=${found.amount}${found.term ? `&term=${found.term}` : ""}`;
   return (
     <main className="flex min-h-dvh flex-col gap-4 px-5 pt-10 pb-10">
       <h1 className="text-[30px] leading-[1.1] font-extrabold tracking-[-1px]">
-        Check with {short}
+        {say(m.checkWith, { partner: short })}
       </h1>
       <p className="text-base leading-relaxed text-muted">
-        {short} runs its own check and tells us if they&apos;re likely to accept you. It isn&apos;t
-        an application, and they still make the final decision if you apply.
+        {say(m.checkIntro, { partner: short })}
       </p>
       <section className="flex flex-col gap-2 rounded-3xl bg-card p-4">
-        <h2 className="text-[17px] font-extrabold">What we send {short}</h2>
+        <h2 className="text-[17px] font-extrabold">{say(m.whatWeSend, { partner: short })}</h2>
         <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed">
-          {sends.map((x) => (
+          {shownSends.map((x) => (
             <li key={x}>{x}</li>
           ))}
         </ul>
         <p className="text-sm font-semibold">
-          {showsOnReportText(found.product.preapproval.showsOnReport, short)}
+          {showsOnReportText(found.product.preapproval.showsOnReport, short, all.offerWords.check)}
         </p>
       </section>
       <CheckForm
@@ -69,7 +76,8 @@ export default async function CheckPage({ params, searchParams }: Props) {
         consentText={preapprovalConsentText({ partner, sends })}
         draftLabel={DRAFT_LABEL}
         needsId={found.product.preapproval.needsId}
-        idLabel={`Your ${idName}`}
+        idLabel={say(m.idLabel, { id: idName })}
+        m={m}
         partner={short}
         back={`/offers/product/${id}${qs}`}
         testBuild={getConfig().environment === "test"}

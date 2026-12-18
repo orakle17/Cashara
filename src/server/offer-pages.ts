@@ -2,6 +2,7 @@ import "server-only";
 import { checkFit, fitProfile, type Fit, type FitProfile } from "@/domain/offers/eligibility";
 import { costFor, type OfferProduct } from "@/domain/offers/match";
 import type { OfferCost } from "@/domain/offers/cost";
+import { getMessages } from "@/server/i18n";
 import { loadProducts } from "@/server/offers";
 import { findSampleUser, loadSampleReport } from "@/server/sample-users";
 import { createAdminClient } from "@/server/supabase/admin";
@@ -35,12 +36,13 @@ export async function productFor(
         : product.pricing.kind === "builder"
           ? product.pricing.locked
           : product.pricing.price;
-  const priced = costFor(product, wanted, term && Number.isInteger(term) ? term : null);
+  const words = (await getMessages()).offerWords;
+  const priced = costFor(product, wanted, term && Number.isInteger(term) ? term : null, words);
   if (!priced) return null;
   return {
     product,
     cost: priced.cost,
-    fit: checkFit(product.rules, profile),
+    fit: checkFit(product.rules, profile, words),
     amount: wanted,
     term,
   };

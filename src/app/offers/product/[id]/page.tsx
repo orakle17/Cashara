@@ -2,7 +2,7 @@ import { getFeatures } from "@/server/features";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ProductView } from "@/components/offers/ProductView";
-import { BROKER_LINE } from "@/content/legal";
+import { getMessages } from "@/server/i18n";
 import { fitProfile } from "@/domain/offers/eligibility";
 import { productFor } from "@/server/offer-pages";
 import { loadChecks } from "@/server/preapproval";
@@ -11,7 +11,9 @@ import { requireUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Offer details" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).offerPages.detailsMeta };
+}
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -43,7 +45,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         found.product.category === "credit_builder" ? "/build" : `/offers/${found.product.category}`
       }
       applyHref={found.product.applyUrl ? `/offers/product/${id}/leave${qs}` : null}
-      brokerLine={BROKER_LINE}
+      brokerLine={(await getMessages()).offerPages.brokerLine}
       check={check}
       checkHref={canCheck ? `/offers/product/${id}/check${qs}` : null}
     />

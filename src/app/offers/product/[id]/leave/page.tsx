@@ -1,5 +1,7 @@
 import { getFeatures } from "@/server/features";
 import type { Metadata } from "next";
+import { say } from "@/i18n";
+import { getMessages } from "@/server/i18n";
 import { notFound, redirect } from "next/navigation";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { LeaveView } from "@/components/offers/LeaveView";
@@ -12,7 +14,9 @@ import { createUserClient } from "@/server/supabase/server";
 import { goToPartner } from "../../../actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "You're leaving Cashara" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).offerPages.leaveMeta };
+}
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -33,6 +37,7 @@ export default async function LeavePage({ params, searchParams }: Props) {
   );
   if (!found?.product.applyUrl) notFound();
   const partner = found.product.partner.name;
+  const m = (await getMessages()).offerPages;
   const qs = `?amount=${found.amount}${found.term ? `&term=${found.term}` : ""}`;
   return (
     <LeaveView
@@ -43,8 +48,8 @@ export default async function LeavePage({ params, searchParams }: Props) {
       back={`/offers/product/${id}${qs}`}
     >
       <form action={goToPartner.bind(null, id, found.amount, found.term)}>
-        <SubmitButton pendingText="Opening…">
-          Continue to {partner.replace(/\s*\(example\)$/, "")} ↗
+        <SubmitButton pendingText={m.opening}>
+          {say(m.continueTo, { partner: partner.replace(/\s*\(example\)$/, "") })}
         </SubmitButton>
       </form>
     </LeaveView>

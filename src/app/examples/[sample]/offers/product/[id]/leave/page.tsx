@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { say } from "@/i18n";
+import { getMessages } from "@/server/i18n";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LeaveView } from "@/components/offers/LeaveView";
@@ -6,7 +8,10 @@ import { handoffConsentText } from "@/content/legal";
 import { exampleContext, productFor } from "@/server/offer-pages";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "You're leaving Cashara (example)" };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages();
+  return { title: say(m.examples.exampleSuffix, { title: m.offerPages.leaveMeta }) };
+}
 
 type Props = {
   params: Promise<{ sample: string; id: string }>;
@@ -22,6 +27,7 @@ export default async function ExampleLeavePage({ params, searchParams }: Props) 
   if (!found) notFound();
   const partner = found.product.partner.name;
   const short = partner.replace(/\s*\(example\)$/, "");
+  const all = await getMessages();
   const qs = `?amount=${found.amount}${found.term ? `&term=${found.term}` : ""}`;
   return (
     <LeaveView
@@ -35,9 +41,9 @@ export default async function ExampleLeavePage({ params, searchParams }: Props) 
         href={`/offers/example-lender?ref=CSH-EXAMPLE001&from=${ctx.user.slug}`}
         className="flex min-h-[58px] w-full items-center justify-center rounded-full bg-brand px-6 text-[17px] font-extrabold text-ink"
       >
-        Continue to {short} ↗
+        {say(all.offerPages.continueTo, { partner: short })}
       </Link>
-      <p className="text-center text-[13px] text-muted">Example: nothing is recorded or shared.</p>
+      <p className="text-center text-[13px] text-muted">{all.examples.nothingRecorded}</p>
     </LeaveView>
   );
 }

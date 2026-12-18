@@ -1,5 +1,7 @@
 "use client";
 
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
 import Link from "next/link";
 import { useActionState } from "react";
 import { Field } from "@/components/forms/Field";
@@ -8,6 +10,7 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import type { CheckState } from "@/app/offers/actions";
 
 export function CheckForm({
+  m,
   action,
   consentText,
   draftLabel,
@@ -17,6 +20,7 @@ export function CheckForm({
   back,
   testBuild,
 }: {
+  m: Messages["offerPages"];
   action: (prev: CheckState, form: FormData) => Promise<CheckState>;
   consentText: string;
   draftLabel: string;
@@ -39,7 +43,7 @@ export function CheckForm({
             inputMode="numeric"
             autoComplete="off"
             maxLength={15}
-            hint={`${partner} needs it for this check. We send it once and don't keep it.`}
+            hint={say(m.idHint, { partner })}
             error={state.idError}
           />
         </div>
@@ -50,21 +54,17 @@ export function CheckForm({
       </section>
       {testBuild && (
         <p className="rounded-[18px] border-2 border-dashed border-violet bg-violet-light px-4 py-3 text-[13px] leading-snug">
-          <strong>Test build:</strong> an example lender answers. No late payments and 6+ months on
-          time gives &quot;likely&quot;; otherwise &quot;unlikely&quot;; a phone number ending in 7
-          gives &quot;couldn&apos;t check&quot;.
+          <strong>{m.checkTestBuild}</strong> {m.checkTestNote}
         </p>
       )}
       <div className="grow" />
-      <SubmitButton pendingText="Checking…">Agree and check</SubmitButton>
-      <p className="text-center text-[13px] text-muted">
-        Tapping it means you agree to the words above.
-      </p>
+      <SubmitButton pendingText={m.checking}>{m.agreeCheck}</SubmitButton>
+      <p className="text-center text-[13px] text-muted">{m.agreeIt}</p>
       <Link
         href={back}
         className="flex min-h-11 items-center justify-center text-sm font-extrabold text-muted-strong"
       >
-        Not now
+        {m.notNow}
       </Link>
     </form>
   );

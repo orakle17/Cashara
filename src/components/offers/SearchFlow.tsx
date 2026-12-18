@@ -7,7 +7,14 @@ import { NairaInput } from "@/components/forms/NairaInput";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import type { SearchState } from "@/app/offers/actions";
 import { sortOffers, type SortBy } from "@/domain/offers/match";
-import { CATEGORY_SEARCH, termLabel, type OfferCategory } from "@/domain/offers/search";
+import {
+  CATEGORY_SEARCH,
+  categoryWords,
+  termLabel,
+  type OfferCategory,
+} from "@/domain/offers/search";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
 import { formatNaira } from "@/lib/format";
 import { OfferCard } from "./OfferCard";
 
@@ -32,7 +39,13 @@ export function SearchFlow({
   base,
   brokerLine,
   goalButton,
+  m,
+  card,
+  words,
 }: {
+  m: Messages["offerSearch"];
+  card: Messages["offerCard"];
+  words: Messages["offerWords"];
   category: OfferCategory;
   action: Action;
   initial: Record<string, string>;
@@ -42,7 +55,7 @@ export function SearchFlow({
   /** Renders "Make this my goal" for a Not yet offer (left out on the examples). */
   goalButton?: boolean;
 }) {
-  const config = CATEGORY_SEARCH[category];
+  const config = { ...CATEGORY_SEARCH[category], ...categoryWords(category, words) };
   const [state, formAction] = useActionState<SearchState, FormData>(action, { values: initial });
   // Results show until someone taps "Change answers"; a new search shows its own results.
   const [dismissed, setDismissed] = useState<SearchState["results"] | null>(null);
@@ -66,15 +79,15 @@ export function SearchFlow({
         <div className="flex flex-col gap-1">
           <h1 className="text-[30px] leading-[1.1] font-extrabold tracking-[-1px]">
             {count === 0
-              ? `No ${config.noun}s match yet`
-              : `We found ${count} ${count === 1 ? config.noun : `${config.noun}s`} that may suit you`}
+              ? say(m.noMatch, { noun: config.noun })
+              : say(count === 1 ? m.foundOne : m.foundMany, { n: count, noun: config.noun })}
           </h1>
           <p className="text-sm text-muted">
             {formatNaira(results.search.amount)}
             {results.search.termMonths
-              ? ` over ${termLabel(results.search.termMonths)}`
+              ? say(m.over, { term: termLabel(results.search.termMonths) })
               : config.plans
-                ? " budget"
+                ? m.budget
                 : ""}
           </p>
         </div>
@@ -85,19 +98,19 @@ export function SearchFlow({
             className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-divider bg-card px-3 text-sm font-extrabold"
           >
             <span aria-hidden="true">✎</span> {formatNaira(results.search.amount)}
-            <span className="sr-only">: change your answers</span>
+            <span className="sr-only">{m.changeAnswers}</span>
           </button>
           <label className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-divider bg-card px-3 text-sm font-extrabold">
-            <span className="sr-only">Sort by</span>
+            <span className="sr-only">{m.sortBy}</span>
             <span aria-hidden="true">⇅</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortBy)}
               className="bg-transparent font-extrabold outline-none"
             >
-              <option value="fit">Best fit</option>
-              <option value="total">Lowest total</option>
-              <option value="monthly">Lowest monthly</option>
+              <option value="fit">{m.bestFit}</option>
+              <option value="total">{m.lowestTotal}</option>
+              <option value="monthly">{m.lowestMonthly}</option>
             </select>
           </label>
           <label className="flex min-h-11 items-center gap-2 rounded-full border-2 border-divider bg-card px-3 text-sm font-extrabold">
@@ -107,7 +120,7 @@ export function SearchFlow({
               onChange={(e) => setHideNotYet(e.target.checked)}
               className="size-4 accent-ink"
             />
-            Hide Not yet
+            {m.hideNotYet}
           </label>
         </div>
         <p className="text-center text-[13px] leading-relaxed text-muted">{brokerLine}</p>
@@ -117,9 +130,9 @@ export function SearchFlow({
             prefetch={false}
             className="flex flex-col gap-0.5 rounded-[22px] bg-lilac px-4 py-3"
           >
-            <span className="text-[15px] font-extrabold">Worth doing first</span>
+            <span className="text-[15px] font-extrabold">{m.worthFirst}</span>
             <span className="text-[13px] leading-snug text-[#3a2a8c]">
-              {results.fixFirst.text} <span className="font-extrabold underline">See how</span>
+              {results.fixFirst.text} <span className="font-extrabold underline">{m.seeHow}</span>
             </span>
           </Link>
         )}
@@ -127,6 +140,8 @@ export function SearchFlow({
           <OfferCard
             key={o.product.id}
             offer={o}
+            m={card}
+            words={words}
             detailsHref={`${base}/product/${o.product.id}${qs(o.product.id)}`}
             applyHref={`${base}/product/${o.product.id}/leave${qs(o.product.id)}`}
             goalAction={
@@ -136,7 +151,7 @@ export function SearchFlow({
                   prefetch={false}
                   className="flex min-h-12 items-center justify-center rounded-full bg-lilac text-center text-[14px] leading-tight font-extrabold text-violet-text"
                 >
-                  Make this my goal
+                  {m.makeGoal}
                 </Link>
               ) : undefined
             }
@@ -144,16 +159,15 @@ export function SearchFlow({
         ))}
         {count === 0 && (
           <p className="rounded-3xl bg-card p-5 text-sm leading-relaxed text-muted">
-            No partner offers this amount yet. Try a different amount, or come back later as more
-            partners join Cashara.
+            {m.noneForAmount}
           </p>
         )}
         {results.outsideAmount > 0 && (
           <p className="text-[13px] text-muted">
-            {results.outsideAmount} more{" "}
-            {results.outsideAmount === 1 ? "offer doesn't" : "offers don't"} lend{" "}
-            {formatNaira(results.search.amount)}. Change the amount to see{" "}
-            {results.outsideAmount === 1 ? "it" : "them"}.
+            {say(results.outsideAmount === 1 ? m.outsideOne : m.outsideMany, {
+              n: results.outsideAmount,
+              amount: formatNaira(results.search.amount),
+            })}
           </p>
         )}
         <p className="text-center text-[13px] leading-relaxed text-muted">{brokerLine}</p>
@@ -165,12 +179,9 @@ export function SearchFlow({
     <form action={formAction} className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-[30px] leading-[1.1] font-extrabold tracking-[-1px]">
-          Let&apos;s find the best {config.noun} for you
+          {say(m.title, { noun: config.noun })}
         </h1>
-        <p className="text-base leading-relaxed text-muted">
-          Answer a few questions to see offers that may suit you. Your answers aren&apos;t shared
-          with lenders.
-        </p>
+        <p className="text-base leading-relaxed text-muted">{m.intro}</p>
       </div>
       <FormAlert message={state.error} />
 
@@ -229,7 +240,7 @@ export function SearchFlow({
             onChange={() => setAmountChoice("other")}
             className="size-4 accent-ink"
           />
-          Enter a different amount
+          {m.otherAmount}
         </label>
         {amountChoice === "other" && (
           <span className="flex h-14 items-center rounded-[18px] border-2 border-divider bg-card px-4">
@@ -239,7 +250,7 @@ export function SearchFlow({
             <NairaInput
               name="otherAmount"
               defaultValue={values.otherAmount}
-              aria-label="Amount in naira"
+              aria-label={m.amountAria}
               className="h-full w-full bg-transparent text-lg font-extrabold outline-none"
             />
           </span>
@@ -250,7 +261,7 @@ export function SearchFlow({
       {!config.plans && (
         <div className="flex flex-col gap-2.5">
           <label htmlFor="term" className="text-[17px] font-extrabold">
-            How long do you want to repay it?
+            {m.termQuestion}
           </label>
           <select
             id="term"
@@ -270,8 +281,7 @@ export function SearchFlow({
             className="flex gap-2.5 rounded-[18px] bg-violet-light p-3 text-sm leading-snug"
           >
             <span>
-              <strong>Tip:</strong> repaying over a longer time means lower monthly payments, but
-              you usually pay more in total.
+              <strong>{m.tip}</strong> {m.termTip}
             </span>
           </p>
           <Err id="term-error" text={errors.term} />
@@ -280,28 +290,24 @@ export function SearchFlow({
 
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-1 text-[17px] font-extrabold">
-          Can you afford it? <span className="font-semibold text-muted">(optional)</span>
+          {m.afford} <span className="font-semibold text-muted">{m.optional}</span>
         </legend>
         <p className="text-sm leading-relaxed text-muted">
-          Fill in both to see what each offer would leave you each month. We don&apos;t keep or
-          share these.{" "}
+          {m.affordIntro}{" "}
           <a
             href="/guides/budget-calculator"
             target="_blank"
             rel="noopener"
             className="font-extrabold text-brand-text underline underline-offset-2"
           >
-            Not sure? Use the budget calculator
-            <span className="sr-only"> (opens in a new tab, so you keep what you typed here)</span>
+            {m.budgetLink}
+            <span className="sr-only">{m.newTab}</span>
           </a>
         </p>
         {(
           [
-            ["takeHome", "Your take-home pay"],
-            [
-              "spending",
-              "Essential spending: bills, food, transport and other credit payments. Not rent.",
-            ],
+            ["takeHome", m.takeHome],
+            ["spending", m.spending],
           ] as const
         ).map(([name, label]) => (
           <label key={name} className="flex flex-col gap-1.5">
@@ -316,15 +322,15 @@ export function SearchFlow({
                 aria-describedby={errors[name] ? `${name}-error` : undefined}
                 className="h-full w-full bg-transparent text-lg font-extrabold outline-none"
               />
-              <span className="ml-2 shrink-0 text-sm font-semibold text-muted">per month</span>
+              <span className="ml-2 shrink-0 text-sm font-semibold text-muted">{m.perMonth}</span>
             </span>
             <Err id={`${name}-error`} text={errors[name]} />
           </label>
         ))}
       </fieldset>
 
-      <SubmitButton pendingText="Finding offers…">
-        See {config.plans ? "plans" : `${config.noun}s`}
+      <SubmitButton pendingText={m.finding}>
+        {config.plans ? m.seePlans : say(m.seeNoun, { noun: config.noun })}
       </SubmitButton>
     </form>
   );
