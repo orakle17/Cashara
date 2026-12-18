@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
+import { getMessages } from "@/server/i18n";
 import { CalcPage, safeBack } from "@/components/guides/CalcPage";
 import { LoanCalculator } from "@/components/guides/LoanCalculator";
 
-export const metadata: Metadata = { title: "Loan cost calculator" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).calc.loanMeta };
+}
 
 type Props = { searchParams: Promise<{ mode?: string; from?: string }> };
 
 export default async function LoanCalculatorPage({ searchParams }: Props) {
-  const { mode, from } = await searchParams;
+  const [{ mode, from }, all] = await Promise.all([searchParams, getMessages()]);
+  const m = all.calc;
   return (
-    <CalcPage
-      title="Loan cost calculator"
-      intro="See the total you'll pay for a loan or a pay-small-small plan, not just the monthly payment."
-      back={safeBack(from)}
-    >
-      <LoanCalculator initialMode={mode === "plan" ? "plan" : "loan"} />
+    <CalcPage title={m.loanTitle} intro={m.loanIntro} back={safeBack(from)}>
+      <LoanCalculator initialMode={mode === "plan" ? "plan" : "loan"} m={m} />
     </CalcPage>
   );
 }

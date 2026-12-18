@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { recordTitle } from "@/domain/disputes/record";
+import { getMessages } from "@/server/i18n";
 import {
   consentView,
   sortConsents,
@@ -22,6 +23,7 @@ export async function loadConsentViews(client: Client): Promise<ConsentView[]> {
       .select("id, type, wording_version, wording_text, granted_at, withdrawn_at"),
     client.from("disputes").select("id, consent_id, status, report_account_id, report_enquiry_id"),
   ]);
+  const m = await getMessages();
   const disputeIds = (disputes ?? []).map((d) => d.id);
   const [{ data: sentSteps }, records] = await Promise.all([
     disputeIds.length
@@ -50,13 +52,15 @@ export async function loadConsentViews(client: Client): Promise<ConsentView[]> {
       dispute: d
         ? {
             status: d.status,
-            record: record ? recordTitle(record).title : "a record from an older report",
+            record: record
+              ? recordTitle(record, m.disputes, m.report).title
+              : m.disputes.olderReport.toLowerCase(),
             sentAt: sentSteps?.find((e) => e.dispute_id === d.id)?.created_at ?? null,
           }
         : null,
     };
   });
-  return sortConsents(rows).map(consentView);
+  return sortConsents(rows).map((row) => consentView(row, m.consentsScreen));
 }
 
 /** Whether Cashara may still ask CRC for this person's report. */

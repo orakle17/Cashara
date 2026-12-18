@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { say } from "@/i18n";
+import { getMessages } from "@/server/i18n";
 import Link from "next/link";
 import { DRAFT_LABEL } from "@/content/legal";
 import { loadConsentViews } from "@/server/privacy";
@@ -10,31 +12,35 @@ import { SettingsShell } from "../Shell";
 // Depends on who is signed in: never cache or pre-build.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Your consents" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).consentsScreen.metaTitle };
+}
 
 type Props = { searchParams: Promise<{ withdrawn?: string; problem?: string }> };
 
 export default async function ConsentsPage({ searchParams }: Props) {
   await requireUser();
-  const [consents, { withdrawn, problem }] = await Promise.all([
+  const [consents, { withdrawn, problem }, all] = await Promise.all([
     loadConsentViews(await createUserClient()),
     searchParams,
+    getMessages(),
   ]);
+  const m = all.consentsScreen;
   const reportOn = consents.some((c) => c.type === "credit_report_pull" && c.current);
 
   return (
     <SettingsShell
       back="/settings"
-      backLabel="Back to Settings"
-      title="Your consents"
-      intro="Everything you've agreed to, with the exact words you saw. You can withdraw a consent at any time."
+      backLabel={all.settings.backToSettings}
+      title={m.title}
+      intro={m.intro}
     >
       {problem && (
         <p
           role="alert"
           className="rounded-[18px] bg-peach px-4 py-3 text-[15px] leading-snug font-semibold text-[#5a2a10]"
         >
-          We couldn&apos;t withdraw that consent. It may have changed: check it below and try again.
+          {m.problem}
         </p>
       )}
       {withdrawn && (
@@ -42,29 +48,24 @@ export default async function ConsentsPage({ searchParams }: Props) {
           role="status"
           className="rounded-[18px] bg-mint-light px-4 py-3 text-[15px] font-semibold"
         >
-          Done. That consent is withdrawn.
+          {m.done}
         </p>
       )}
       {!reportOn && (
         <section className="flex flex-col gap-2.5 rounded-[26px] bg-lilac p-[18px]">
-          <p className="text-[17px] font-extrabold">Your report isn&apos;t being updated</p>
-          <p className="text-sm leading-relaxed text-[#3a2a8c]">
-            You&apos;ve withdrawn consent to get your report from CRC. Turn it back on to get an
-            up-to-date report and tips.
-          </p>
+          <p className="text-[17px] font-extrabold">{m.notUpdated}</p>
+          <p className="text-sm leading-relaxed text-[#3a2a8c]">{m.notUpdatedBody}</p>
           <Link
             href="/welcome/identity"
             prefetch={false}
             className="flex min-h-11 items-center self-start rounded-full bg-brand px-5 text-[15px] font-extrabold text-ink"
           >
-            Turn it back on
+            {m.turnBackOn}
           </Link>
         </section>
       )}
       {consents.length === 0 && (
-        <p className="rounded-3xl bg-card p-5 text-sm text-muted">
-          You haven&apos;t given any consents yet.
-        </p>
+        <p className="rounded-3xl bg-card p-5 text-sm text-muted">{m.none}</p>
       )}
       {consents.map((c) => (
         <section
@@ -87,11 +88,13 @@ export default async function ConsentsPage({ searchParams }: Props) {
           </div>
           <details>
             <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-extrabold text-brand-text [&::-webkit-details-marker]:hidden">
-              Read what you agreed to
+              {m.read}
             </summary>
-            <p className="rounded-2xl bg-page p-3 text-[13px] leading-relaxed">{c.wordingText}</p>
+            <p className="rounded-2xl bg-page p-3 text-[13px] leading-relaxed" lang="en">
+              {c.wordingText}
+            </p>
             <p className="pt-1.5 text-xs text-muted">
-              Wording version {c.wordingVersion}
+              {say(m.version, { version: c.wordingVersion })}
               {c.wordingVersion.includes("draft") ? ` · ${DRAFT_LABEL}` : ""}
             </p>
           </details>
@@ -101,7 +104,7 @@ export default async function ConsentsPage({ searchParams }: Props) {
           {c.canWithdraw && (
             <details>
               <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-extrabold text-muted-strong [&::-webkit-details-marker]:hidden">
-                Withdraw this consent
+                {m.withdraw}
               </summary>
               <form action={withdrawConsent.bind(null, c.id)} className="flex flex-col gap-2">
                 <p className="text-sm leading-relaxed">{c.withdrawExplain}</p>
@@ -109,7 +112,7 @@ export default async function ConsentsPage({ searchParams }: Props) {
                   type="submit"
                   className="flex min-h-12 items-center justify-center self-start rounded-full border-2 border-ink px-5 text-[15px] font-extrabold"
                 >
-                  Yes, withdraw it
+                  {m.withdrawConfirm}
                 </button>
               </form>
             </details>

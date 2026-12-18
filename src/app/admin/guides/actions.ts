@@ -39,7 +39,9 @@ export async function saveGuide(
     const taken = result.error?.code === "23505";
     return {
       values: v,
-      errors: taken ? { slug: "Another guide already uses this address." } : undefined,
+      errors: taken
+        ? { slug: "Another guide in this language already uses this address." }
+        : undefined,
       error: taken ? "Some details need fixing." : "We couldn't save that. Try again in a minute.",
     };
   }

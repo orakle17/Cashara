@@ -3,71 +3,69 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { Illustration } from "@/components/Illustration";
 import { BackLink } from "@/components/guides/BackLink";
+import { say } from "@/i18n";
 import { loadGuideList } from "@/server/guides";
+import { getLocale, getMessages } from "@/server/i18n";
 import { getSignedInUser } from "@/server/session";
 import { createUserClient } from "@/server/supabase/server";
 
 // Guides are edited in admin, so always read the latest.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Money guides" };
-
-const CALCULATORS: Array<{
-  href: string;
-  icon: IconName;
-  title: string;
-  sub: string;
-  tint: string;
-}> = [
-  {
-    href: "/guides/loan-calculator",
-    icon: "calculator",
-    title: "Loan cost",
-    sub: "See the total you'll pay",
-    tint: "bg-lemon",
-  },
-  {
-    href: "/guides/budget-calculator",
-    icon: "wallet",
-    title: "Monthly budget",
-    sub: "See what's left each month",
-    tint: "bg-mint-light",
-  },
-];
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).guides.metaTitle };
+}
 
 export default async function GuidesPage() {
-  const [user, topics] = await Promise.all([
-    getSignedInUser(),
-    createUserClient().then(loadGuideList),
-  ]);
+  const [user, locale, all] = await Promise.all([getSignedInUser(), getLocale(), getMessages()]);
+  const m = all.guides;
+  const topics = await loadGuideList(await createUserClient(), locale);
+  const calculators: Array<{
+    href: string;
+    icon: IconName;
+    title: string;
+    sub: string;
+    tint: string;
+  }> = [
+    {
+      href: "/guides/loan-calculator",
+      icon: "calculator",
+      title: m.loanTitle,
+      sub: m.loanSub,
+      tint: "bg-lemon",
+    },
+    {
+      href: "/guides/budget-calculator",
+      icon: "wallet",
+      title: m.budgetTitle,
+      sub: m.budgetSub,
+      tint: "bg-mint-light",
+    },
+  ];
   return (
     <main className="pb-12">
       <section className="relative min-h-[250px] overflow-hidden bg-sky px-5 pt-3 pb-16">
         <div className="absolute top-3 right-2">
-          <Illustration
-            name="guides-book"
-            alt="A man reading a book next to a calculator and coins"
-            priority
-          />
+          <Illustration name="guides-book" alt={m.illustrationAlt} priority />
         </div>
         <div className="relative">
-          <BackLink href={user ? "/home" : "/"} />
+          <BackLink href={user ? "/home" : "/"} label={all.common.back} />
         </div>
         <h1 className="relative mt-2 max-w-[200px] text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">
-          Money guides
+          {m.title}
         </h1>
         <p className="relative mt-2 max-w-[190px] text-[15px] leading-relaxed text-[#21405f]">
-          Short reads in plain words, and calculators that do the sums.
+          {m.intro}
         </p>
       </section>
 
       <div className="relative mx-4 -mt-11 flex flex-col gap-5">
         <section aria-labelledby="calc-heading" className="rounded-[28px] bg-card p-4">
           <h2 id="calc-heading" className="mb-3 text-[17px] font-extrabold">
-            Calculators
+            {m.calculators}
           </h2>
           <div className="grid grid-cols-2 gap-2.5">
-            {CALCULATORS.map((c) => (
+            {calculators.map((c) => (
               <Link
                 key={c.href}
                 href={c.href}
@@ -84,14 +82,12 @@ export default async function GuidesPage() {
               </Link>
             ))}
           </div>
-          <p className="mt-3 text-[13px] leading-relaxed text-muted">
-            What you type stays on this phone. It isn&apos;t sent to Cashara.
-          </p>
+          <p className="mt-3 text-[13px] leading-relaxed text-muted">{m.staysOnPhone}</p>
         </section>
 
         {topics.length === 0 ? (
           <p className="rounded-3xl bg-card p-5 text-sm leading-relaxed text-muted">
-            Guides couldn&apos;t load. Check your connection and try again.
+            {m.couldntLoad}
           </p>
         ) : (
           topics.map((t) => (
@@ -101,7 +97,7 @@ export default async function GuidesPage() {
               className="flex flex-col gap-2.5"
             >
               <h2 id={`topic-${t.topic}`} className="px-1 text-xl font-extrabold tracking-[-0.3px]">
-                {t.label}
+                {m.topics[t.topic]}
               </h2>
               <ul className="rounded-3xl bg-card px-4">
                 {t.guides.map((g, i) => (
@@ -124,7 +120,7 @@ export default async function GuidesPage() {
                         <span className="text-[15px] font-extrabold">{g.title}</span>
                         <span className="text-[13px] leading-snug text-muted">{g.summary}</span>
                         <span className="text-xs font-semibold text-muted">
-                          {g.minutes} min read
+                          {say(m.minRead, { n: g.minutes })}
                         </span>
                       </span>
                       <Icon name="chevron" size={18} strokeWidth={2.4} />

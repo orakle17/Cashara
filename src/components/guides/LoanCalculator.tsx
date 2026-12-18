@@ -5,6 +5,8 @@ import { useState } from "react";
 import { loanCalc, planCalc } from "@/domain/calculators/calculators";
 import { termLabel } from "@/domain/offers/search";
 import { formatNaira } from "@/lib/format";
+import { say } from "@/i18n";
+import type { Messages } from "@/i18n/en";
 import { CalcField, shownErrors } from "./CalcField";
 import { useSavedFields } from "./useSavedFields";
 
@@ -24,7 +26,13 @@ const INITIAL = {
 type Mode = "loan" | "plan";
 
 /** Loan cost calculator: a loan (rate, flat or reducing) or a pay-small-small plan. */
-export function LoanCalculator({ initialMode = "loan" }: { initialMode?: Mode }) {
+export function LoanCalculator({
+  initialMode = "loan",
+  m,
+}: {
+  initialMode?: Mode;
+  m: Messages["calc"];
+}) {
   const { fields, set, clear } = useSavedFields("cashara.calc.loan", INITIAL);
   const [mode, setMode] = useState<Mode>(initialMode);
 
@@ -32,13 +40,13 @@ export function LoanCalculator({ initialMode = "loan" }: { initialMode?: Mode })
     <div className="flex flex-col gap-4">
       <div
         role="group"
-        aria-label="What are you working out?"
+        aria-label={m.modeAria}
         className="grid grid-cols-2 gap-1 rounded-full bg-page p-1"
       >
         {(
           [
-            ["loan", "A loan"],
-            ["plan", "Pay small small"],
+            ["loan", m.modeLoan],
+            ["plan", m.modePlan],
           ] as const
         ).map(([m, label]) => (
           <button
@@ -54,9 +62,9 @@ export function LoanCalculator({ initialMode = "loan" }: { initialMode?: Mode })
       </div>
 
       {mode === "loan" ? (
-        <LoanForm fields={fields} set={set} />
+        <LoanForm fields={fields} set={set} m={m} />
       ) : (
-        <PlanForm fields={fields} set={set} />
+        <PlanForm fields={fields} set={set} m={m} />
       )}
 
       <button
@@ -64,23 +72,27 @@ export function LoanCalculator({ initialMode = "loan" }: { initialMode?: Mode })
         onClick={clear}
         className="flex min-h-11 items-center self-start text-sm font-extrabold text-muted-strong"
       >
-        Clear all boxes
+        {m.clear}
       </button>
     </div>
   );
 }
 
-type FormProps = { fields: Record<string, string>; set: (name: string, value: string) => void };
+type FormProps = {
+  fields: Record<string, string>;
+  set: (name: string, value: string) => void;
+  m: Messages["calc"];
+};
 
-function LoanForm({ fields, set }: FormProps) {
-  const calc = loanCalc(fields);
+function LoanForm({ fields, set, m }: FormProps) {
+  const calc = loanCalc(fields, m.errors);
   const errors = calc.ok ? {} : shownErrors(fields, calc.errors);
   const method = fields.method === "reducing" ? "reducing" : "flat";
   return (
     <>
       <CalcField
         name="amount"
-        label="How much you'd borrow"
+        label={m.amount}
         kind="naira"
         value={fields.amount ?? ""}
         onChange={set}
@@ -89,17 +101,17 @@ function LoanForm({ fields, set }: FormProps) {
       <div className="flex flex-col gap-2">
         <CalcField
           name="rate"
-          label="Interest rate (%)"
+          label={m.rate}
           kind="rate"
           value={fields.rate ?? ""}
           onChange={set}
           error={errors.rate}
         />
-        <div role="group" aria-label="The rate is charged" className="flex gap-2">
+        <div role="group" aria-label={m.rateAria} className="flex gap-2">
           {(
             [
-              ["month", "Per month"],
-              ["year", "Per year"],
+              ["month", m.perMonth],
+              ["year", m.perYear],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -116,7 +128,7 @@ function LoanForm({ fields, set }: FormProps) {
       </div>
       <CalcField
         name="months"
-        label="For how many months"
+        label={m.months}
         kind="months"
         value={fields.months ?? ""}
         onChange={set}
@@ -124,23 +136,19 @@ function LoanForm({ fields, set }: FormProps) {
       />
       <CalcField
         name="fees"
-        label="One-off fees (optional)"
+        label={m.fees}
         kind="naira"
-        hint="For example a processing or insurance fee."
+        hint={m.feesHint}
         value={fields.fees ?? ""}
         onChange={set}
         error={errors.fees}
       />
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-[15px] font-extrabold">How is interest charged?</legend>
+        <legend className="mb-2 text-[15px] font-extrabold">{m.howCharged}</legend>
         {(
           [
-            ["flat", "Flat", "On the full amount every month. Most loan apps and personal loans."],
-            [
-              "reducing",
-              "Reducing",
-              "Only on what you still owe. Usual for car loans and mortgages.",
-            ],
+            ["flat", m.flat, m.flatHint],
+            ["reducing", m.reducing, m.reducingHint],
           ] as const
         ).map(([v, label, sub]) => (
           <label
@@ -161,9 +169,7 @@ function LoanForm({ fields, set }: FormProps) {
             </span>
           </label>
         ))}
-        <p className="text-[13px] text-muted">
-          Not sure? Ask the lender. Flat costs more for the same rate.
-        </p>
+        <p className="text-[13px] text-muted">{m.notSure}</p>
       </fieldset>
 
       <section
@@ -172,12 +178,12 @@ function LoanForm({ fields, set }: FormProps) {
         className="flex flex-col gap-3 rounded-[24px] bg-lemon p-4"
       >
         <h2 id="loan-result" className="text-[15px] font-extrabold">
-          What it would cost
+          {m.wouldCost}
         </h2>
         {calc.ok ? (
           <>
             <div className="flex flex-col">
-              <span className="text-sm text-[#4a4020]">Total you&apos;ll pay</span>
+              <span className="text-sm text-[#4a4020]">{m.total}</span>
               <span className="text-[32px] leading-tight font-extrabold">
                 {formatNaira(calc.result.total)}
               </span>
@@ -185,10 +191,10 @@ function LoanForm({ fields, set }: FormProps) {
             <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-card p-3">
               {(
                 [
-                  ["Each month", formatNaira(calc.result.monthly)],
-                  ["For", termLabel(calc.result.termMonths)],
-                  ["One-off fees", formatNaira(calc.result.fees)],
-                  ["Costs you", formatNaira(calc.result.cost)],
+                  [m.eachMonth, formatNaira(calc.result.monthly)],
+                  [m.for, termLabel(calc.result.termMonths)],
+                  [m.oneOffFees, formatNaira(calc.result.fees)],
+                  [m.costsYou, formatNaira(calc.result.cost)],
                 ] as const
               ).map(([k, v]) => (
                 <div key={k} className="flex flex-col">
@@ -198,38 +204,36 @@ function LoanForm({ fields, set }: FormProps) {
               ))}
             </dl>
             <p className="text-sm leading-relaxed">
-              {method === "flat" ? "With reducing interest" : "With flat interest"} at the same
-              rate, the total would be <strong>{formatNaira(calc.result.otherMethodTotal)}</strong>.
+              {method === "flat" ? m.withReducing : m.withFlat}{" "}
+              <strong>{formatNaira(calc.result.otherMethodTotal)}</strong>.
             </p>
           </>
         ) : (
-          <p className="text-sm leading-relaxed">
-            Fill in the amount, the rate and the months to see the total.
-          </p>
+          <p className="text-sm leading-relaxed">{m.fillLoan}</p>
         )}
       </section>
-      <Footnote />
+      <Footnote m={m} />
     </>
   );
 }
 
-function PlanForm({ fields, set }: FormProps) {
-  const calc = planCalc(fields);
+function PlanForm({ fields, set, m }: FormProps) {
+  const calc = planCalc(fields, m.errors);
   const errors = calc.ok ? {} : shownErrors(fields, calc.errors);
   return (
     <>
       <CalcField
         name="price"
-        label="Cash price"
+        label={m.price}
         kind="naira"
-        hint="What it costs if you pay all at once."
+        hint={m.priceHint}
         value={fields.price ?? ""}
         onChange={set}
         error={errors.price}
       />
       <CalcField
         name="deposit"
-        label="Deposit (optional)"
+        label={m.deposit}
         kind="naira"
         value={fields.deposit ?? ""}
         onChange={set}
@@ -237,7 +241,7 @@ function PlanForm({ fields, set }: FormProps) {
       />
       <CalcField
         name="monthly"
-        label="Monthly payment"
+        label={m.monthly}
         kind="naira"
         value={fields.monthly ?? ""}
         onChange={set}
@@ -245,7 +249,7 @@ function PlanForm({ fields, set }: FormProps) {
       />
       <CalcField
         name="planMonths"
-        label="For how many months"
+        label={m.months}
         kind="months"
         value={fields.planMonths ?? ""}
         onChange={set}
@@ -258,43 +262,40 @@ function PlanForm({ fields, set }: FormProps) {
         className="flex flex-col gap-3 rounded-[24px] bg-lemon p-4"
       >
         <h2 id="plan-result" className="text-[15px] font-extrabold">
-          What it would cost
+          {m.wouldCost}
         </h2>
         {calc.ok ? (
           <>
             <div className="flex flex-col">
-              <span className="text-sm text-[#4a4020]">Total you&apos;ll pay</span>
+              <span className="text-sm text-[#4a4020]">{m.total}</span>
               <span className="text-[32px] leading-tight font-extrabold">
                 {formatNaira(calc.result.total)}
               </span>
             </div>
             <p className="rounded-xl bg-card px-3 py-2 text-sm font-semibold">
               {calc.result.extra > 0
-                ? `That's ${formatNaira(calc.result.extra)} more than the cash price.`
-                : "That's no more than the cash price."}
+                ? say(m.extra, { amount: formatNaira(calc.result.extra) })
+                : m.noExtra}
             </p>
           </>
         ) : (
-          <p className="text-sm leading-relaxed">
-            Fill in the cash price, the monthly payment and the months to see the total.
-          </p>
+          <p className="text-sm leading-relaxed">{m.fillPlan}</p>
         )}
       </section>
-      <Footnote />
+      <Footnote m={m} />
     </>
   );
 }
 
-function Footnote() {
+function Footnote({ m }: { m: Messages["calc"] }) {
   return (
     <p className="text-[13px] leading-relaxed text-muted">
-      These are general sums. A lender&apos;s own figures can differ a little, so ask them for the
-      total before you agree. Read more in{" "}
+      {m.footnote}{" "}
       <Link
         href="/guides/borrowing-safely"
         className="font-extrabold text-brand-text underline underline-offset-2"
       >
-        Borrowing safely
+        {m.borrowingSafely}
       </Link>
       .
     </p>

@@ -77,7 +77,10 @@ describe("guide admin form", () => {
   };
   it("accepts a good guide", () => {
     const r = readGuideForm(good);
-    expect(r.ok && r.row).toEqual({ ...good, sort_order: 50, published: true });
+    expect(r.ok && r.row).toEqual({ ...good, language: "en", sort_order: 50, published: true });
+    const pidgin = readGuideForm({ ...good, language: "pcm" });
+    expect(pidgin.ok && pidgin.row.language).toBe("pcm");
+    expect(readGuideForm({ ...good, language: "fr" }).ok).toBe(false);
   });
   it("refuses HTML, broken links and bad fields, in plain words", () => {
     const r = readGuideForm({
@@ -115,6 +118,21 @@ describe("starter guides in the migration", () => {
     "/guides/budget-calculator",
   ];
 
+  const pidgin = readFileSync(
+    join(__dirname, "../../../supabase/migrations/20261228000000_languages.sql"),
+    "utf8",
+  );
+  const pidginBodies = [...pidgin.matchAll(/\$g\$([\s\S]*?)\$g\$/g)].map((m) => m[1]!);
+
+  it("has a Pidgin version of each guide, with the same links and no HTML", () => {
+    expect(pidginBodies).toHaveLength(6);
+    const links = (b: string) => [...b.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]).sort();
+    pidginBodies.forEach((body, i) => {
+      expect(badLinks(body)).toEqual([]);
+      expect(/<\/?[a-z][^>]*>/i.test(body)).toBe(false);
+      expect(links(body)).toEqual(links(bodies[i]!));
+    });
+  });
   it("has six guides, each a valid body with links only to real screens", () => {
     expect(bodies).toHaveLength(6);
     for (const body of bodies) {

@@ -5,38 +5,48 @@
  */
 import { loanCost, planCost } from "@/domain/offers/cost";
 import { parseNaira } from "@/domain/pilot/entry";
+import { say } from "@/i18n";
+import { en, type Messages } from "@/i18n/en";
+
+type CalcErrors = Messages["calc"]["errors"];
 
 export type Fields = Record<string, string>;
 export type Errors = Record<string, string>;
 
 const blank = (v: string | undefined) => (v ?? "").trim() === "";
 
-function naira(v: Fields, key: string, errors: Errors, opts: { required: boolean; min?: number }) {
+function naira(
+  v: Fields,
+  key: string,
+  errors: Errors,
+  opts: { required: boolean; min?: number },
+  m: CalcErrors,
+) {
   if (blank(v[key])) {
-    if (opts.required) errors[key] = "Enter an amount.";
+    if (opts.required) errors[key] = m.enterAmount;
     return 0;
   }
   const n = parseNaira(v[key]!);
-  if (n === null) errors[key] = "Use numbers only, like 150,000.";
-  else if (opts.min !== undefined && n < opts.min) errors[key] = "Enter an amount above ₦0.";
+  if (n === null) errors[key] = m.numbersOnly;
+  else if (opts.min !== undefined && n < opts.min) errors[key] = m.aboveZero;
   return n ?? 0;
 }
 
-function months(v: Fields, key: string, errors: Errors) {
+function months(v: Fields, key: string, errors: Errors, m: CalcErrors) {
   const t = (v[key] ?? "").trim();
   if (!/^\d{1,3}$/.test(t) || Number(t) < 1 || Number(t) > 360) {
-    errors[key] = "Enter the number of months, from 1 to 360.";
+    errors[key] = m.months;
     return 0;
   }
   return Number(t);
 }
 
 /** "5", "5.5", "5%" → 5.5. Up to 100% a month or 1,200% a year. */
-function rate(v: Fields, key: string, per: "month" | "year", errors: Errors) {
+function rate(v: Fields, key: string, per: "month" | "year", errors: Errors, m: CalcErrors) {
   const t = (v[key] ?? "").replace(/[%\s]/g, "");
   const max = per === "month" ? 100 : 1200;
   if (!/^\d{1,4}(\.\d{1,2})?$/.test(t) || Number(t) > max) {
-    errors[key] = `Enter the interest rate, like 5 or 4.5 (up to ${max}%).`;
+    errors[key] = say(m.rate, { max });
     return 0;
   }
   return Number(t);
@@ -60,13 +70,14 @@ export interface LoanResult {
  */
 export function loanCalc(
   v: Fields,
+  m: CalcErrors = en.calc.errors,
 ): { ok: true; result: LoanResult } | { ok: false; errors: Errors } {
   const errors: Errors = {};
-  const amount = naira(v, "amount", errors, { required: true, min: 1 });
+  const amount = naira(v, "amount", errors, { required: true, min: 1 }, m);
   const per = v.ratePer === "year" ? "year" : "month";
-  const r = rate(v, "rate", per, errors);
-  const term = months(v, "months", errors);
-  const fees = naira(v, "fees", errors, { required: false });
+  const r = rate(v, "rate", per, errors, m);
+  const term = months(v, "months", errors, m);
+  const fees = naira(v, "fees", errors, { required: false }, m);
   const method = v.method === "reducing" ? "reducing" : "flat";
   if (Object.keys(errors).length) return { ok: false, errors };
   const pricing = (interestMethod: "flat" | "reducing") => ({
@@ -104,12 +115,13 @@ export interface PlanResult {
 /** A pay-small-small plan: deposit + monthly × months, against the cash price. */
 export function planCalc(
   v: Fields,
+  m: CalcErrors = en.calc.errors,
 ): { ok: true; result: PlanResult } | { ok: false; errors: Errors } {
   const errors: Errors = {};
-  const price = naira(v, "price", errors, { required: true, min: 1 });
-  const deposit = naira(v, "deposit", errors, { required: false });
-  const monthly = naira(v, "monthly", errors, { required: true, min: 1 });
-  const term = months(v, "planMonths", errors);
+  const price = naira(v, "price", errors, { required: true, min: 1 }, m);
+  const deposit = naira(v, "deposit", errors, { required: false }, m);
+  const monthly = naira(v, "monthly", errors, { required: true, min: 1 }, m);
+  const term = months(v, "planMonths", errors, m);
   if (Object.keys(errors).length) return { ok: false, errors };
   const c = planCost({ kind: "plan", price, deposit, monthly, termMonths: term });
   return { ok: true, result: { total: c.total, extra: c.costOfCredit } };
@@ -146,14 +158,15 @@ export interface BudgetResult {
 /** Empty boxes count as ₦0. Only take-home pay must be filled in. */
 export function budgetCalc(
   v: Fields,
+  m: CalcErrors = en.calc.errors,
 ): { ok: true; result: BudgetResult } | { ok: false; errors: Errors } {
   const errors: Errors = {};
   const income = BUDGET_IN.reduce(
-    (sum, [key]) => sum + naira(v, key, errors, { required: key === "pay" }),
+    (sum, [key]) => sum + naira(v, key, errors, { required: key === "pay" }, m),
     0,
   );
   const spending = BUDGET_OUT.reduce(
-    (sum, [key]) => sum + naira(v, key, errors, { required: false }),
+    (sum, [key]) => sum + naira(v, key, errors, { required: false }, m),
     0,
   );
   if (Object.keys(errors).length) return { ok: false, errors };

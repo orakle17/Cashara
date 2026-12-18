@@ -13,7 +13,7 @@ export default async function AdminGuidesPage() {
   const staff = await requireStaff();
   const { data: guides } = await createAdminClient()
     .from("guides")
-    .select("id, slug, topic, title, published, sort_order, updated_at")
+    .select("id, slug, topic, title, published, sort_order, updated_at, language")
     .order("sort_order")
     .order("title");
   const topic = (t: string) => GUIDE_TOPICS.find((x) => x.value === t)?.label ?? t;
@@ -49,7 +49,8 @@ export default async function AdminGuidesPage() {
                 <span className="flex grow flex-col">
                   <span className="text-[15px] font-extrabold">{g.title}</span>
                   <span className="text-[13px] text-muted">
-                    {topic(g.topic)} · order {g.sort_order} · changed {formatDate(g.updated_at)}
+                    {g.language === "pcm" ? "Pidgin" : "English"} · {topic(g.topic)} · order{" "}
+                    {g.sort_order} · changed {formatDate(g.updated_at)}
                   </span>
                 </span>
                 <span

@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
+import { say } from "@/i18n";
+import { getMessages } from "@/server/i18n";
 import { notFound } from "next/navigation";
 import { NotificationsView } from "@/components/NotificationsView";
 import { findSampleUser } from "@/server/sample-users";
 
 type Props = { params: Promise<{ sample: string }> };
 
-export const metadata: Metadata = { title: "Notifications (example)" };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages();
+  return { title: say(m.examples.exampleSuffix, { title: m.notifications.metaTitle }) };
+}
 
 /** Example notifications, to show what people are told. Nothing here is real. */
 export default async function ExampleNotificationsPage({ params }: Props) {
   const user = findSampleUser((await params).sample);
   if (!user) notFound();
   const base = `/examples/${user.slug}`;
+  const m = (await getMessages()).notifications;
   const at = (days: number) => new Date(Date.UTC(2026, 11, 1 - days, 9)).toISOString();
   return (
     <NotificationsView
@@ -20,8 +26,8 @@ export default async function ExampleNotificationsPage({ params }: Props) {
         {
           id: "1",
           type: "report_change",
-          title: "Your report changed",
-          body: "Your score went up 18 points. Plus 1 more change.",
+          title: m.changed,
+          body: say(m.plusOne, { first: say(m.upMany, { n: 18 }) }),
           href: `${base}/report`,
           unread: true,
           at: at(0),
@@ -29,8 +35,8 @@ export default async function ExampleNotificationsPage({ params }: Props) {
         {
           id: "2",
           type: "dispute_update",
-          title: "Your dispute has an update",
-          body: "Open Report, then Disputes, to see it.",
+          title: m.exampleUpdate,
+          body: m.exampleUpdateBody,
           href: `${base}/report?tab=disputes`,
           unread: false,
           at: at(3),
@@ -38,8 +44,8 @@ export default async function ExampleNotificationsPage({ params }: Props) {
         {
           id: "3",
           type: "reminder",
-          title: "You have 2 tips still to do",
-          body: "Each one you finish can make your record stronger.",
+          title: m.exampleTips,
+          body: m.exampleTipsBody,
           href: `${base}/tips`,
           unread: false,
           at: at(30),
@@ -47,7 +53,7 @@ export default async function ExampleNotificationsPage({ params }: Props) {
       ]}
       note={
         <p className="px-1 text-[13px] leading-relaxed text-muted">
-          Example: these show what {user.firstName} would be told. None of it is real.
+          {say(m.exampleNote, { name: user.firstName })}
         </p>
       }
     />

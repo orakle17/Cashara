@@ -108,6 +108,7 @@ export type GuideTopic = (typeof GUIDE_TOPICS)[number]["value"];
 
 export interface GuideRow {
   slug: string;
+  language: "en" | "pcm";
   topic: GuideTopic;
   title: string;
   summary: string;
@@ -133,6 +134,8 @@ export function readGuideForm(
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 60)
     errors.slug = "Use small letters, numbers and dashes, like make-a-budget.";
   if (!GUIDE_TOPICS.some((t) => t.value === topic)) errors.topic = "Choose a topic.";
+  const language = v.language === "pcm" ? "pcm" : v.language === "en" || !v.language ? "en" : null;
+  if (!language) errors.language = "Choose English or Pidgin.";
   if (!/^\d{1,4}$/.test(order)) errors.sort_order = "Use a whole number, like 10.";
   if (body.length < 20 || body.length > 20000) errors.body = "Write 20 to 20,000 characters.";
   else if (/<\/?[a-z][^>]*>/i.test(body))
@@ -147,6 +150,7 @@ export function readGuideForm(
     ok: true,
     row: {
       slug,
+      language: language ?? "en",
       topic: topic as GuideTopic,
       title,
       summary,

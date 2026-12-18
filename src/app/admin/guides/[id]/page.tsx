@@ -21,7 +21,7 @@ export default async function AdminGuidePage({ params, searchParams }: Props) {
   const staff = await requireStaff();
   const [{ id }, { saved }] = await Promise.all([params, searchParams]);
   const isNew = id === "new";
-  let initial: Record<string, string> = { topic: "money", sort_order: "100" };
+  let initial: Record<string, string> = { topic: "money", sort_order: "100", language: "en" };
   let body = "";
   let slug = "";
   let published = false;
@@ -37,6 +37,7 @@ export default async function AdminGuidePage({ params, searchParams }: Props) {
       title: g.title,
       summary: g.summary,
       slug: g.slug,
+      language: g.language,
       topic: g.topic,
       sort_order: String(g.sort_order),
       body: g.body,
@@ -81,7 +82,16 @@ export default async function AdminGuidePage({ params, searchParams }: Props) {
               kind: "text",
               name: "slug",
               label: "Web address",
-              hint: "Small letters and dashes, like make-a-budget. Changing it breaks old links.",
+              hint: "Small letters and dashes, like make-a-budget. A Pidgin version uses the same address as the English one. Changing it breaks old links.",
+            },
+            {
+              kind: "select",
+              name: "language",
+              label: "Language",
+              options: [
+                { value: "en", label: "English" },
+                { value: "pcm", label: "Pidgin (shown to people who chose Pidgin)" },
+              ],
             },
             { kind: "select", name: "topic", label: "Topic", options: GUIDE_TOPICS },
             {

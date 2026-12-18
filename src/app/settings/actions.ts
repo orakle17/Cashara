@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getMessages } from "@/server/i18n";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { normalisePhone } from "@/lib/format";
 import { removeAllPilotFiles, removeFilesForConsent } from "@/server/pilot";
@@ -35,26 +36,30 @@ async function personPhone(): Promise<{ userId: string; phone: string | null }> 
 /** Step 1 of deleting: text a fresh code to the person's own number. */
 export async function sendDeletionCode(): Promise<DeleteState> {
   const { phone } = await personPhone();
-  if (!phone) return { error: "We couldn't find your phone number. Sign out and sign in again." };
+  const all = await getMessages();
+  const m = all.deleteScreen.errors;
+  if (!phone) return { error: m.noPhone };
   const supabase = await createUserClient();
   const { error } = await supabase.auth.signInWithOtp({
     phone,
     options: { shouldCreateUser: false },
   });
-  if (error) return { error: authErrorMessage(error) };
+  if (error) return { error: authErrorMessage(error, all.authErrors) };
   redirect("/settings/delete/confirm");
 }
 
 export async function resendDeletionCode(): Promise<DeleteState> {
   const { phone } = await personPhone();
-  if (!phone) return { error: "We couldn't find your phone number. Sign out and sign in again." };
+  const all = await getMessages();
+  const m = all.deleteScreen.errors;
+  if (!phone) return { error: m.noPhone };
   const supabase = await createUserClient();
   const { error } = await supabase.auth.signInWithOtp({
     phone,
     options: { shouldCreateUser: false },
   });
-  if (error) return { error: authErrorMessage(error) };
-  return { notice: "We've sent a new code." };
+  if (error) return { error: authErrorMessage(error, all.authErrors) };
+  return { notice: m.sent };
 }
 
 /**
@@ -64,16 +69,18 @@ export async function resendDeletionCode(): Promise<DeleteState> {
  */
 export async function confirmDeletion(_prev: DeleteState, form: FormData): Promise<DeleteState> {
   const { userId, phone } = await personPhone();
-  if (!phone) return { error: "We couldn't find your phone number. Sign out and sign in again." };
+  const all = await getMessages();
+  const m = all.deleteScreen.errors;
+  if (!phone) return { error: m.noPhone };
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
   if (!/^\d{6}$/.test(code)) {
-    return { error: "The code is 6 numbers. Check the text we sent and try again." };
+    return { error: m.badCode };
   }
   const supabase = await createUserClient();
   const { data, error } = await supabase.auth.verifyOtp({ phone, token: code, type: "sms" });
-  if (error) return { error: authErrorMessage(error) };
+  if (error) return { error: authErrorMessage(error, all.authErrors) };
   if (data.user?.id !== userId) {
-    return { error: "That code is for a different account. Sign out and sign in again." };
+    return { error: m.otherAccount };
   }
 
   const admin = createAdminClient();
@@ -81,22 +88,19 @@ export async function confirmDeletion(_prev: DeleteState, form: FormData): Promi
     await removeAllPilotFiles(userId);
   } catch {
     return {
-      error:
-        "We couldn't delete your account just now. Nothing was deleted: try again in a minute.",
+      error: m.failed,
     };
   }
   const prepared = await admin.rpc("prepare_account_deletion", { p_user_id: userId });
   if (prepared.error) {
     return {
-      error:
-        "We couldn't delete your account just now. Nothing was deleted: try again in a minute.",
+      error: m.failed,
     };
   }
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
   if (deleteError) {
     return {
-      error:
-        "We couldn't finish deleting your account. Your consents have been withdrawn, so nothing more will happen with your data. Please try again in a minute.",
+      error: m.partly,
     };
   }
   await supabase.auth.signOut().catch(() => undefined);

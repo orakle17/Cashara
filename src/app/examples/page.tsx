@@ -2,13 +2,17 @@ import Link from "next/link";
 import { ExampleBadge } from "@/components/ExampleBadge";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
+import { getMessages } from "@/server/i18n";
 import { SAMPLE_USERS } from "@/server/sample-users";
 
 const TINTS = { amaka: "bg-lilac", tunde: "bg-sky", ngozi: "bg-lemon" } as const;
 
-export const metadata = { title: "Examples" };
+export async function generateMetadata() {
+  return { title: (await getMessages()).examples.pickerMeta };
+}
 
-export default function SampleUsersPage() {
+export default async function SampleUsersPage() {
+  const m = (await getMessages()).examples;
   return (
     <main className="flex flex-col gap-6 px-5 pt-5 pb-10">
       <header className="flex h-12 items-center">
@@ -16,14 +20,11 @@ export default function SampleUsersPage() {
       </header>
 
       <section className="flex flex-col items-start gap-3">
-        <ExampleBadge>Example data</ExampleBadge>
+        <ExampleBadge>{m.exampleData}</ExampleBadge>
         <h1 className="text-[32px] leading-[1.1] font-extrabold tracking-[-1px]">
-          Pick a sample person
+          {m.pickerTitle}
         </h1>
-        <p className="text-base leading-relaxed text-muted">
-          Cashara is still being built. Choose someone to see how the app explains their credit
-          report. These people, lenders and numbers are examples, not real.
-        </p>
+        <p className="text-base leading-relaxed text-muted">{m.pickerIntro}</p>
       </section>
 
       <ul className="flex flex-col gap-3">
@@ -43,10 +44,12 @@ export default function SampleUsersPage() {
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-[17px] font-extrabold">{user.firstName}</span>
                   <span className="rounded-lg bg-page px-2 py-0.5 text-xs font-extrabold">
-                    {user.caseLabel}
+                    {m.people[user.slug].caseLabel}
                   </span>
                 </span>
-                <span className="text-sm leading-snug text-muted">{user.description}</span>
+                <span className="text-sm leading-snug text-muted">
+                  {m.people[user.slug].description}
+                </span>
               </span>
               <Icon name="chevron" size={20} className="shrink-0" />
             </Link>
@@ -54,10 +57,7 @@ export default function SampleUsersPage() {
         ))}
       </ul>
 
-      <p className="text-[13px] leading-relaxed text-muted">
-        Milestone 1 preview. Every outside service (SMS, identity check, credit bureau, partners and
-        payments) is a mock. Nothing here is a real credit report.
-      </p>
+      <p className="text-[13px] leading-relaxed text-muted">{m.pickerNote}</p>
     </main>
   );
 }
