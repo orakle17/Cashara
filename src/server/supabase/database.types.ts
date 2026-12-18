@@ -757,6 +757,22 @@ export type Database = {
         },
         "user_id"
       >;
+      guides: Table<
+        {
+          id: string;
+          slug: string;
+          topic: string;
+          title: string;
+          summary: string;
+          body: string;
+          sort_order: number;
+          published: boolean;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "slug" | "topic" | "title" | "summary" | "body"
+      >;
       notifications: Table<
         {
           id: string;

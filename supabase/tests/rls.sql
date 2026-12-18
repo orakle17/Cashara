@@ -923,6 +923,52 @@ do $$ begin
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------- money guides
+-- Anyone can read published guides, signed in or not; drafts stay hidden; only the server writes.
+reset role;
+insert into public.guides (slug, topic, title, summary, body, published)
+  values ('draft-guide', 'money', 'A draft', 'Not ready for people yet.', 'Draft body for testing only.', false);
+set role anon;
+do $$ begin
+  if (select count(*) from public.guides) <> 6 then
+    raise exception 'signed-out people should see the 6 published guides only' using errcode = 'TFAIL';
+  end if;
+  if exists (select 1 from public.guides where slug = 'draft-guide') then
+    raise exception 'a draft guide was shown' using errcode = 'TFAIL';
+  end if;
+  begin
+    insert into public.guides (slug, topic, title, summary, body) values ('x', 'money', 'Bad', 'Not allowed here.', 'Should never be written.');
+    raise exception 'someone signed out wrote a guide' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$ begin
+  if (select count(*) from public.guides) <> 6 then
+    raise exception 'signed-in people should see the 6 published guides only' using errcode = 'TFAIL';
+  end if;
+  begin
+    update public.guides set title = 'Changed' where slug = 'make-a-budget';
+    if found then raise exception 'a person changed a guide' using errcode = 'TFAIL'; end if;
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    delete from public.guides where slug = 'make-a-budget';
+    if found then raise exception 'a person deleted a guide' using errcode = 'TFAIL'; end if;
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
+do $$ begin
+  if (select title from public.guides where slug = 'make-a-budget') <> 'Making a monthly budget' then
+    raise exception 'a guide was changed by someone who shouldn''t' using errcode = 'TFAIL';
+  end if;
+  begin
+    insert into public.guides (slug, topic, title, summary, body) values ('Bad Slug', 'money', 'Bad', 'Bad slug guide.', 'Should be refused by the check.');
+    raise exception 'a guide with a bad address was saved' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+delete from public.guides where slug = 'draft-guide';
+
 do $$ begin
   if (select full_name from public.profiles where user_id = '00000000-0000-0000-0000-00000000000a') <> 'Example A' then
     raise exception 'B changed A''s profile' using errcode = 'TFAIL';
