@@ -1,3 +1,4 @@
+import { getFeatures } from "@/server/features";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DRAFT_LABEL, preapprovalConsentText } from "@/content/legal";
@@ -24,7 +25,7 @@ type Props = {
 /** Before a lender's own check: who it's with, what's sent, and whether it shows on the report. */
 export default async function CheckPage({ params, searchParams }: Props) {
   const user = await requireUser();
-  if (!getConfig().features.preapproval) redirect("/offers");
+  if (!(await getFeatures()).preapproval) redirect("/offers");
   const [{ id }, q] = await Promise.all([params, searchParams]);
   const supabase = await createUserClient();
   const [stored, idType] = await Promise.all([

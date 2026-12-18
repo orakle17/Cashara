@@ -44,7 +44,6 @@ Previews keep the test values.
 | `CASHARA_REPORT_ROUTES`                                                           | `bureau`                                                                                                |
 | `CASHARA_IDENTITY_NUMBER`                                                         | `bvn` or `nin`, as the lawyer confirms                                                                  |
 | `CASHARA_SMS_PROVIDER`, `CASHARA_IDENTITY_PROVIDER`, `CASHARA_BUREAU_PROVIDER`    | the real providers, once built and tested                                                               |
-| `CASHARA_FEATURE_*`                                                               | `off` for every partner feature until that partner signs                                                |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`                | from `cashara-live`                                                                                     |
 | `SUPABASE_SECRET_KEY`                                                             | from `cashara-live`                                                                                     |
 | `CASHARA_ID_HASH_PEPPER`, `CASHARA_REPORT_ENCRYPTION_KEY`, `SEND_SMS_HOOK_SECRET` | **new** values, made fresh with `openssl rand -hex 32` on your own computer. Never reuse the test ones. |
@@ -126,7 +125,19 @@ Questions for CRC about credit builders: how a small, fully repaid account affec
 
 Until there's a signed agreement, don't add a real partner's name, logo or products: use example partners. When a real partner's credit builder is switched on, use "Tell everyone on the list" in Team admin → Offers.
 
-## 8. Before the doors open
+## 8. Partner features (Team admin → Switches)
+
+Offers, the credit builder and lender checks are switched on and off by an administrator in Team admin → Switches, with a reason each time. The live database starts with every switch off. On the live app a feature can't be switched on while its service is still the mock: connect the real partner first. Remove any old `CASHARA_FEATURE_*` settings from Vercel: the app no longer reads them.
+
+## 9. Premium (not built: decide later)
+
+Premium was put on hold in December 2026. Before planning it again, find out:
+
+- From CRC: the price of each report pull, and how often one person's report may be refreshed (weekly? on demand?). Premium's main extra is more frequent updates, so this sets whether it's possible and what it could cost.
+- From the lawyer: subscription terms, cancelling and refunds, and any consumer-protection rules for paid tiers.
+- From the founders: what stays free for everyone. Proposed: the report, tips, disputes, guides, consent rights and deleting your data always stay free; premium only adds convenience.
+
+## 10. Before the doors open
 
 - Outside security test (a firm or independent tester checks the live app), or a recorded
   decision not to.

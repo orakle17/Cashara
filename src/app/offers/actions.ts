@@ -1,5 +1,6 @@
 "use server";
 
+import { getFeatures } from "@/server/features";
 import { redirect } from "next/navigation";
 import {
   CURRENT_HANDOFF_CONSENT,
@@ -21,7 +22,7 @@ import {
   type SearchErrors,
 } from "@/domain/offers/search";
 import { isGoalCategory } from "@/domain/tips/goals";
-import { getAdapters, getConfig } from "@/server/adapters";
+import { getAdapters } from "@/server/adapters";
 import { loadProducts } from "@/server/offers";
 import { loadChecks } from "@/server/preapproval";
 import { loadLatestReport } from "@/server/reports";
@@ -125,7 +126,7 @@ export async function searchOffers(
   const matched = matchOffers(products, read.search, profile);
   // The lender's own answers, where the person asked for one in the last 30 days.
   const checks =
-    ctx.sample || !getConfig().features.preapproval
+    ctx.sample || !(await getFeatures()).preapproval
       ? new Map()
       : await loadChecks(await createUserClient());
   const offers = matched.offers.map((o) => ({ ...o, check: checks.get(o.product.id) ?? null }));
@@ -147,7 +148,7 @@ export async function goToPartner(
   term: number | null,
 ): Promise<void> {
   await requireUser();
-  if (!getConfig().features.offers) redirect("/offers");
+  if (!(await getFeatures()).offers) redirect("/offers");
   const supabase = await createUserClient();
   const [product] = await loadProducts(supabase, { id: productId });
   if (!product?.applyUrl) redirect("/offers?problem=unavailable");
@@ -229,7 +230,7 @@ export async function runLenderCheck(
   form: FormData,
 ): Promise<CheckState> {
   const user = await requireUser();
-  if (!getConfig().features.preapproval) return { error: "Lender checks aren't switched on." };
+  if (!(await getFeatures()).preapproval) return { error: "Lender checks aren't switched on." };
   const supabase = await createUserClient();
   const [product] = await loadProducts(supabase, { id: productId });
   if (!product?.preapproval) return { error: "This lender doesn't offer a check." };

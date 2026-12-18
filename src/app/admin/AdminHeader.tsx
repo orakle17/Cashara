@@ -34,6 +34,7 @@ export function AdminHeader({
           ["/admin/pilot", "Pilot reports"],
           ["/admin/offers", "Offers"],
           ["/admin/guides", "Guides"],
+          ["/admin/switches", "Switches"],
           ["/admin/launch", "Launch"],
         ].map(([href, label]) => (
           <Link

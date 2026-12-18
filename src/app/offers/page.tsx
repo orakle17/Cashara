@@ -1,3 +1,4 @@
+import { getFeatures } from "@/server/features";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OffersHome } from "@/components/offers/OffersHome";
@@ -26,7 +27,7 @@ type Props = { searchParams: Promise<{ problem?: string }> };
 
 export default async function OffersPage({ searchParams }: Props) {
   const user = await requireUser();
-  if (!getConfig().features.offers) redirect("/soon?screen=offers&from=me");
+  if (!(await getFeatures()).offers) redirect("/soon?screen=offers&from=me");
   const supabase = await createUserClient();
   const [recent, applications, products, goal, saved, stored, { problem }] = await Promise.all([
     loadRecentSearches(supabase),

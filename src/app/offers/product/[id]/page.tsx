@@ -1,9 +1,9 @@
+import { getFeatures } from "@/server/features";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ProductView } from "@/components/offers/ProductView";
 import { BROKER_LINE } from "@/content/legal";
 import { fitProfile } from "@/domain/offers/eligibility";
-import { getConfig } from "@/server/adapters";
 import { productFor } from "@/server/offer-pages";
 import { loadChecks } from "@/server/preapproval";
 import { loadLatestReport } from "@/server/reports";
@@ -20,7 +20,7 @@ type Props = {
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const user = await requireUser();
-  if (!getConfig().features.offers) redirect("/soon?screen=offers&from=me");
+  if (!(await getFeatures()).offers) redirect("/soon?screen=offers&from=me");
   const [{ id }, q] = await Promise.all([params, searchParams]);
   const supabase = await createUserClient();
   const stored = await loadLatestReport(supabase, user.id);
@@ -32,7 +32,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   );
   if (!found) notFound();
   const qs = `?amount=${found.amount}${found.term ? `&term=${found.term}` : ""}`;
-  const canCheck = !!found.product.preapproval && getConfig().features.preapproval;
+  const canCheck = !!found.product.preapproval && (await getFeatures()).preapproval;
   const check = canCheck ? ((await loadChecks(supabase)).get(id) ?? null) : null;
   return (
     <ProductView

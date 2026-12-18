@@ -6,6 +6,7 @@ import { buildHeading, buildProgress } from "@/domain/build/build";
 import { fitProfile } from "@/domain/offers/eligibility";
 import { appTabHref } from "@/lib/tabs";
 import { getConfig } from "@/server/adapters";
+import { getFeatures } from "@/server/features";
 import { buildOffers } from "@/server/build";
 import { loadProducts } from "@/server/offers";
 import { loadLatestReport } from "@/server/reports";
@@ -22,19 +23,17 @@ export const metadata: Metadata = { title: "Build credit" };
 export default async function BuildPage() {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const config = getConfig();
+  const features = await getFeatures();
   const [stored, goal, products, onList] = await Promise.all([
     loadLatestReport(supabase, user.id),
     loadActiveGoal(supabase, user.id),
-    config.features.credit_builder || config.features.offers
-      ? loadProducts(supabase)
-      : Promise.resolve([]),
+    features.credit_builder || features.offers ? loadProducts(supabase) : Promise.resolve([]),
     supabase.from("credit_builder_waitlist").select("id").maybeSingle(),
   ]);
   const profile = fitProfile(stored?.status === "found" ? stored.report : null);
   const all = buildOffers(products, profile);
-  const builder = config.features.credit_builder ? all.builder : null;
-  const starters = config.features.offers ? all.starters : [];
+  const builder = features.credit_builder ? all.builder : null;
+  const starters = features.offers ? all.starters : [];
   return (
     <>
       <BuildView
@@ -63,7 +62,7 @@ export default async function BuildPage() {
           )
         }
         note={
-          config.environment === "test" ? (
+          getConfig().environment === "test" ? (
             <p className="px-1 text-[13px] leading-relaxed text-muted">
               Test build: the credit builder and starter offers here are examples.
             </p>

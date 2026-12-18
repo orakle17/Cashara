@@ -1,10 +1,10 @@
+import { getFeatures } from "@/server/features";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { LeaveView } from "@/components/offers/LeaveView";
 import { handoffConsentText } from "@/content/legal";
 import { fitProfile } from "@/domain/offers/eligibility";
-import { getConfig } from "@/server/adapters";
 import { productFor } from "@/server/offer-pages";
 import { loadLatestReport } from "@/server/reports";
 import { requireUser } from "@/server/session";
@@ -21,7 +21,7 @@ type Props = {
 
 export default async function LeavePage({ params, searchParams }: Props) {
   const user = await requireUser();
-  if (!getConfig().features.offers) redirect("/soon?screen=offers&from=me");
+  if (!(await getFeatures()).offers) redirect("/soon?screen=offers&from=me");
   const [{ id }, q] = await Promise.all([params, searchParams]);
   const supabase = await createUserClient();
   const stored = await loadLatestReport(supabase, user.id);

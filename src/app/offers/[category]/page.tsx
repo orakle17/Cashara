@@ -1,3 +1,4 @@
+import { getFeatures } from "@/server/features";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -5,7 +6,6 @@ import { Icon } from "@/components/Icon";
 import { SearchFlow } from "@/components/offers/SearchFlow";
 import { BROKER_LINE } from "@/content/legal";
 import { CATEGORY_SEARCH, isOfferCategory } from "@/domain/offers/search";
-import { getConfig } from "@/server/adapters";
 import { requireUser } from "@/server/session";
 import { searchOffers } from "../actions";
 
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   await requireUser();
-  if (!getConfig().features.offers) redirect("/soon?screen=offers&from=me");
+  if (!(await getFeatures()).offers) redirect("/soon?screen=offers&from=me");
   const [{ category }, q] = await Promise.all([params, searchParams]);
   if (!isOfferCategory(category)) notFound();
   const config = CATEGORY_SEARCH[category];
