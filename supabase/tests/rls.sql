@@ -601,6 +601,55 @@ do $$ begin
   end if;
 end $$;
 reset role;
+
+-- Feature switches: administrators only, with a reason; premium can't go on; every change kept.
+set role service_role;
+do $$ begin
+  begin
+    perform public.staff_set_feature('00000000-0000-0000-0000-00000000000c', 'offers', true, 'Partner signed');
+    raise exception 'a support member switched a feature' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_set_feature('00000000-0000-0000-0000-00000000000f', 'offers', true, ' ');
+    raise exception 'a feature was switched with no reason' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_set_feature('00000000-0000-0000-0000-00000000000f', 'payments', true, 'Trying premium');
+    raise exception 'premium was switched on before it was built' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_set_feature('00000000-0000-0000-0000-00000000000f', 'crypto', true, 'Not a feature');
+    raise exception 'an unknown feature was switched' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  perform public.staff_set_feature('00000000-0000-0000-0000-00000000000f', 'offers', true, 'Example partner for testing');
+  perform public.staff_set_feature('00000000-0000-0000-0000-00000000000f', 'offers', false, 'Paused for checks');
+  if (select enabled from public.feature_switches where key = 'offers')
+     or (select note from public.feature_switches where key = 'offers') <> 'Paused for checks'
+     or (select count(*) from public.feature_switch_changes) <> 2
+     or (select count(*) from public.audit_log where target_table = 'feature_switches') <> 2 then
+    raise exception 'switching should be saved, kept in the history and logged' using errcode = 'TFAIL';
+  end if;
+end $$;
+reset role;
+do $$ begin
+  begin
+    delete from public.feature_switch_changes;
+    raise exception 'the switch history was deleted' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
+do $$ begin
+  begin
+    perform 1 from public.feature_switches;
+    raise exception 'a person could read the feature switches' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+  begin
+    perform public.staff_set_feature('00000000-0000-0000-0000-00000000000f', 'offers', true, 'Sneaky');
+    raise exception 'a person switched a feature' using errcode = 'TFAIL';
+  exception when others then if sqlstate = 'TFAIL' then raise; end if; end;
+end $$;
+reset role;
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false) \g /dev/null
 do $$ begin

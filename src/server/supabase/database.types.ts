@@ -773,6 +773,30 @@ export type Database = {
         },
         "slug" | "topic" | "title" | "summary" | "body"
       >;
+      feature_switches: Table<
+        {
+          id: string;
+          key: string;
+          enabled: boolean;
+          note: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "key"
+      >;
+      feature_switch_changes: Table<
+        {
+          id: string;
+          key: string;
+          enabled: boolean;
+          note: string;
+          changed_by: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        "key" | "enabled" | "note"
+      >;
       notifications: Table<
         {
           id: string;
@@ -846,6 +870,10 @@ export type Database = {
       };
       staff_publish_pilot: {
         Args: { p_staff_user_id: string; p_upload_id: string; p_report_id: string };
+        Returns: undefined;
+      };
+      staff_set_feature: {
+        Args: { p_staff_user_id: string; p_key: string; p_enabled: boolean; p_note: string };
         Returns: undefined;
       };
       staff_set_launch_item: {
