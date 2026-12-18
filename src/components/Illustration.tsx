@@ -12,7 +12,7 @@ export function Illustration({
   height = 208,
   priority = false,
 }: {
-  name: "tips-climb" | "build-jar" | "offers-gift" | "disputes-check";
+  name: "tips-climb" | "build-jar" | "offers-gift" | "disputes-check" | "guides-book";
   alt: string;
   width?: number;
   height?: number;

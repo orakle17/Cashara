@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
+import { Illustration } from "@/components/Illustration";
 import { BackLink } from "@/components/guides/BackLink";
 import { loadGuideList } from "@/server/guides";
 import { getSignedInUser } from "@/server/session";
@@ -41,13 +42,22 @@ export default async function GuidesPage() {
   ]);
   return (
     <main className="pb-12">
-      <section className="bg-sky px-5 pt-3 pb-16">
-        <BackLink href={user ? "/home" : "/"} />
-        <h1 className="mt-2 text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">
+      <section className="relative min-h-[250px] overflow-hidden bg-sky px-5 pt-3 pb-16">
+        <div className="absolute top-3 right-2">
+          <Illustration
+            name="guides-book"
+            alt="A man reading a book next to a calculator and coins"
+            priority
+          />
+        </div>
+        <div className="relative">
+          <BackLink href={user ? "/home" : "/"} />
+        </div>
+        <h1 className="relative mt-2 max-w-[200px] text-4xl leading-[1.1] font-extrabold tracking-[-1.2px]">
           Money guides
         </h1>
-        <p className="mt-2 max-w-[260px] text-[15px] leading-relaxed text-[#21405f]">
-          Short guides in plain words, and two calculators that do the sums for you.
+        <p className="relative mt-2 max-w-[190px] text-[15px] leading-relaxed text-[#21405f]">
+          Short reads in plain words, and calculators that do the sums.
         </p>
       </section>
 
